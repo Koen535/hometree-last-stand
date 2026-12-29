@@ -16,10 +16,8 @@ window.HometreeAudio = (() => {
   const clips = {}, loops = {}, voices = {}, last = {};
   let context, master, failed = false, enabled = true, onFail = () => {};
 
-  const decode = data => new Promise((resolve, reject) => {
-    const bytes = Uint8Array.from(atob(data), ch => ch.charCodeAt(0));
-    context.decodeAudioData(bytes.buffer, resolve, reject);
-  });
+  const decodeBytes = bytes => new Promise((resolve, reject) => context.decodeAudioData(bytes, resolve, reject));
+  const decode = data => decodeBytes(Uint8Array.from(atob(data), ch => ch.charCodeAt(0)).buffer);
 
   function load() {
     const bank = window.HometreeSoundBank;
@@ -50,6 +48,8 @@ window.HometreeAudio = (() => {
   function unlock() {
     if (failed || !enabled) return;
     try {
+      // Without this an iPhone's silent switch mutes the whole game.
+      if (navigator.audioSession) navigator.audioSession.type = "playback";
       if (!context) {
         context = new (window.AudioContext || window.webkitAudioContext)();
         const limiter = context.createDynamicsCompressor();
@@ -58,8 +58,10 @@ window.HometreeAudio = (() => {
         master = context.createGain();
         master.connect(limiter); limiter.connect(context.destination);
         load();
+        cue();
       }
-      if (context.state !== "running" && !document.hidden) context.resume().catch(fail);
+      // A refused resume is not fatal: the next tap tries again.
+      if (context.state !== "running" && !document.hidden) context.resume().catch(() => {});
     } catch (_) {
       fail();
     }
@@ -103,21 +105,49 @@ window.HometreeAudio = (() => {
     }
   }
 
-  // The drum band's tune. A plain media element, so that it also plays when the game is opened from disk.
-  let player, track = null, level = null;
-  function music(url, volume = 0) {
-    if (!url) { player?.pause(); return; }
-    if (!player) { player = new Audio(); player.loop = true; }
-    if (track !== url) { track = url; player.src = url; }
-    // iPhones ignore an element's volume, so a hosted game routes the tune through the mixer.
-    if (!level && context && !failed && location.protocol !== "file:") {
-      level = context.createGain();
-      context.createMediaElementSource(player).connect(level);
-      level.connect(master);
+  // The drum band's tune. A hosted game plays it through the mixer, because iPhones refuse to start a
+  // media element outside a tap. A game opened from disk cannot fetch the file and uses an element.
+  const fromDisk = location.protocol === "file:";
+  let player, track = null, wanted = false, loudness = 0, tune = null, playing = null, offset = 0;
+
+  function stopTune() {
+    if (!playing) return;
+    offset = (offset + context.currentTime - playing.started) % playing.source.buffer.duration;
+    playing.source.stop();
+    playing = null;
+  }
+
+  function cue() {
+    if (fromDisk || !wanted || !context || failed) return;
+    if (tune?.url !== track) {
+      const next = tune = {url:track};
+      // A missing file only means silence.
+      fetch(track).then(response => response.ok ? response.arrayBuffer() : Promise.reject())
+        .then(decodeBytes).then(buffer => { next.buffer = buffer; cue(); })
+        .catch(() => { if (tune === next) tune = null; });
+      return;
     }
-    if (level) level.gain.value = volume;
-    else player.volume = volume;
-    // Refused until the first click, and a missing file only means silence.
+    if (!tune.buffer) return;
+    if (!playing) {
+      const source = context.createBufferSource(), level = context.createGain();
+      source.buffer = tune.buffer; source.loop = true;
+      source.connect(level); level.connect(master);
+      source.start(0, offset);
+      playing = {source, level, started:context.currentTime};
+    }
+    playing.level.gain.value = loudness;
+  }
+
+  function music(url, volume = 0) {
+    wanted = !!url; loudness = volume;
+    if (!url) { stopTune(); player?.pause(); return; }
+    const changed = url !== track;
+    if (changed) { stopTune(); track = url; offset = 0; }
+    if (!fromDisk) { cue(); return; }
+    if (!player) { player = new Audio(); player.loop = true; }
+    if (changed) player.src = url;
+    player.volume = volume;
+    // Refused until the first click.
     if (!document.hidden) player.play().catch(() => {});
   }
 
@@ -136,7 +166,7 @@ window.HometreeAudio = (() => {
     (document.hidden ? context.suspend() : context.resume()).catch(() => {});
   });
   // iOS only starts sound when a touch ends, not when it begins.
-  for (const type of ["pointerdown", "pointerup", "keydown"]) window.addEventListener(type, unlock, true);
+  for (const type of ["pointerdown", "pointerup", "touchend", "click", "keydown"]) window.addEventListener(type, unlock, true);
 
   return {play, ambience, music, setEnabled, unlock, onFail:handler => { onFail = handler; }};
 })();
