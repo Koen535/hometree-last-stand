@@ -14,7 +14,9 @@ window.HometreeAttacks = (() => {
     bayonet:{name:"Bayonet charge", surges:2, gap:11, gait:{base:.85, rush:1.9, at:1250}, shout:true, dense:true},
     grenadier:{name:"Grenadier column", surges:3, gap:8, gait:{base:1, rush:1.35, at:850}, dense:true},
     great:{name:"Great infantry charge", surges:4, gap:5, gait:{base:1.65, rush:1.65, at:0}, shout:true},
-    combined:{name:"Combined assault", surges:4, gap:7, gait:{base:1, rush:1.5, at:1000}}
+    combined:{name:"Combined assault", surges:4, gap:7, gait:{base:1, rush:1.5, at:1000}},
+    impi:{name:"Impi rush", surges:4, gap:6, gait:{base:1.25, rush:1.75, at:950}, shout:true},
+    horns:{name:"Horns of the buffalo", surges:3, gap:7, gait:{base:1.2, rush:1.85, at:1150}, shout:true, front:4}
   };
 
   // Which lanes surge number i strikes.
@@ -33,10 +35,18 @@ window.HometreeAttacks = (() => {
     return ["cavalry", "banzai", "bayonet", "grenadier"][wave % 6 - 2];
   }
 
-  function plan(wave, previousFront = -1) {
-    const key = styleFor(wave), style = styles[key], quota = 200 + 20 * wave;
+  // A historical battle opens with its own deck in order, then draws from it at random; every sixth wave is a charge.
+  function deckStyle(wave, deck, previousKey) {
+    if (wave % 6 === 0) return "great";
+    const opening = deck[wave - 1 - Math.floor((wave - 1) / 6)];
+    return opening || pick(deck.filter(key => key !== previousKey));
+  }
+
+  function plan(wave, previous, scenario) {
+    const key = scenario.deck ? deckStyle(wave, scenario.deck, previous?.key) : styleFor(wave);
+    const style = styles[key], quota = 200 + 20 * wave;
     // The opening wave covers every lane; later ones never repeat the previous front.
-    const front = wave === 1 ? 0 : pick(fronts.map((_, i) => i).filter(i => i !== previousFront));
+    const front = style.front ?? (wave === 1 ? 0 : pick(fronts.map((_, i) => i).filter(i => i !== previous?.front)));
     const start = Math.floor(rand(0, 3)), roster = [];
     for (let surge = 0; surge < style.surges; surge++) {
       const size = Math.floor(quota * (surge + 1) / style.surges) - Math.floor(quota * surge / style.surges);
@@ -48,16 +58,20 @@ window.HometreeAttacks = (() => {
         if (mounted) type = "cavalry";
         else if (key === "grenadier" && wave >= 3 && Math.random() < .45) type = "armored";
         else if ((key === "line" || key === "combined") && wave >= 3 && Math.random() < .16) type = "armored";
-        if (key === "combined" && lane !== 1 && Math.random() < .5) { type = "cavalry"; mounted = true; }
-        else if (key === "line" && wave >= 2 && Math.random() < .1) { type = "cavalry"; mounted = true; }
+        if (scenario.cavalry && key === "combined" && lane !== 1 && Math.random() < .5) { type = "cavalry"; mounted = true; }
+        else if (scenario.cavalry && key === "line" && wave >= 2 && Math.random() < .1) { type = "cavalry"; mounted = true; }
         // Every surge is led by standard bearers (healing) and buglers (speed).
         if (i % 35 === 4) type = "flag";
         else if (i % 35 === 14) type = "bugler";
         roster.push({surge, lane, type, mounted});
       }
     }
+    // Every fifth wave an enemy commander leads the second half of the assault in person.
+    const boss = !!scenario.boss && wave % 5 === 0;
+    if (boss) Object.assign(roster[Math.floor(roster.length / 2)], {type:"boss", mounted:false});
+    const modifier = scenario.modifiers && wave >= 3 && Math.random() < .6 ? pick(scenario.modifiers.filter(m => m !== previous?.modifier)) : null;
     const share = [0, 1, 2].map(l => roster.filter(e => e.lane === l).length / roster.length);
-    return {key, ...style, front, frontName:fronts[front].name, roster, share};
+    return {key, ...style, name:scenario.names?.[key] || style.name, front, frontName:fronts[front].name, roster, share, boss, modifier};
   }
 
   return {plan, lanes, laneNames};

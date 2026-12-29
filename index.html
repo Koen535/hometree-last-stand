@@ -12,6 +12,7 @@
     <header class="topbar">
       <a class="brand" href="." aria-label="Hometree home"><span class="brand-mark">✳</span><span>HOMETREE <i>/</i> <small>THE LAST STAND</small></span></a>
       <div class="top-actions">
+        <button class="sound-button map-button" id="map-button" title="Choose another battle">⚑ <span>WAR MAP</span></button>
         <div class="gold-display"><span class="coin">✦</span><span><small>TREASURY</small><strong id="gold">10,000</strong></span></div>
         <button class="sound-button armory-toggle" id="armory-toggle" aria-expanded="false">✳ <span>ARMORY</span></button>
         <button class="sound-button" id="sound" aria-label="Toggle sound" title="Toggle sound">♫ <span>SOUND ON</span></button>
@@ -29,10 +30,11 @@
         <div class="battle-frame">
           <canvas id="battlefield" width="1800" height="700" aria-label="Battlefield. Hover or tap a tree branch to choose a weapon. Point at enemies to fire."></canvas>
           <div class="branch-menu hidden" id="branch-menu" aria-label="Choose a weapon for this branch"></div>
-          <div class="canvas-hud hud-left"><div class="hud-icon">✳</div><div><span class="hud-label">THE HOMETREE</span><strong><span id="health">100</span> <small>/ 100</small></strong><div class="health-track"><span id="health-bar"></span></div></div></div>
+          <div class="canvas-hud hud-left"><div class="hud-icon">✳</div><div><span class="hud-label" id="hold-name">THE HOMETREE</span><strong><span id="health">100</span> <small>/ 100</small></strong><div class="health-track"><span id="health-bar"></span></div></div></div>
           <div class="canvas-hud hud-right"><div><span class="hud-label">APPROACHING · <span id="army">PRUSSIAN</span></span><strong>WAVE <span id="wave">01</span> <small id="wave-type">/ MIXED</small></strong></div><canvas class="wave-flag" id="army-flag" width="60" height="44" role="img" aria-label="Prussian flag"></canvas></div>
-          <div class="canvas-bottom"><span><b>✳</b> <span id="canvas-hint">SELECT A WEAPON, THEN A BRANCH TO BUILD</span></span><span class="canvas-coordinates">THE OLD WOODS &nbsp; / &nbsp; 01</span></div>
-          <div class="overlay hidden" id="defeat-overlay"><div class="defeat-card"><span class="eyebrow">THE OLD WOODS REMEMBER</span><h2>A brave last stand.</h2><p>The Hometree has fallen, but your courage will take root again.</p><div class="defeat-stats"><span>WAVE REACHED <strong id="final-wave">1</strong></span><span>ENEMIES DEFEATED <strong id="final-defeats">0</strong></span></div><button id="restart">TRY AGAIN ↗</button></div></div>
+          <div class="canvas-bottom"><span><b>✳</b> <span id="canvas-hint">SELECT A WEAPON, THEN A BRANCH TO BUILD</span></span><span class="canvas-coordinates" id="location">THE OLD WOODS</span></div>
+          <button class="special-button hidden" id="special">✦ RAPID FIRE</button>
+          <div class="overlay hidden" id="defeat-overlay"><div class="defeat-card"><span class="eyebrow">THE LINE IS BROKEN</span><h2>A brave last stand.</h2><p id="fallen-text">The Hometree has fallen, but your courage will take root again.</p><div class="defeat-stats"><span>WAVE REACHED <strong id="final-wave">1</strong></span><span>ENEMIES DEFEATED <strong id="final-defeats">0</strong></span></div><button id="restart">TRY AGAIN ↗</button><button id="defeat-map">WAR MAP ⚑</button></div></div>
         </div>
         <div class="battle-caption"><span><i class="status-dot"></i><strong id="phase">PREPARATION</strong><span class="caption-divider">/</span><span id="message" aria-live="polite">Make your preparations. The forest is counting on you.</span></span><span id="battle-count">THE FOREST IS QUIET</span></div>
       </section>
@@ -40,12 +42,36 @@
       <section class="command-section">
         <div class="section-heading"><div><span class="eyebrow">YOUR DEFENSES &nbsp; / &nbsp; CHOOSE WISELY</span><h2>The armory<span>.</span></h2></div><p>Good things grow with a little firepower.</p></div>
         <div class="command-grid">
-          <div class="arsenal-wrap"><div class="panel-top"><span>01 &nbsp; BRANCH ARSENAL</span><span id="selected-branch">SELECT A WEAPON TO BUILD</span></div><div class="arsenal" id="arsenal"></div></div>
-          <aside class="support-panel"><div class="panel-top"><span>02 &nbsp; FIELD SUPPORT</span><span>THE BRAVE & THE BOLD</span></div><div class="support-content"><div class="support-title"><div><h3>Hold the line</h3><p>Reinforcements for the forest floor.</p></div><span>✳</span></div><div class="support-row lane-row"><div><strong>Riflemen <b>✦ 45</b></strong><small><span id="rifle-count">0 / 72</span> enlisted · pick a lane</small></div><div class="lane-buttons"><button data-lane="0" aria-label="Recruit a rifleman to the upper lane">UPPER <b id="lane-count-0">0/24</b></button><button data-lane="1" aria-label="Recruit a rifleman to the middle lane">MIDDLE <b id="lane-count-1">0/24</b></button><button data-lane="2" aria-label="Recruit a rifleman to the lower lane">LOWER <b id="lane-count-2">0/24</b></button></div></div><div class="support-row"><div><strong>Barbed wire</strong><small>300 durability · slows their advance</small></div><button id="wire">PLACE <b>✦ 80</b></button></div><div class="support-row"><div><strong>Barricade</strong><small>650 durability · a sturdier stand</small></div><button id="barricade">PLACE <b>✦ 120</b></button></div><div class="support-foot"><span>✦ &nbsp; CLICK OPEN GROUND TO PLACE DEFENSES</span><button id="cancel" class="cancel-button">CANCEL</button></div></div></aside>
+          <div class="arsenal-wrap"><div class="panel-top"><span>01 &nbsp; <span id="arsenal-title">BRANCH ARSENAL</span></span><span id="selected-branch">SELECT A WEAPON TO BUILD</span></div><div class="arsenal" id="arsenal"></div></div>
+          <aside class="support-panel"><div class="panel-top"><span>02 &nbsp; FIELD SUPPORT</span><span>THE BRAVE & THE BOLD</span></div><div class="support-content"><div class="support-title"><div><h3>Hold the line</h3><p>Reinforcements for the firing line.</p></div><span>✳</span></div><div class="support-row lane-row"><div><strong><span id="troops-name">Riflemen</span> <b>✦ 45</b></strong><small><span id="rifle-count">0 / 72</span> enlisted · pick a lane</small></div><div class="lane-buttons"><button data-lane="0" aria-label="Recruit a rifleman to the upper lane">UPPER <b id="lane-count-0">0/24</b></button><button data-lane="1" aria-label="Recruit a rifleman to the middle lane">MIDDLE <b id="lane-count-1">0/24</b></button><button data-lane="2" aria-label="Recruit a rifleman to the lower lane">LOWER <b id="lane-count-2">0/24</b></button></div></div><div class="support-row"><div><strong>Barbed wire</strong><small>300 durability · slows their advance</small></div><button id="wire">PLACE <b>✦ 80</b></button></div><div class="support-row"><div><strong>Barricade</strong><small>650 durability · a sturdier stand</small></div><button id="barricade">PLACE <b>✦ 120</b></button></div><div class="support-foot"><span>✦ &nbsp; CLICK OPEN GROUND TO PLACE DEFENSES</span><button id="cancel" class="cancel-button">CANCEL</button></div></div></aside>
         </div>
       </section>
     </main>
     <footer><span>HOMETREE <i>✳</i> THE LAST STAND</span><span>MADE FOR THE BRAVE AT HEART &nbsp; / &nbsp; MMXXVI</span><span>STAND TALL, LITTLE TREE. ↗</span></footer>
+  </div>
+  <div class="war-menu hidden" id="menu" role="dialog" aria-modal="true" aria-labelledby="menu-title">
+    <div class="war-sheet">
+      <header class="war-head">
+        <div><span class="eyebrow">✳ THE LAST STAND · 1870 — 1914</span><h2 id="menu-title">Choose your ground<span>.</span></h2></div>
+        <div class="war-mode" role="group" aria-label="Game mode"><button data-test="1">FIELD TEST</button><button data-test="0">CAMPAIGN</button></div>
+        <button class="war-close hidden" id="menu-close" aria-label="Return to the battle">✕</button>
+      </header>
+      <div class="war-body">
+        <div class="war-map" id="war-map"><canvas id="world-map" width="1650" height="1050" aria-hidden="true"></canvas></div>
+        <aside class="war-info" aria-live="polite">
+          <span class="eyebrow" id="info-place"></span>
+          <h3 id="info-title"></h3>
+          <p id="info-blurb"></p>
+          <dl>
+            <dt>YOU COMMAND</dt><dd id="info-sides"></dd>
+            <dt>ARSENAL</dt><dd><ul id="info-arms"></ul></dd>
+            <dt>ORDER</dt><dd id="info-special"></dd>
+          </dl>
+          <p class="war-best" id="info-best"></p>
+          <button class="start-button" id="menu-start"><span>TAKE COMMAND</span><b>↗</b></button>
+        </aside>
+      </div>
+    </div>
   </div>
   <script src="src/uniforms.js"></script>
   <script src="src/reactions.js"></script>
@@ -53,6 +79,9 @@
   <script src="src/audio.js"></script>
   <script src="src/artillery.js"></script>
   <script src="src/attacks.js"></script>
+  <script src="src/scenarios.js"></script>
+  <script src="src/maps.js"></script>
   <script src="src/game.js"></script>
+  <script src="src/menu.js"></script>
 </body>
 </html>

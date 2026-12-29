@@ -37,7 +37,7 @@ window.HometreeReactions = (() => {
   }
 
   function hit(fx, unit, type, direction = 1) {
-    const s = shove[type], weight = unit.type === "armored" ? .65 : 1;
+    const s = shove[type], weight = unit.type === "boss" ? .2 : unit.type === "armored" ? .65 : 1;
     unit.kx = Math.max(-320, Math.min(320, (unit.kx || 0) + s.kx * direction * weight));
     if (s.vz) unit.vz = Math.max(unit.vz || 0, s.vz * weight);
     unit.lean = direction * s.lean * weight;

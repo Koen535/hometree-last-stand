@@ -25,6 +25,7 @@ html,body{width:100%;height:100%;overflow:hidden}
 .support-row{border:0;padding:0;gap:15px}
 .support-row button{min-width:105px}
 .support-row strong b{color:#9e8247;margin-left:5px}
+.lane-row strong,.lane-row small{white-space:nowrap}
 .lane-buttons{display:flex;gap:4px}
 .lane-buttons button{min-width:68px;line-height:1.6}
 .lane-buttons button b{display:block;margin:0}
@@ -40,5 +41,39 @@ html,body{width:100%;height:100%;overflow:hidden}
 .branch-option strong,.branch-option small{display:block}
 .branch-option strong{font:400 13px "DM Serif Display",Georgia,serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .branch-option small{margin-top:4px;font-size:8px;color:#987b43;letter-spacing:.06em;font-weight:700}
+
+/* War map menu and special order */
+.map-button{white-space:nowrap}
+.special-button{position:absolute;z-index:4;right:1.5%;bottom:145px;border:2px solid #e5cc8d;background:#5a3526f2;color:#fff6dc;padding:12px 18px;font-size:10px;font-weight:700;letter-spacing:.14em;cursor:pointer}
+.special-button:disabled{opacity:.55;cursor:default}
+#defeat-map{margin-left:8px;border:1px solid #405b3b;background:transparent;color:#405b3b;padding:15px 18px;font-size:10px;font-weight:700;letter-spacing:.15em;cursor:pointer}
+.war-menu{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:12px;background:#1f2d24e8;overflow:auto}
+.war-sheet{width:min(1280px,100%);max-height:100%;overflow:auto;background:#f4f2e2;border:5px double #b89755;padding:16px 20px 20px}
+.war-head{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:12px}
+.war-head h2{font:400 clamp(26px,3.4vw,42px) "DM Serif Display",Georgia,serif;margin:4px 0 0}
+.war-head h2 span{color:#bc9a58}
+.war-mode{display:flex;margin-left:auto}
+.war-mode button,.war-close{border:1px solid #b9bfa6;background:transparent;color:#52644b;padding:9px 13px;font-size:9px;font-weight:700;letter-spacing:.13em;cursor:pointer}
+.war-mode button[aria-pressed="true"]{background:#405b3b;color:#fffef0}
+.war-body{display:grid;grid-template-columns:minmax(0,2.3fr) minmax(250px,1fr);gap:18px;align-items:start}
+.war-map{position:relative;border:1px solid #8d7a52}
+.war-map canvas{cursor:default}
+.war-pin{position:absolute;transform:translate(-50%,-50%);background:#fbf7e6f5;border:1px solid #8d5a3c;color:#3a2e22;padding:5px 9px;text-align:center;cursor:pointer;white-space:nowrap;box-shadow:0 2px 6px #3a2e2240}
+.war-pin strong{display:block;font:400 14px "DM Serif Display",Georgia,serif}
+.war-pin small{display:block;font-size:8px;letter-spacing:.14em;color:#94743f;font-weight:700}
+.war-pin:hover{background:#fff}
+.war-pin[aria-pressed="true"]{background:#8a3427;border-color:#e5cc8d;color:#fff6dc;z-index:2}
+.war-pin[aria-pressed="true"] small{color:#f0d592}
+.war-pin.legend{left:11%;top:62%;border-style:dashed}
+.war-info h3{font:400 30px "DM Serif Display",Georgia,serif;margin:5px 0}
+.war-info p{font:italic 13px/1.45 Georgia,serif;color:#66735f;margin:6px 0 12px}
+.war-info dl{margin:0;font-size:12px}
+.war-info dt{font-size:8px;font-weight:700;letter-spacing:.16em;color:#94743f;border-top:1px solid #d5d8c4;padding-top:8px}
+.war-info dd{margin:4px 0 9px}
+.war-info ul{margin:0;padding-left:16px}
+.war-info .war-best{margin:4px 0 10px}
+#menu-start{width:100%}
+@media(max-width:850px){.war-body{grid-template-columns:1fr}.war-pin{padding:3px 5px}.war-pin strong{font-size:11px}.war-pin small{display:none}}
+@media(max-width:550px){.brand>span:last-child{display:none}.map-button span{display:none}.start-button{min-width:92px}#menu-start{position:sticky;bottom:0}.war-pin.legend{left:14%}.special-button{bottom:142px;font-size:8px;padding:9px 10px}.war-sheet{padding:10px}.war-map{margin:0 0 4px}.war-pin strong{font-size:10px}}
 @media(max-width:850px){.support-content{gap:16px}.support-title{display:none}.support-row{gap:8px}.support-row small{font-size:8px}.canvas-hud{transform:scale(.8)}}
 @media(max-width:550px){.topbar{height:56px;padding:0 8px}.top-actions{gap:4px}.armory-toggle span{display:inline;font-size:8px}.armory-toggle{font-size:12px}.canvas-hud{top:64px;transform:scale(.7)}.canvas-bottom{bottom:105px}.battle-caption{bottom:76px;padding:0 8px;min-height:28px;height:28px}.support-content{min-height:76px;gap:4px;padding:5px 8px;align-items:stretch}.support-row{flex:1;min-width:0;flex-direction:column;justify-content:center;align-items:stretch;gap:3px;text-align:center}.support-row strong{font-size:9px}.support-row small{display:none}.support-row button{min-width:0;width:100%;padding:6px 2px;font-size:7px}.support-row button b{margin-left:2px}.lane-row{flex:2.4}.lane-buttons{gap:2px}.lane-buttons button{flex:1;padding:2px}.lane-buttons button b{margin:0}.branch-menu{width:220px;padding:7px}.branch-option{padding:6px}.branch-option strong{font-size:11px}.arsenal-wrap{right:3vw;max-height:calc(100dvh - 150px)}}
