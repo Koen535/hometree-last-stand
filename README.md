@@ -25,6 +25,8 @@ The game opens on a war map. Pick a battle, choose Campaign or Field test, and t
 
 Weapon sets are representative of each war rather than an exact order of battle; the real garrison at Rorke's Drift had no artillery, and Custer left his Gatling guns and artillery behind.
 
+With some attacks (every third wave from wave 6, the final wave, and any bombardment) the enemy rolls up light field guns. They fire a few small salvos at the firing line, the band and your defences, then limber up and leave; shoot them to silence them sooner (riflemen engage a gun once it has fired its first salvo). The Zulu and the Plains nations bring none. Enemy bugles and war horns sound only while a man on the field is there to blow them. Shells and round shot can dismember, and the dead stay on the field for about a minute.
+
 Attackers who break through stand before the works (stockade, sandbags, stone or gabions) and strike at them; the wall crumbles as its health falls.
 
 A campaign is 20 waves. A commander leads waves 5, 10 and 15, and the historical general arrives in wave 20; defeat him and clear the field to win. You may then keep holding against endless waves. The next wave starts by itself 10 seconds after one is cleared, or sooner with Begin wave. Each battle has its own attack styles, and from wave 3 a wave may bring night, fog, rain, enemy shelling, marksmen, a forced march or veteran troops. Victories and the best wave held are saved in browser local storage.

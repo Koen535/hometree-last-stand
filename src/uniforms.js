@@ -536,14 +536,23 @@ window.HometreeUniforms = (() => {
     c.restore();
   }
 
+  // Where a shell parts a man: the box holding the piece, its middle, and where the wound shows.
+  const cuts = {
+    head:{box:[-12,-58,24,26.5], middle:[0,-39], wound:[.5,-31.5,3.8,2]},
+    arm:{box:[3,-34,45,21], middle:[14,-23], wound:[3.5,-25,2.2,3.6]},
+    upper:{box:[-22,-62,72,48], middle:[0,-27], wound:[0,-14,6,2.6]},
+    legs:{box:[-18,-14,36,20], middle:[0,-6], wound:[0,-14,6,2.6]}
+  };
+
   /**
    * options: army (key of armies), kind, time, seed, facing (1 right, -1 left), moving, kneel, hit, flash,
    * part ("horse" or "rider" for a fallen cavalryman), mounted (a standard bearer or bugler on horseback),
-   * charging (bayonet levelled, running), since (seconds after a defender last fired), scale (for commanders).
+   * charging (bayonet levelled, running), since (seconds after a defender last fired), scale (for commanders),
+   * sever (a cuts name: that part is gone), piece (a cuts name: draw only that part, centred on x, y).
    */
   function drawSoldier(c, x, y, options) {
     const {army = "forest", kind = "infantry", time = 0, seed = 0, facing = -1, moving = true, kneel = false, hit = 0, flash = 0, part,
-      mounted = false, charging = false, since = Infinity, scale = 1, playing = false} = options;
+      mounted = false, charging = false, since = Infinity, scale = 1, playing = false, sever, piece} = options;
     const a = armies[army];
     const onHorse = mounted || kind === "cavalry";
     const walk = moving ? Math.sin(time * (charging ? 12 : 7) + seed) * (charging ? 6 : 4) : 0;
@@ -554,6 +563,15 @@ window.HometreeUniforms = (() => {
     c.save();
     c.scale(facing, 1);
     if (charging && !onHorse) c.rotate(.2);
+    const cut = cuts[piece || sever];
+    if (cut) {
+      if (piece) c.translate(-cut.middle[0], -cut.middle[1]);
+      c.save();
+      c.beginPath();
+      if (!piece) c.rect(-90, -110, 180, 130);
+      c.rect(...cut.box);
+      c.clip("evenodd");
+    }
     if (onHorse) {
       if (part !== "rider") {
         horse(c, a.horse, walk * 1.6);
@@ -580,7 +598,13 @@ window.HometreeUniforms = (() => {
     } else {
       figure(c, a, kind, walk, kneel, hit, flash, since, charging, playing ? Math.sin(time * 10 + seed) : 0);
     }
+    if (cut) {
+      c.restore();
+      const [wx, wy, rx, ry] = cut.wound;
+      oval(c, "#6e1512", wx, wy, rx, ry); oval(c, "#a8261d", wx, wy, rx * .55, ry * .55);
+    }
     c.restore();
+    if (piece) { c.restore(); return; }
     if (kind === "flag" && part !== "horse" && a.flag) {
       const pole = facing * 8, lift = mounted && !part ? 14 : 0;
       stroke(c, "#5e4a32", 2, pole, -8 - lift, pole, -72 - lift);

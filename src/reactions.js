@@ -22,8 +22,8 @@ window.HometreeReactions = (() => {
   function create() { return {bodies:[], drops:[], stains:[], puffs:[]}; }
 
   function addStain(fx, x, y, radius, grow = 0) {
-    fx.stains.push({x, y, r:radius, target:radius + grow, life:rand(14, 20)});
-    if (fx.stains.length > 450) fx.stains.shift();
+    fx.stains.push({x, y, r:radius, target:radius + grow, life:rand(55, 65)});
+    if (fx.stains.length > 700) fx.stains.shift();
   }
 
   function spray(fx, x, ground, height, direction, count, force = 1) {
@@ -65,13 +65,41 @@ window.HometreeReactions = (() => {
 
   function addBody(fx, body) {
     fx.bodies.push(body);
-    if (fx.bodies.length > 170) fx.bodies.shift();
+    if (fx.bodies.length > 420) fx.bodies.shift();
+  }
+
+  // How often a fatal shell or round shot tears a man apart, and into what.
+  const gore = {blast:.75, round:.45};
+  const wounds = [
+    {sever:"head", pieces:["head"]}, {sever:"arm", pieces:["arm"]}, {pieces:["upper", "legs"]},
+    {pieces:["head", "arm", "legs"]}
+  ];
+
+  function dismember(fx, body) {
+    const wound = wounds[Math.floor(Math.random() * wounds.length)];
+    if (wound.sever) addBody(fx, {...body, sever:wound.sever});
+    for (const piece of wound.pieces) {
+      const heavy = piece === "upper" || piece === "legs";
+      addBody(fx, {
+        ...body, piece, z:body.z + (piece === "legs" ? 8 : 28), flat:piece === "head" || piece === "arm",
+        vx:body.vx * rand(.4, 1.3) + rand(-90, 90), vz:body.vz * (heavy ? rand(.5, .9) : rand(.9, 1.5)),
+        spin:(Math.random() < .5 ? -1 : 1) * rand(5, heavy ? 10 : 18)
+      });
+    }
+    spray(fx, body.x, body.y, 24 + body.z, body.direction, 24, 1.5);
+  }
+
+  // A field gun knocked out: it stays on the field as wreckage.
+  function wreck(fx, unit, army, direction) {
+    blast(fx, unit.x, unit.y - 12, 42, true);
+    addBody(fx, {x:unit.x, y:unit.y, z:0, vx:0, vz:0, rot:0, spin:0, direction, airborne:false, life:rand(55, 65), trail:0, part:"wreck", scale:1});
+    for (const dx of [-14, 26]) kill(fx, {x:unit.x + dx, y:unit.y + rand(-6, 6)}, "blast", dx < 0 ? -1 : 1, {kind:"infantry", army, seed:rand(0, 10), facing:-1, scale:1});
   }
 
   function kill(fx, unit, type, direction, look) {
     const t = throws[type], weight = unit.type === "armored" ? .72 : 1;
     const base = {
-      x:unit.x, y:unit.y, z:unit.z || 0, rot:0, direction, airborne:true, life:rand(3.5, 5), trail:0,
+      x:unit.x, y:unit.y, z:unit.z || 0, rot:0, direction, airborne:true, life:rand(55, 65), trail:0,
       cause:type, ...look
     };
     const body = {
@@ -82,6 +110,8 @@ window.HometreeReactions = (() => {
       // The horse drops where it is while the rider is thrown clear.
       addBody(fx, {...body, part:"horse", vx:body.vx * .4, vz:body.vz * .45, spin:body.spin * .2});
       addBody(fx, {...body, part:"rider", z:body.z + 24, vx:body.vx + direction * 45, vz:body.vz + 130});
+    } else if ((look.scale || 1) === 1 && Math.random() < (gore[type] || 0)) {
+      dismember(fx, body);
     } else {
       addBody(fx, body);
     }
@@ -100,7 +130,7 @@ window.HometreeReactions = (() => {
       fx.puffs.push({x:x + rand(-6, 6) * size, y:y - rand(0, 5), r:2 + size, grow:10 + size * 9, life:rand(.25, .35 + size * .15), max:.5 + size * .15, color:"#b7a47c", rise:rand(12, 20 + size * 8)});
     }
     fx.stains.push({x, y:y + 1, r:1.5 + size, target:1.5 + size, life:rand(5, 7), scorch:true});
-    if (fx.stains.length > 450) fx.stains.shift();
+    if (fx.stains.length > 700) fx.stains.shift();
   }
 
   // Powder smoke drifting from a muzzle. size 1 is a field gun.
@@ -149,7 +179,7 @@ window.HometreeReactions = (() => {
       } else {
         // Skid to a halt and settle flat on the nearer side.
         b.x += b.vx * dt; b.vx *= Math.exp(-7 * dt);
-        const flat = (Math.round(b.rot / Math.PI - .5) + .5) * Math.PI;
+        const flat = b.flat ? Math.round(b.rot / Math.PI) * Math.PI : (Math.round(b.rot / Math.PI - .5) + .5) * Math.PI;
         b.rot += (flat - b.rot) * Math.min(1, dt * 14);
       }
     }
@@ -185,5 +215,5 @@ window.HometreeReactions = (() => {
     c.globalAlpha = 1;
   }
 
-  return {create, hit, step, kill, blast, impact, smoke, spray, update, drawStains, drawAirborne};
+  return {create, hit, step, kill, wreck, blast, impact, smoke, spray, update, drawStains, drawAirborne};
 })();
