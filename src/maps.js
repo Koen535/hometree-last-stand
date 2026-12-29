@@ -2,7 +2,8 @@
 window.HometreeMaps = (() => {
   "use strict";
 
-  const W = 1800, H = 700, RISE = 110, TAU = Math.PI * 2;
+  const W = 1800, H = 700, TAU = Math.PI * 2;
+  const {handset, rise:RISE} = window.HometreeGround;
   const {drawFlag} = window.HometreeUniforms;
 
   const themes = {
@@ -382,8 +383,10 @@ window.HometreeMaps = (() => {
     const bg = document.createElement("canvas"); bg.width = W; bg.height = H;
     const c = bg.getContext("2d");
     const sky = c.createLinearGradient(0, 0, 0, 500); sky.addColorStop(0, theme.sky[0]); sky.addColorStop(1, theme.sky[1]); box(c, sky, 0, 0, W, H);
-    oval(c, theme.halo, 1370, 105, 66); oval(c, theme.sun, 1370, 105, 49);
-    for (const [x, y, s] of [[770,87,1.3], [1580,185,.9], [1080,180,.7]]) {
+    // A phone has only a strip of sky, so the sun and clouds sit higher and smaller.
+    const [high, small] = handset ? [.35, .7] : [1, 1];
+    oval(c, theme.halo, 1370, 105 * high, 66 * small); oval(c, theme.sun, 1370, 105 * high, 49 * small);
+    for (const [x, y, s] of [[770,87,1.3], [1580,185,.9], [1080,180,.7]].map(([x, y, s]) => [x, y * high, s * small])) {
       oval(c, "#f0eedd99", x, y, 55*s, 12*s); oval(c, "#f0eedd99", x + 35*s, y - 9*s, 38*s, 15*s); oval(c, "#f0eedd99", x - 30*s, y - 5*s, 29*s, 10*s);
     }
     // The landscape is painted low and then raised, to give the battle more ground and less sky.
@@ -400,7 +403,7 @@ window.HometreeMaps = (() => {
     ridge(c, theme.ground[1], 500, [[360,452,650,505,950,465], [1250,440,1570,488,1800,453]], foot);
     ridge(c, theme.ground[2], 615, [[340,570,580,640,950,595], [1300,560,1580,620,1800,580]], foot);
     c.strokeStyle = theme.tuft + "88"; c.lineWidth = 2;
-    for (let i = 0; i < 29; i++) { const y = 475 + i * 12; c.beginPath(); c.moveTo(490 + (i*179) % 1000, y); c.quadraticCurveTo(700 + (i*179) % 800, y - 5, 850 + (i*179) % 800, y); c.stroke(); }
+    for (let i = 0; i < Math.ceil((225 + RISE) / 12); i++) { const y = 475 + i * 12; c.beginPath(); c.moveTo(490 + (i*179) % 1000, y); c.quadraticCurveTo(700 + (i*179) % 800, y - 5, 850 + (i*179) % 800, y); c.stroke(); }
     for (let i = 0; i < 340; i++) {
       const x = 410 + (i * 137) % 1390, y = 455 + (i * i * 31 + i * 73) % (235 + RISE), s = 2 + (i * 17) % 5;
       line(c, x, y, x - 2, y - s, theme.tuft); line(c, x, y, x + 3, y - s * .7, theme.tuft);

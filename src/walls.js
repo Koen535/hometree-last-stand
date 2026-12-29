@@ -3,7 +3,7 @@
 window.HometreeWalls = (() => {
   "use strict";
 
-  const TOP = 360, BOTTOM = 668, STEP = 16, TAU = Math.PI * 2;
+  const TOP = window.HometreeGround.wallTop, BOTTOM = 668, STEP = 16, TAU = Math.PI * 2;
   // The outer (enemy) side of the wall at depth y.
   const at = y => 474 - (660 - Math.max(TOP, Math.min(BOTTOM, y))) * .08;
 

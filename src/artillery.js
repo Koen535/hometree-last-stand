@@ -502,45 +502,42 @@ window.HometreeArtillery = (() => {
     russian14:{name:"76 mm M1902 Putilov gun", art:"fieldgun", paint:{carriage:"#4e6340", shine:"#728a5c"}}
   };
 
-  // What else each army could drag up besides its field gun.
+  // Besides its field gun, the machine gun each army could bring up.
   const piece = (name, art, paint) => ({name, art, paint});
   const support = {
-    prussian:{mg:piece("Feldl volley gun", "mitrailleuse"), mortar:piece("21 cm Mörser", "mortar"), heavy:piece("15 cm Krupp siege gun", "howitzer")},
-    ottoman:{mg:piece("Montigny mitrailleuse", "mitrailleuse"), mortar:piece("bronze siege mortar", "mortar"), heavy:piece("15 cm Krupp fortress gun", "naval")},
-    french:{mg:piece("Reffye mitrailleuse", "mitrailleuse"), mortar:piece("22 cm siege mortar", "mortar"), heavy:piece("24-pounder siege gun", "howitzer")},
-    mexican:{mortar:piece("7-inch howitzer", "mortar"), heavy:piece("12-pounder siege gun", "cannon")},
-    french55:{rocket:piece("war rocket battery", "rocket"), mortar:piece("32 cm siege mortar", "mortar"), heavy:piece("50-pounder siege gun", "naval")},
-    british:{mg:piece("Gatling gun", "gatling"), rocket:piece("Hale rocket battery", "rocket"), mortar:piece("8-inch mortar", "mortar"), heavy:piece("40-pounder siege gun", "howitzer")},
-    russian:{mg:piece("Gorlov Gatling gun", "gatling"), mortar:piece("6-inch siege mortar", "mortar"), heavy:piece("24-pounder siege gun", "howitzer")},
-    confederate:{mg:piece("Williams rapid-fire gun", "gatling"), mortar:piece("Coehorn mortar", "mortar"), heavy:piece("30-pounder Parrott rifle", "naval")},
-    russian77:{mg:piece("Gorlov Gatling gun", "gatling"), mortar:piece("6-inch siege mortar", "mortar"), heavy:piece("24-pounder siege gun", "howitzer")},
-    mahdist:{mg:piece("captured Nordenfelt gun", "mitrailleuse"), rocket:piece("captured Hale rockets", "rocket")},
-    boxer:{mg:piece("Imperial Maxim gun", "maxim"), rocket:piece("Chinese war rockets", "rocket"), heavy:piece("Imperial 12 cm Krupp gun", "naval")},
-    japan04:{mg:piece("Hotchkiss M1897 machine gun", "maxim"), mortar:piece("trench mortar", "mortar"), heavy:piece("28 cm siege howitzer", "howitzer")},
-    japan14:{mg:piece("Type 3 machine gun", "maxim"), mortar:piece("trench mortar", "mortar"), heavy:piece("28 cm siege howitzer", "howitzer")},
-    german_liege:{mg:piece("MG 08", "maxim"), mortar:piece("17 cm Minenwerfer", "mortar"), heavy:piece("15 cm sFH 13 howitzer", "howitzer")},
-    russian14:{mg:piece("PM M1910 Maxim", "maxim"), mortar:piece("Aasen trench mortar", "mortar"), heavy:piece("152 mm M1909 howitzer", "howitzer")}
+    prussian:{mg:piece("Feldl volley gun", "mitrailleuse")},
+    ottoman:{mg:piece("Montigny mitrailleuse", "mitrailleuse")},
+    french:{mg:piece("Reffye mitrailleuse", "mitrailleuse")},
+    british:{mg:piece("Gatling gun", "gatling")},
+    russian:{mg:piece("Gorlov Gatling gun", "gatling")},
+    confederate:{mg:piece("Williams rapid-fire gun", "gatling")},
+    russian77:{mg:piece("Gorlov Gatling gun", "gatling")},
+    mahdist:{mg:piece("captured Nordenfelt gun", "mitrailleuse")},
+    boxer:{mg:piece("Imperial Maxim gun", "maxim")},
+    japan04:{mg:piece("Hotchkiss M1897 machine gun", "maxim")},
+    japan14:{mg:piece("Type 3 machine gun", "maxim")},
+    german_liege:{mg:piece("MG 08", "maxim")},
+    russian14:{mg:piece("PM M1910 Maxim", "maxim")}
   };
-  const special = {liege:{heavy:piece("42 cm 'Big Bertha' howitzer", "howitzer")}};
   // The French of 1855 had neither the mitrailleuse nor the guns of 1870.
   const era = {sevastopol:"french55"};
   const park = (army, scenario) => {
     const key = era[scenario] || army;
-    return enemyGuns[key] ? {field:enemyGuns[key], ...support[key], ...special[scenario]} : {};
+    return enemyGuns[key] ? {field:enemyGuns[key], ...support[key]} : {};
   };
 
   // The wave from which each kind of piece may appear.
-  const debut = {field:5, mg:6, rocket:7, mortar:8, heavy:11};
+  const debut = {field:5, mg:6};
   /** The kinds rolling up this wave: a newcomer is always shown, the rest are drawn without repeats while they last. */
-  function battery(count, wave, pieces, final) {
+  function battery(count, wave, pieces) {
     if (!count || !pieces.field) return [];
     const open = Object.keys(debut).filter(kind => pieces[kind] && wave >= debut[kind]);
     if (!open.length) open.push("field");
-    const first = open.filter(kind => debut[kind] === wave || final && kind === "heavy");
+    const first = open.filter(kind => debut[kind] === wave);
     const picked = first.slice(0, count);
     let bag = open.filter(kind => !picked.includes(kind));
     while (picked.length < count) {
-      if (!bag.length) bag = open.filter(kind => kind !== "heavy");
+      if (!bag.length) bag = [...open];
       picked.push(bag.splice(Math.floor(Math.random() * bag.length), 1)[0]);
     }
     return picked;

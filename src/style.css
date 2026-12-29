@@ -67,7 +67,6 @@ html,body{width:100%;height:100%;overflow:hidden}
 .war-info .war-best{margin:4px 0 10px}
 #menu-start{width:100%}
 #menu-brief{display:none}
-#view-button{display:none}
 @media(max-width:850px){.war-body{grid-template-columns:1fr}.war-pin{padding:3px 5px}.war-pin strong{font-size:11px}.war-pin small{display:none}}
 @media(max-width:550px){.brand>span:last-child{display:none}.map-button span{display:none}.start-button{min-width:92px}#menu-start{position:sticky;bottom:0}.war-pin.legend{left:14%}.special-button{bottom:72px;font-size:8px;padding:9px 10px}.war-sheet{padding:10px}.war-map{margin:0 0 4px}.war-pin strong{font-size:10px}}
 @media(max-width:850px){.canvas-hud{transform:scale(.8)}}
@@ -89,16 +88,15 @@ html,body{width:100%;height:100%;overflow:hidden}
   .top-actions{gap:6px;padding:3px 4px 3px 12px;border-radius:24px;background:#f5f5e8f2;box-shadow:0 2px 8px #344c3040;pointer-events:auto}
   .coin{width:22px;height:22px;font-size:13px}.gold-display{gap:5px}.gold-display small{display:none}.gold-display strong{font-size:16px}
   .sound-button{min-width:38px;min-height:38px;padding:4px 6px}.sound-button span{display:none}
-  #view-button{display:block;font-size:11px;font-weight:700;letter-spacing:.06em;white-space:nowrap;border:1px solid #b9bfa6;border-radius:19px;padding:0 10px}
   .start-button{min-width:0;min-height:38px;padding:8px 14px;border-radius:19px;font-size:10px;white-space:nowrap}.start-button b{display:none}
   /* Nothing to press while a wave is underway. */
   #start-wave:disabled{display:none}
   .battle-section{top:0;left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));bottom:env(safe-area-inset-bottom)}
   .battle-frame{overflow:hidden;border-radius:12px}
   .canvas-hud{top:calc(4px + env(safe-area-inset-top));padding:8px 10px;border-radius:10px;transform:scale(.7)}
-  /* Both panels stack in the sky at the right, leaving the tree and its guns uncovered. */
-  .hud-left,.hud-right{left:auto;right:0;transform-origin:top right}
-  .hud-right{top:calc(50px + env(safe-area-inset-top))}.hud-left{top:calc(90px + env(safe-area-inset-top));min-width:140px}
+  /* One thin row across the sky, so nothing hangs over the fighting. */
+  .hud-left{left:0;right:auto;transform-origin:top left;min-width:140px}
+  .hud-right{left:auto;right:268px;transform-origin:top right}
   .canvas-bottom{display:none}
   .battle-caption{height:auto;min-height:18px;padding:2px 12px;font-size:9px;line-height:1.35;letter-spacing:.04em}
   .battle-caption #battle-count,.battle-caption .caption-divider,.battle-caption strong,.status-dot{display:none}
@@ -131,5 +129,5 @@ html,body{width:100%;height:100%;overflow:hidden}
 }
 /* The smallest phones */
 @media(max-height:500px) and (max-width:700px) and (pointer:coarse){
-  .top-actions{gap:3px;padding-left:9px}.canvas-hud{transform:scale(.56)}.start-button{padding:8px 10px;letter-spacing:.08em}#view-button{padding:0 8px}
+  .top-actions{gap:3px;padding-left:9px}.canvas-hud{transform:scale(.56)}.start-button{padding:8px 10px;letter-spacing:.08em}.hud-right{right:240px}
 }
