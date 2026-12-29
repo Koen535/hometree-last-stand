@@ -37,6 +37,8 @@ window.HometreeReactions = (() => {
   }
 
   function hit(fx, unit, type, direction = 1) {
+    // A general in the saddle bleeds but does not budge.
+    if (unit.type === "champion") { spray(fx, unit.x, unit.y, 40, direction, 3); return; }
     const s = shove[type], weight = unit.type === "boss" ? .2 : unit.type === "armored" ? .65 : 1;
     unit.kx = Math.max(-320, Math.min(320, (unit.kx || 0) + s.kx * direction * weight));
     if (s.vz) unit.vz = Math.max(unit.vz || 0, s.vz * weight);

@@ -2,31 +2,41 @@
 
 Open `index.html` in a modern browser, or serve this directory with any static web server.
 
-The game opens on a war map. Pick a battle, choose Field test or Campaign, and take command. The War map button returns to it (the battle pauses).
+The game opens on a war map. Pick a battle, choose Campaign or Field test, and take command. The War map button returns to it (the battle pauses).
 
 ## Battles
 
 | Battle | You defend with | Against | Arsenal | Special order (Space) |
 | --- | --- | --- | --- | --- |
 | The Hometree | Forest riflemen | Five armies of the 1870s | Bombard to 1914 field gun | Rapid fire |
-| Rorke's Drift, 1879 | British redcoats | Zulu impi | 7-pounder, 9-pounder RML, Gatling, Hale rocket | Volley fire |
+| Sevastopol, 1855 | Russians | French | Carronade, 36-pounder, mortar, Konstantinov rocket | Ship broadside |
+| Little Round Top, 1863 | 20th Maine | Confederates | Napoleon, Parrott, coffee mill gun, 3-inch rifle | Bayonets! |
 | Gravelotte, 1870 | French | Prussians | La Hitte 4-pounder, canon-obusier, mitrailleuse, siege mortar | Volley fire |
 | Pleven, 1877 | Ottomans | Russians | Krupp mountain gun, Gatling, Krupp 8 cm, mortar | Volley fire |
-| Port Arthur, 1904 | Russians | Japanese | Trench mortar, Maxim, Putilov field gun, naval gun | Fleet barrage |
+| Rorke's Drift, 1879 | British redcoats | Zulu impi | 7-pounder, 9-pounder RML, Gatling, Hale rocket | Volley fire |
+| Khartoum, 1885 | Gordon's garrison | The Mahdi's Ansar | Krupp mountain gun, Nordenfelt, Gatling, steamer's gun | Gunboat bombardment |
+| Peking, 1900 | International coalition | Boxers and Kansu braves | International Gun, 1-pounder, Colt M1895, Maxim | Volley fire |
+| Port Arthur, 1904 | Russians | Japanese | Trench mortar, Maxim, M1900 field gun, naval gun | Fleet barrage |
+| Mons, 1914 | British Expeditionary Force | Germans | Vickers, 18-pounder, 4.5-inch howitzer, 60-pounder | Mad minute |
+| Liège, 1914 | Belgians | Germans | 5.7 cm fortress gun, dog-drawn Maxim, 75 mm, cupola howitzer | Fortress salvo |
 | Tsingtao, 1914 | Germans | Japanese | 8.8 cm naval gun, MG 08, FK 96, 15 cm howitzer | Coastal battery |
 
 Weapon sets are representative of each war rather than an exact order of battle; the real garrison at Rorke's Drift had no artillery.
 
-Waves are endless. Each battle has its own attack styles, a commander leads every fifth wave, and from wave 3 a wave may bring night, fog, rain, enemy shelling, marksmen, a forced march or veteran troops. The best wave held in each battle is saved in browser local storage.
+A campaign is 20 waves. A commander leads waves 5, 10 and 15, and the historical general arrives in wave 20; defeat him and clear the field to win. You may then keep holding against endless waves. The next wave starts by itself 10 seconds after one is cleared, or sooner with Begin wave. Each battle has its own attack styles, and from wave 3 a wave may bring night, fog, rain, enemy shelling, marksmen, a forced march or veteran troops. Victories and the best wave held are saved in browser local storage.
 
 ## Code
 
 The page entry point is `index.html`. In `src/`, `game.js` holds the rules, `scenarios.js` the battles and their weapons, `maps.js` the landscapes and forts, `menu.js` the war map, `attacks.js` the wave plans, `uniforms.js` the uniforms, soldier poses and flags, `artillery.js` the guns, `reactions.js` the hit reactions, blood, smoke and ground impacts, `audio.js` the sound playback, and `style.css` the layout.
 
-Sounds are CC0 recordings, listed in [CREDITS.md](CREDITS.md). They are bundled into the generated `src/sound-bank.js`, so they also work when `index.html` is opened directly. To change them, edit and run `tools/build_sounds.py`. There is no music.
+Sound effects are CC0 recordings and the music is public domain, listed in [CREDITS.md](CREDITS.md). Effects and enemy calls are bundled into the generated `src/sound-bank.js` and `src/call-bank.js`; the band's tunes are in `assets/music/`. To change them, edit and run `tools/build_sounds.py` or `tools/build_music.py`.
 
 ## Playing
 
-Hover over or tap a gun position (a branch, bastion or embrasure), then choose an armament from its menu. Choosing another weapon for an occupied position replaces it at full price. The armory button opens the full weapon details. Recruit riflemen into the upper, middle or lower lane (24 each); they form two ranks, the front one kneeling and the rear one firing over it. Or select a defense and click open ground to place it; press Escape to cancel placement. Begin a wave and point into the field to aim and fire. On a touchscreen, hold and move a finger on the battlefield to aim.
+- **Guns:** hover over or tap a gun position (branch, embrasure, cupola and so on) and choose from its menu. Replacing a gun costs the new one's full price.
+- **Riflemen:** press the `+` beside a lane, or keys 1, 2 and 3 (45 gold, 24 per lane). They form two ranks, the front one kneeling and the rear one firing over it.
+- **Defences:** hover over or tap open ground to place barbed wire or a barricade.
+- **Drum band:** use the `+` at the foot of the works to hire and upgrade it. A march speeds up the riflemen's fire, an anthem heals them.
+- **Fighting:** point into the field to aim and fire (on a touchscreen, hold and move a finger). Space gives the battle's special order.
 
-Field test is the default, with 10,000 gold and every weapon unlocked. Campaign (or `?test=0` in the URL) starts with 120 gold and unlocks one weapon per wave. Sound can be toggled in the top bar.
+Campaign is the default: a limited war chest, and weapons that unlock as the waves go by. Field test (or `?test=1` in the URL) gives 10,000 gold and every weapon. Sound can be toggled in the top bar.

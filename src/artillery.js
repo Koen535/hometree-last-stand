@@ -17,7 +17,9 @@ window.HometreeArtillery = (() => {
     rocket:{x:-2, y:-17, length:26, flash:1},
     mortar:{x:0, y:-10, length:19, flash:1.4, elevation:-1},
     howitzer:{x:-2, y:-17, length:30, flash:1.3, elevation:-.8},
-    naval:{x:0, y:-21, length:50, flash:1.4}
+    naval:{x:0, y:-21, length:50, flash:1.4},
+    dogcart:{x:2, y:-17, length:30, flash:.6},
+    cupola:{x:2, y:-19, length:32, flash:1.3, elevation:-.75}
   };
   const clamp01 = n => Math.max(0, Math.min(1, n));
   // 0 to 1 while p runs through [from, to].
@@ -67,6 +69,10 @@ window.HometreeArtillery = (() => {
     } else if (look.hat === "kepi") {
       shape(c, "#c23b30", [x - 3, top - 7, x - 2, top - 12, x + 5, top - 11, x + 5, top - 7]);
       box(c, "#1f2d49", x - 3, top - 8, 8, 2.5); box(c, "#161514", x + 4, top - 7, 4, 1.5);
+    } else if (look.hat === "turban") {
+      oval(c, look.cap || "#f4f0e0", x + .5, top - 7.5, 6, 4.2); oval(c, look.cap || "#f4f0e0", x + 1, top - 10.5, 3.5, 2.4);
+    } else if (look.hat === "campaign") {
+      oval(c, look.cap, x + .5, top - 5.5, 8, 2); oval(c, look.cap, x, top - 8, 4.5, 3.6);
     } else if (look.hat === "covered") {
       oval(c, "#8c8a68", x + .5, top - 6, 5.5, 5); box(c, "#8c8a68", x - 6, top - 6, 13, 2.5);
       shape(c, "#8c8a68", [x - 1, top - 10, x + .5, top - 17, x + 2, top - 10]); box(c, "#b23a32", x + 2, top - 8, 3, 1.5);
@@ -325,6 +331,42 @@ window.HometreeArtillery = (() => {
       shape(c, "#646b47", [5, -30, 16, -33, 20, -22, 18, -4, 7, -1]);
       wheel(c, 1, -13, 14, "#73785a", "#2e3025");
       if (bring > 0 && bring < 1) box(c, "#d1aa52", -30 + bring * 16, -23, 9, 6);
+    },
+
+    // Belgian carabiniers hauled their Maxims on a little cart behind a pair of draught dogs.
+    dogcart(c, g, {angle, firing, time, kick, crew}) {
+      const shake = firing ? Math.sin(time * 90) : 0;
+      for (const [x, coat] of [[30, "#8a6338"], [22, "#4b3524"]]) {
+        oval(c, coat, x, -8, 10, 5.5); oval(c, coat, x + 10, -13, 4.5, 4); shape(c, coat, [x + 8, -16, x + 9, -20, x + 12, -16]);
+        oval(c, "#201812", x + 14, -12, 1.4, 1.2);
+        for (const leg of [-6, -2, 4, 8]) stroke(c, coat, 2, x + leg, -5, x + leg, 0);
+        stroke(c, coat, 1.8, x - 9, -10, x - 13, -15 + Math.sin(time * 4 + x) * 2);
+      }
+      gunner(c, -25, crew || looks.maxim, -13 - shake, -18, 6);
+      box(c, "#5f6246", -14, -13, 26, 7); box(c, "#8b9070", -14, -13, 26, 1.6);
+      stroke(c, "#4a3a28", 1.6, 10, -9, 34, -9);
+      wheel(c, -2, -8, 8, "#73785a", "#2e3025");
+      barrelFrame(c, g, angle, shake + kick, () => {
+        box(c, "#565b45", 3, -4, 24, 8); stroke(c, "#8f9575", 1.4, 4, -2, 26, -2);
+        box(c, "#b99448", 2, -4.5, 3, 9); box(c, "#b99448", 25, -4.5, 3, 9); box(c, "#2f302b", 28, -1.5, 3, 3);
+        box(c, "#3c3d36", -10, -5, 13, 9); stroke(c, "#2c2a22", 2, -10, -2, -15, -4);
+      });
+    },
+
+    // Armoured Brialmont cupola: the howitzer turns under a steel dome.
+    cupola(c, g, {angle, kick, since}) {
+      const slide = kick * 8;
+      barrelFrame(c, g, angle, slide, () => {
+        shape(c, "#4b5557", [-4, -7, 24, -5.5, 24, 5.5, -4, 7]); box(c, "#343c3e", 21, -7, 5, 14);
+        stroke(c, "#97a5a7", 1.4, 0, -4.5, 21, -3.5); oval(c, "#111416", 32, 0, 1.6, 4);
+        box(c, "#56605f", 24, -4.5, 8, 9);
+      });
+      c.fillStyle = "#6f7a78"; c.beginPath(); c.ellipse(0, -5, 29, 21, 0, Math.PI, TAU); c.fill();
+      c.fillStyle = "#8b9795"; c.beginPath(); c.ellipse(-4, -7, 21, 16, 0, Math.PI, TAU); c.fill();
+      box(c, "#4e5756", -32, -6, 64, 6); box(c, "#7d8886", -32, -6, 64, 1.6);
+      for (let x = -25; x <= 25; x += 10) oval(c, "#3a4140", x, -3, 1.2);
+      box(c, "#1b1e1e", 9, -22, 10, 5);
+      if (since < .8) oval(c, `rgba(228,224,208,${.8 - since})`, -10 - since * 20, -27 - since * 16, 4 + since * 12);
     },
 
     // Ship's gun on a fixed pedestal with a curved shield.

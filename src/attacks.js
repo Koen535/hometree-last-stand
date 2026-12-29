@@ -44,7 +44,8 @@ window.HometreeAttacks = (() => {
 
   function plan(wave, previous, scenario) {
     const key = scenario.deck ? deckStyle(wave, scenario.deck, previous?.key) : styleFor(wave);
-    const style = styles[key], quota = 200 + 20 * wave;
+    // A mounted wave is smaller: each rider is faster and hits harder.
+    const style = styles[key], quota = Math.round((24 + 12 * wave) * (style.mounted ? .65 : 1));
     // The opening wave covers every lane; later ones never repeat the previous front.
     const front = style.front ?? (wave === 1 ? 0 : pick(fronts.map((_, i) => i).filter(i => i !== previous?.front)));
     const start = Math.floor(rand(0, 3)), roster = [];
@@ -56,7 +57,7 @@ window.HometreeAttacks = (() => {
         const lane = Math.random() < .08 ? Math.floor(rand(0, 3)) : struck[i % struck.length];
         let type = "infantry", mounted = !!style.mounted;
         if (mounted) type = "cavalry";
-        else if (key === "grenadier" && wave >= 3 && Math.random() < .45) type = "armored";
+        else if (key === "grenadier" && wave >= 3 && Math.random() < .3) type = "armored";
         else if ((key === "line" || key === "combined") && wave >= 3 && Math.random() < .16) type = "armored";
         if (scenario.cavalry && key === "combined" && lane !== 1 && Math.random() < .5) { type = "cavalry"; mounted = true; }
         else if (scenario.cavalry && key === "line" && wave >= 2 && Math.random() < .1) { type = "cavalry"; mounted = true; }
@@ -66,12 +67,15 @@ window.HometreeAttacks = (() => {
         roster.push({surge, lane, type, mounted});
       }
     }
-    // Every fifth wave an enemy commander leads the second half of the assault in person.
-    const boss = !!scenario.boss && wave % 5 === 0;
-    if (boss) Object.assign(roster[Math.floor(roster.length / 2)], {type:"boss", mounted:false});
+    // Wave 20 is the final assault, led by the historic general. Every other fifth wave a lesser commander comes.
+    const champion = wave === 20;
+    const boss = !champion && wave % 5 === 0;
+    const middle = Math.floor(roster.length / 2);
+    if (boss) Object.assign(roster[middle], {type:"boss", mounted:false});
+    if (champion) Object.assign(roster[middle], {type:"champion", lane:front === 1 ? 0 : front === 2 ? 2 : 1, mounted:!!scenario.champion.mounted});
     const modifier = scenario.modifiers && wave >= 3 && Math.random() < .6 ? pick(scenario.modifiers.filter(m => m !== previous?.modifier)) : null;
     const share = [0, 1, 2].map(l => roster.filter(e => e.lane === l).length / roster.length);
-    return {key, ...style, name:scenario.names?.[key] || style.name, front, frontName:fronts[front].name, roster, share, boss, modifier};
+    return {key, ...style, name:scenario.names?.[key] || style.name, front, frontName:fronts[front].name, roster, share, boss, champion, modifier};
   }
 
   return {plan, lanes, laneNames};

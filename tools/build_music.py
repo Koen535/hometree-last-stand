@@ -28,6 +28,8 @@ TUNES = {
     "germany-march": ("Preußens Gloria.wav", 0, 90),
     "belgium-anthem": ("La Brabançonne.ogg", 0, 70),
     "forest-march": ("CC0-CH - Anker-Orchester - Alte Kameraden - Carl Teike - Anker-5387-10815.flac", 0, 90),
+    "usa-anthem": ("\"The Star-Spangled Banner\" performed by the United States Navy Band.mp3", 0, 80),
+    "usa-march": ("Star Spangled Banner 1854.ogg", 0, 74),
 }
 CALLS = {
     "charge-call": "Segnali - Carica ossia Tacco.ogg",
@@ -147,8 +149,16 @@ def encode(x, rate=RATE):
 
 music = os.path.join(ROOT, "assets", "music")
 os.makedirs(music, exist_ok=True)
+missing = []
 for name, (title, start, length) in TUNES.items():
-    x = trim(source(title), start, length)
+    if os.path.exists(os.path.join(music, name + ".mp3")):
+        continue  # delete the file to rebuild it
+    try:
+        x = trim(source(title), start, length)
+    except Exception as error:  # Commons rate limits; a later run picks up what is left
+        missing.append(name)
+        print(f"{name:16} skipped: {error}")
+        continue
     loudness = np.sqrt(np.mean(x ** 2))
     x = np.tanh(x * .16 / max(loudness, 1e-9))  # even out old and new recordings
     data = encode(normal(x, .85))

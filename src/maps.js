@@ -1,4 +1,4 @@
-// Battlefield scenery: the landscape behind each battle and the fortification you defend.
+// Battlefield scenery: the landscape behind each battle and the works you defend.
 window.HometreeMaps = (() => {
   "use strict";
 
@@ -6,31 +6,43 @@ window.HometreeMaps = (() => {
   const {drawFlag} = window.HometreeUniforms;
 
   const themes = {
-    forest:{sky:["#c6d9c4","#e2e5ca"], sun:"#f3edcf", halo:"#eee9c7", far:"#aabfa5", mid:"#94ad93", ground:["#b4c6a3","#c7d0ac","#b4c39d"], tuft:"#8fa881", trees:["#789779","#829f81"], note:"the old woods"},
-    natal:{sky:["#b9d3dc","#f4e6c0"], sun:"#fbeeb8", halo:"#f7e6ae", far:"#bfae8c", mid:"#a99368", ground:["#c9b57c","#d4c28c","#bda76e"], tuft:"#9a8a4d", trees:["#7d8350","#8b8f58"], note:"the Oskarsberg"},
-    lorraine:{sky:["#bfd0da","#e9e5cf"], sun:"#f4efd4", halo:"#eeeacb", far:"#a9b9a4", mid:"#8ea482", ground:["#b9bd82","#d2c585","#aeb476"], tuft:"#8f9455", trees:["#5f7f58","#6d8b60"], note:"the Mance ravine"},
-    balkan:{sky:["#c3c9d6","#efdcc0"], sun:"#f7e3ae", halo:"#f3d9a4", far:"#b3a4a0", mid:"#a0876f", ground:["#b49a6c","#c2a877","#a68d62"], tuft:"#8a6f45", trees:["#b0763c","#8f7a45"], note:"the road to Pleven"},
-    liaodong:{sky:["#aebfcb","#e8d9c5"], sun:"#f2d9b0", halo:"#eecfa2", far:"#96a0a4", mid:"#8d8a78", ground:["#a9a284","#b9b092","#9b9477"], tuft:"#7a7758", trees:["#667458","#727d5f"], note:"the harbour heights", sea:"#7f9aa8"},
-    shandong:{sky:["#b4cdd8","#e6e3d0"], sun:"#f5efd8", halo:"#efe9cc", far:"#9fb0b4", mid:"#8b9c87", ground:["#aaad86","#bbba95","#9ca07c"], tuft:"#7d8560", trees:["#5d7a63","#6b8669"], note:"Kiautschou bay", sea:"#7ea0b0"}
+    forest:{sky:["#c6d9c4","#e2e5ca"], sun:"#f3edcf", halo:"#eee9c7", far:"#aabfa5", mid:"#94ad93", ground:["#b4c6a3","#c7d0ac","#b4c39d"], tuft:"#8fa881", trees:["#789779","#829f81"], tree:"pine", note:"the old woods"},
+    crimea:{sky:["#b9c2cc","#ead9c2"], sun:"#f4dfb4", halo:"#efd3a4", far:"#a8a49c", mid:"#97907a", ground:["#b2a983","#c2b78e","#a49a75"], tuft:"#837b55", trees:["#7b7a4e","#8d8150"], tree:"autumn", note:"the Malakoff road", sea:"#7c98a8"},
+    pennsylvania:{sky:["#b5d0e0","#ecead4"], sun:"#f8f1cc", halo:"#f3ecbf", far:"#93aab2", mid:"#7f9a78", ground:["#a9b97c","#bec687","#9aab70"], tuft:"#738a4a", trees:["#4f7350","#66824f"], tree:"pine", note:"the Devil's Den"},
+    lorraine:{sky:["#bfd0da","#e9e5cf"], sun:"#f4efd4", halo:"#eeeacb", far:"#a9b9a4", mid:"#8ea482", ground:["#b9bd82","#d2c585","#aeb476"], tuft:"#8f9455", trees:["#5f7f58","#6d8b60"], tree:"poplar", note:"the Mance ravine"},
+    balkan:{sky:["#c3c9d6","#efdcc0"], sun:"#f7e3ae", halo:"#f3d9a4", far:"#b3a4a0", mid:"#a0876f", ground:["#b49a6c","#c2a877","#a68d62"], tuft:"#8a6f45", trees:["#b0763c","#8f7a45"], tree:"autumn", note:"the road to Pleven"},
+    natal:{sky:["#b9d3dc","#f4e6c0"], sun:"#fbeeb8", halo:"#f7e6ae", far:"#bfae8c", mid:"#a99368", ground:["#c9b57c","#d4c28c","#bda76e"], tuft:"#9a8a4d", trees:["#7d8350","#8b8f58"], tree:"thorn", note:"the Oskarsberg"},
+    sudan:{sky:["#a8c4d6","#f6dfb0"], sun:"#fff0b8", halo:"#fbe29c", far:"#d2b78a", mid:"#c4a26f", ground:["#dcc185","#e5cd93","#d2b477"], tuft:"#a98f55", trees:["#5f7a45","#74894c"], tree:"palm", note:"the Blue Nile", sea:"#6f9bad"},
+    peking:{sky:["#c9c6bd","#ecd9bd"], sun:"#f6d9a0", halo:"#f0cc96", far:"#aaa297", mid:"#938a7d", ground:["#b3a68a","#c0b294","#a5987d"], tuft:"#7f765a", trees:["#64785a","#758663"], tree:"willow", note:"the Tartar Wall"},
+    liaodong:{sky:["#aebfcb","#e8d9c5"], sun:"#f2d9b0", halo:"#eecfa2", far:"#96a0a4", mid:"#8d8a78", ground:["#a9a284","#b9b092","#9b9477"], tuft:"#7a7758", trees:["#667458","#727d5f"], tree:"pine", note:"the harbour heights", sea:"#7f9aa8"},
+    mons:{sky:["#b8c5cc","#e3dfcc"], sun:"#f0ead0", halo:"#e9e4c8", far:"#9aa6a4", mid:"#849482", ground:["#a7b085","#b8bd90","#98a178"], tuft:"#6f7d52", trees:["#566f50","#65805a"], tree:"poplar", note:"the Mons canal", sea:"#7d98a0"},
+    liege:{sky:["#b2c6d4","#e8e4cf"], sun:"#f4eed2", halo:"#ede7c6", far:"#97a9ab", mid:"#7f977c", ground:["#a3b27e","#b7c08b","#95a472"], tuft:"#6c8050", trees:["#4b6b4e","#5c7b55"], tree:"pine", note:"the valley of the Meuse", sea:"#769aa6"},
+    shandong:{sky:["#b4cdd8","#e6e3d0"], sun:"#f5efd8", halo:"#efe9cc", far:"#9fb0b4", mid:"#8b9c87", ground:["#aaad86","#bbba95","#9ca07c"], tuft:"#7d8560", trees:["#5d7a63","#6b8669"], tree:"pine", note:"Kiautschou bay", sea:"#7ea0b0"}
   };
 
-  // Tier tops sit just under the gun platforms; each lower tier reaches further towards the enemy.
-  const tiers = [{top:274, right:292}, {top:359, right:348}, {top:444, right:384}, {top:534, right:404}];
+  // Stone, earth or concrete of each position, and the outline of the mass behind the guns.
   const materials = {
-    natal:{face:"#b59b6a", dark:"#8d744b", light:"#d0ba88", kind:"sacks"},
-    lorraine:{face:"#b7ab92", dark:"#8c806a", light:"#d3c9b0", kind:"stone"},
-    balkan:{face:"#a2805a", dark:"#795c3f", light:"#c3a277", kind:"gabions"},
-    liaodong:{face:"#a6a79c", dark:"#7c7e75", light:"#c5c6b9", kind:"concrete"},
-    shandong:{face:"#9b9a86", dark:"#74735f", light:"#bcbaa2", kind:"concrete"}
+    crimea:{face:"#a8906a", dark:"#80694a", light:"#c7b189", mass:[0,330, 90,292, 250,318, 330,372, 420,500, 452,H]},
+    pennsylvania:{face:"#8f918a", dark:"#676a65", light:"#b6b8ad", mass:[0,330, 70,300, 150,322, 214,268, 300,330, 372,318, 420,470, 450,H]},
+    lorraine:{face:"#b7ab92", dark:"#8c806a", light:"#d3c9b0", mass:[0,430, 360,430, 420,520, 436,H]},
+    balkan:{face:"#a2805a", dark:"#795c3f", light:"#c3a277", mass:[0,350, 120,300, 250,336, 350,420, 424,540, 446,H]},
+    natal:{face:"#b59b6a", dark:"#8d744b", light:"#d0ba88", mass:[0,470, 330,480, 430,560, 448,H]},
+    sudan:{face:"#c19a68", dark:"#96734a", light:"#dcbc89", mass:[0,400, 340,400, 372,470, 432,560, 446,H]},
+    peking:{face:"#8d8b84", dark:"#696862", light:"#b0aea5", mass:[0,320, 190,320, 190,372, 340,372, 392,450, 430,H]},
+    liaodong:{face:"#a6a79c", dark:"#7c7e75", light:"#c5c6b9", mass:[0,290, 120,276, 240,318, 340,374, 430,500, 450,H]},
+    mons:{face:"#a2654d", dark:"#794938", light:"#c28c73", mass:[0,470, 300,470, 420,560, 440,H]},
+    liege:{face:"#9da095", dark:"#74776e", light:"#bfc2b5", mass:[0,400, 110,360, 270,390, 380,450, 446,600, 456,H]},
+    shandong:{face:"#9b9a86", dark:"#74735f", light:"#bcbaa2", mass:[0,330, 130,300, 250,360, 372,412, 432,540, 448,H]}
   };
 
   function box(c, color, x, y, w, h) { c.fillStyle = color; c.fillRect(x, y, w, h); }
   function oval(c, color, x, y, rx, ry = rx) { c.fillStyle = color; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, TAU); c.fill(); }
-  function shape(c, color, points) {
-    c.fillStyle = color; c.beginPath(); c.moveTo(points[0], points[1]);
+  function trace(c, points) {
+    c.beginPath(); c.moveTo(points[0], points[1]);
     for (let i = 2; i < points.length; i += 2) c.lineTo(points[i], points[i+1]);
-    c.closePath(); c.fill();
+    c.closePath();
   }
+  function shape(c, color, points) { c.fillStyle = color; trace(c, points); c.fill(); }
   function line(c, x1, y1, x2, y2, color, width = 1) {
     c.strokeStyle = color; c.lineWidth = width; c.lineCap = "round"; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke();
   }
@@ -40,15 +52,25 @@ window.HometreeMaps = (() => {
     c.lineTo(W, bottom); c.lineTo(0, bottom); c.fill();
   }
 
-  function pine(c, color, x, y, h) {
-    shape(c, color, [x, y - h, x - 11, y, x + 11, y]); box(c, color, x - 2, y - 2, 4, 8);
-  }
-  function thorn(c, color, x, y, h) { // flat-topped acacia
-    line(c, x, y + 4, x + 3, y - h * .6, "#7a6547", 3);
-    oval(c, color, x + 3, y - h * .7, h * .75, h * .22); oval(c, color, x - 6, y - h * .55, h * .4, h * .15);
-  }
-  function poplar(c, color, x, y, h) { line(c, x, y + 4, x, y - h * .3, "#6d5a40", 3); oval(c, color, x, y - h * .8, h * .18, h * .65); }
-  function autumn(c, color, x, y, h) { line(c, x, y + 4, x, y - h * .4, "#6d5a40", 3); oval(c, color, x, y - h * .6, h * .38, h * .45); }
+  const trees = {
+    pine(c, color, x, y, h) { shape(c, color, [x, y - h, x - 11, y, x + 11, y]); box(c, color, x - 2, y - 2, 4, 8); },
+    thorn(c, color, x, y, h) {
+      line(c, x, y + 4, x + 3, y - h * .6, "#7a6547", 3);
+      oval(c, color, x + 3, y - h * .7, h * .75, h * .22); oval(c, color, x - 6, y - h * .55, h * .4, h * .15);
+    },
+    poplar(c, color, x, y, h) { line(c, x, y + 4, x, y - h * .3, "#6d5a40", 3); oval(c, color, x, y - h * .8, h * .18, h * .65); },
+    autumn(c, color, x, y, h) { line(c, x, y + 4, x, y - h * .4, "#6d5a40", 3); oval(c, color, x, y - h * .6, h * .38, h * .45); },
+    willow(c, color, x, y, h) {
+      line(c, x, y + 4, x, y - h * .6, "#6d5a40", 3); oval(c, color, x, y - h * .7, h * .5, h * .32);
+      for (let i = -2; i <= 2; i++) line(c, x + i * h * .18, y - h * .65, x + i * h * .24, y - h * .2, color, 2);
+    },
+    palm(c, color, x, y, h) {
+      line(c, x, y + 4, x + 5, y - h, "#86673f", 3);
+      for (const [dx, dy] of [[-18,2], [-13,-11], [2,-15], [16,-8], [19,5]]) {
+        c.strokeStyle = color; c.lineWidth = 3; c.beginPath(); c.moveTo(x + 5, y - h); c.quadraticCurveTo(x + 5 + dx * .6, y - h + dy - 7, x + 5 + dx, y - h + dy + 3); c.stroke();
+      }
+    }
+  };
 
   function warship(c, x, y, s) {
     shape(c, "#56626a", [x - 70*s, y - 9*s, x + 62*s, y - 9*s, x + 78*s, y - 14*s, x + 62*s, y, x - 66*s, y]);
@@ -56,7 +78,6 @@ window.HometreeMaps = (() => {
     for (const at of [-22, -2, 18]) { box(c, "#3f484f", x + at*s, y - 37*s, 8*s, 18*s); box(c, "#b8a06a", x + at*s, y - 37*s, 8*s, 3*s); }
     line(c, x - 44*s, y - 9*s, x - 44*s, y - 46*s, "#56626a", 2);
     line(c, x + 40*s, y - 9*s, x + 40*s, y - 44*s, "#56626a", 2);
-    for (let i = 0; i < 4; i++) oval(c, "#77776f55", x - (20 + i*26)*s, y - (48 + i*7)*s, (10 + i*4)*s, (7 + i*3)*s);
   }
 
   function house(c, x, y, w, h, wall, roof) {
@@ -65,29 +86,91 @@ window.HometreeMaps = (() => {
     for (let i = x + 9; i < x + w - 10; i += 24) box(c, "#4a4438", i, y - h + 11, 8, 13);
   }
 
+  function spire(c, x, y, h) {
+    box(c, "#d8ccb0", x - 12, y - h, 24, h); shape(c, "#5d6470", [x - 16, y - h + 3, x, y - h - 48, x + 16, y - h + 3]);
+  }
+
+  // A Chinese gate tower with its two upturned roofs.
+  function pagoda(c, x, y, s) {
+    for (let level = 0; level < 2; level++) {
+      const top = y - level * 34 * s, half = (52 - level * 13) * s;
+      box(c, "#9c4a3a", x - half * .7, top - 24 * s, half * 1.4, 24 * s);
+      shape(c, "#5c6a58", [x - half - 8*s, top - 20*s, x - half * .6, top - 38*s, x + half * .6, top - 38*s, x + half + 8*s, top - 20*s, x, top - 27*s]);
+    }
+  }
+
+  function slag(c, x, y, w, h) {
+    shape(c, "#5d5a58", [x - w, y, x - w * .12, y - h, x + w * .1, y - h + 4, x + w, y]);
+    shape(c, "#4a4847", [x + w * .1, y - h + 4, x + w, y, x + w * .25, y]);
+  }
+
+  function water(c, theme, x, w) {
+    box(c, theme.sea, x, 372, w, 26);
+    for (let i = 0; i < w; i += 70) line(c, x + i + (i % 3) * 9, 381 + i % 11, x + i + 30, 381 + i % 11, "#ffffff55");
+  }
+
   // Distant features that make each theatre recognisable.
   const features = {
-    natal(c) {
-      shape(c, "#9c8763", [520,400, 600,300, 660,286, 760,292, 850,330, 960,405]);
-      shape(c, "#b19c74", [600,300, 660,286, 690,330, 640,370]);
-      for (const x of [1180, 1240, 1310]) { oval(c, "#a98d5c", x, 428, 24, 17); box(c, "#8d744b", x - 24, 428, 48, 12); box(c, "#4a3a28", x - 5, 430, 10, 10); }
+    crimea(c, theme) {
+      box(c, theme.sea, 760, 330, 1040, 62); warship(c, 980, 368, .7); warship(c, 1220, 378, .9);
+      for (let i = 0; i < 9; i++) house(c, 1390 + i * 42, 400 - i % 3 * 5, 34, 24 + i % 4 * 7, "#e6dcc4", "#8c7b66");
+      for (const [x, y] of [[1460,358], [1610,350]]) { box(c, "#e6dcc4", x - 16, y, 32, 40); oval(c, "#7f9a8c", x, y, 18, 16); line(c, x, y - 14, x, y - 28, "#b89a55", 2); }
+    },
+    pennsylvania(c, theme) {
+      shape(c, theme.mid, [1120,400, 1280,262, 1360,244, 1470,278, 1640,400]);
+      house(c, 930, 402, 78, 34, "#9c4f3c", "#6b625a"); house(c, 1030, 400, 44, 26, "#d9d0b8", "#5f6058");
+      for (let x = 640; x < 1760; x += 15) oval(c, x % 2 ? "#a3a59b" : "#8c8f87", x, 414 + Math.sin(x * .02) * 4, 9, 5);
     },
     lorraine(c) {
-      for (let i = 0; i < 9; i++) poplar(c, "#56774f", 980 + i * 34, 412 - i % 2 * 5, 66);
-      house(c, 1400, 404, 90, 38, "#d8ccb0", "#a4503b");
-      house(c, 1500, 398, 56, 30, "#cfc2a4", "#8f4636");
-      box(c, "#d8ccb0", 1568, 340, 26, 58); shape(c, "#5d6470", [1564,342, 1581,292, 1598,342]);
+      for (let i = 0; i < 9; i++) trees.poplar(c, "#56774f", 980 + i * 34, 412 - i % 2 * 5, 66);
+      house(c, 1400, 404, 90, 38, "#d8ccb0", "#a4503b"); house(c, 1500, 398, 56, 30, "#cfc2a4", "#8f4636"); spire(c, 1581, 398, 58);
     },
     balkan(c) {
       for (const [x, s] of [[1330,1], [1385,.8], [1440,.9], [1500,.7]]) house(c, x, 396, 50 * s, 26 * s, "#d9c9a8", "#9d5a3c");
       box(c, "#e3d7bb", 1550, 310, 11, 86); box(c, "#c4b597", 1545, 340, 21, 5); shape(c, "#5f6b72", [1548,311, 1555.5,282, 1563,311]);
       oval(c, "#cbbd9d", 1590, 385, 28, 22);
+      for (let x = 700; x < 1150; x += 44) oval(c, "#8a7155", x, 404 - (x % 3) * 3, 30, 9);
+    },
+    natal(c) {
+      shape(c, "#9c8763", [520,400, 600,300, 660,286, 760,292, 850,330, 960,405]);
+      shape(c, "#b19c74", [600,300, 660,286, 690,330, 640,370]);
+      for (const x of [1180, 1240, 1310]) { oval(c, "#a98d5c", x, 428, 24, 17); box(c, "#8d744b", x - 24, 428, 48, 12); box(c, "#4a3a28", x - 5, 430, 10, 10); }
+    },
+    sudan(c, theme) {
+      water(c, theme, 560, 1240);
+      for (const x of [760, 940]) { shape(c, "#6b4e33", [x - 34,384, x + 34,384, x + 24,392, x - 26,392]); shape(c, "#f1e8cf", [x,330, x + 34,378, x - 4,378]); line(c, x, 326, x, 384, "#6b4e33", 2); }
+      for (let i = 0; i < 8; i++) box(c, i % 2 ? "#e9d9b4" : "#d9c296", 1300 + i * 52, 368 - i % 3 * 12, 46, 28 + i % 3 * 12);
+      box(c, "#f0e4c6", 1500, 292, 15, 80); oval(c, "#f0e4c6", 1507.5, 290, 11, 13); box(c, "#b89a68", 1494, 322, 27, 5);
+    },
+    peking(c) {
+      box(c, "#8a877f", 560, 356, 1240, 46);
+      for (let x = 562; x < W; x += 26) box(c, "#8a877f", x, 346, 15, 11);
+      pagoda(c, 1180, 350, 1); pagoda(c, 1650, 352, .75);
+      for (const x of [840, 920, 1000]) { box(c, "#a2503f", x, 398, 54, 22); shape(c, "#6f705a", [x - 10,400, x + 8,382, x + 46,382, x + 64,400]); }
     },
     liaodong(c, theme) {
       box(c, theme.sea, 820, 330, 980, 62);
       warship(c, 1050, 372, 1); warship(c, 1370, 358, .7); warship(c, 1630, 376, .9);
       shape(c, theme.mid, [760,400, 860,286, 930,300, 1010,400]);
       box(c, "#777a70", 872, 284, 46, 12); line(c, 895, 284, 895, 250, "#565a52", 3);
+    },
+    mons(c, theme) {
+      slag(c, 780, 402, 110, 118); slag(c, 900, 404, 80, 74);
+      for (const x of [1010, 1620]) { // pit head winding gear
+        line(c, x - 22, 402, x, 318, "#4c4a46", 4); line(c, x + 22, 402, x, 318, "#4c4a46", 4); line(c, x - 14, 372, x + 14, 372, "#4c4a46", 3);
+        c.strokeStyle = "#3b3936"; c.lineWidth = 3; c.beginPath(); c.arc(x, 314, 12, 0, TAU); c.stroke();
+      }
+      for (let i = 0; i < 9; i++) house(c, 1100 + i * 54, 396, 42, 26 + i % 3 * 5, "#a2654d", "#55565c");
+      box(c, "#6e5f52", 1220, 250, 12, 146);
+      water(c, theme, 560, 1240);
+      for (let x = 1360; x < 1500; x += 24) line(c, x, 396, x + 24, 374, "#4c4a46", 3);
+      line(c, 1352, 374, 1508, 374, "#4c4a46", 5);
+    },
+    liege(c, theme) {
+      for (let i = 0; i < 12; i++) house(c, 1130 + i * 46, 392 - i % 2 * 6, 38, 24 + i % 3 * 8, "#d3c6a6", "#566070");
+      spire(c, 1260, 390, 74); spire(c, 1520, 390, 56);
+      water(c, theme, 560, 1240);
+      for (const x of [820, 960]) { oval(c, theme.mid, x, 404, 78, 28); oval(c, "#6f746b", x, 380, 24, 13); box(c, "#565a52", x + 14, 374, 30, 5); }
     },
     shandong(c, theme) {
       box(c, theme.sea, 700, 330, 1100, 62);
@@ -97,60 +180,154 @@ window.HometreeMaps = (() => {
     }
   };
 
-  function parapet(c, m, tier) {
-    const {top, right} = tier;
-    if (m.kind === "sacks") {
-      // Mealie bags and biscuit boxes.
-      for (let row = 0; row < 3; row++) for (let x = -10 + (row % 2) * 17; x < right - 10; x += 34) {
-        const y = top + 8 + row * 15;
-        if (x > right - 90 && row === 2) { box(c, "#9b7444", x, y - 8, 32, 15); line(c, x + 3, y - 1, x + 29, y - 1, "#6f5130", 2); }
-        else { oval(c, m.dark, x + 17, y + 1, 18, 9); oval(c, m.light, x + 17, y - 1, 16, 7.5); line(c, x + 6, y - 1, x + 9, y - 1, m.dark, 2); }
-      }
-    } else if (m.kind === "gabions") {
-      box(c, m.light, 0, top, right, 10);
-      for (let x = 8; x < right - 18; x += 30) {
-        box(c, "#8a6b40", x, top + 10, 24, 36);
-        for (let y = top + 14; y < top + 44; y += 6) line(c, x, y, x + 24, y + 3, "#5f4628", 2);
-        oval(c, m.light, x + 12, top + 10, 12, 4);
-      }
-    } else if (m.kind === "stone") {
-      box(c, m.light, 0, top, right + 5, 9);
-      for (let row = 0; row < 3; row++) for (let x = -((row % 2) * 19); x < right - 8; x += 38) {
-        box(c, (x + row) % 3 ? "#a99c81" : "#beb299", x, top + 12 + row * 15, 35, 12);
-      }
-    } else {
-      box(c, m.light, 0, top, right + 6, 13); box(c, m.dark, 0, top + 13, right, 4);
-      for (let x = 40; x < right - 30; x += 96) { box(c, m.dark, x, top + 30, 42, 16); box(c, "#22241f", x + 5, top + 35, 32, 7); }
-      for (let x = 14; x < right; x += 62) line(c, x, top + 20, x + 2, top + 78, "#8b8d8344", 3);
+  // Courses of blocks, filling whatever outline is currently clipped.
+  function masonry(c, m, x, y, w, h, bw, bh) {
+    for (let row = 0; row * bh < h; row++) for (let i = x - (row % 2) * bw / 2; i < x + w; i += bw) {
+      box(c, (Math.round(i) + row) % 3 ? m.face : m.light, i + 1, y + row * bh + 1, bw - 2, bh - 2);
     }
   }
+  function sacks(c, m, x, y, w, rows) {
+    for (let row = 0; row < rows; row++) for (let i = x + (row % 2) * 13; i < x + w - 8; i += 27) {
+      oval(c, m.dark, i + 14, y + 7 + row * 12, 15, 7.5); oval(c, m.light, i + 14, y + 5.5 + row * 12, 13, 6);
+      line(c, i + 5, y + 5 + row * 12, i + 8, y + 5 + row * 12, m.dark, 2);
+    }
+  }
+  function gabions(c, x, y, w, h) {
+    for (let i = x; i < x + w - 10; i += 25) {
+      box(c, "#8a6b40", i + 1, y, 22, h);
+      for (let j = y + 4; j < y + h - 3; j += 6) line(c, i + 1, j, i + 23, j + 3, "#5f4628", 2);
+      oval(c, "#c3a277", i + 12, y, 11, 4);
+    }
+  }
+  // Fills a tapering column from the platform to the foot of the works, then textures it.
+  function column(c, color, x, top, w, texture, flare = 10) {
+    const outline = [x - w/2, top, x + w/2, top, x + w/2 + flare, H, x - w/2 - flare, H];
+    c.save(); shape(c, color, outline); trace(c, outline); c.clip();
+    texture?.();
+    box(c, "#00000024", x + w/2 - 9, top, 9 + flare, H - top);
+    c.restore();
+  }
 
-  function fort(c, scenario) {
-    const theme = scenario.theme, m = materials[theme];
-    // Buildings crowning the position.
-    if (theme === "natal") {
-      house(c, 6, 276, 190, 62, "#c9ad7c", "#9c8246");
-      for (let x = 14; x < 196; x += 9) line(c, x, 214, x - 6, 184, "#b59a58", 2);
-      house(c, 196, 276, 70, 40, "#b8996a", "#8a7340");
-    } else if (theme === "lorraine") {
-      house(c, 16, 276, 170, 72, "#d5c8ab", "#a4503b");
-      box(c, "#b7ab92", 150, 160, 22, 40);
-    } else if (theme === "balkan") {
-      shape(c, m.face, [0,276, 0,208, 60,190, 150,214, 230,276]);
-      for (let x = 14; x < 180; x += 30) { box(c, "#8a6b40", x, 222, 22, 26); oval(c, m.light, x + 11, 222, 11, 4); }
-    } else {
-      shape(c, m.face, [0,276, 0,206, 40,192, 150,192, 196,276]);
-      box(c, m.light, 0, 190, 158, 9); box(c, "#22241f", 30, 218, 60, 14);
-      if (theme === "shandong") { oval(c, "#6f7268", 112, 192, 36, 22); box(c, "#565a52", 140, 178, 42, 6); }
+  // What stands under each gun. (x, top) is the middle of its platform.
+  const pedestals = {
+    wall(c, m, x, top, w) { column(c, m.dark, x, top, w, () => masonry(c, m, x - w, top + 6, w * 2, H - top, 30, 15)); box(c, m.light, x - w/2 - 4, top, w + 8, 7); },
+    brick(c, m, x, top, w) {
+      column(c, "#c9b7a0", x, top, w, () => masonry(c, {face:"#a2654d", light:"#b0765c"}, x - w, top + 5, w * 2, H - top, 19, 9), 2);
+      for (let y = top + 30; y < top + 100; y += 40) { box(c, "#e0d5bd", x - 9, y - 3, 18, 25); box(c, "#3b342e", x - 6, y, 12, 19); }
+      box(c, "#8f8578", x - w/2 - 3, top, w + 6, 6);
+    },
+    mud(c, m, x, top, w) {
+      column(c, m.face, x, top, w, () => { for (let y = top + 18; y < H; y += 26) line(c, x - w, y, x + w, y + 3, m.dark + "88", 2); }, 14);
+      for (let i = x - w/2; i < x + w/2; i += 18) oval(c, m.light, i + 9, top + 2, 10, 5);
+      for (let y = top + 30; y < top + 90; y += 36) box(c, "#4a3726", x - 5, y, 9, 13);
+    },
+    tower(c, m, x, top, w) {
+      column(c, m.dark, x, top, w, () => masonry(c, m, x - w, top + 14, w * 2, H - top, 25, 14), 8);
+      box(c, m.light, x - w/2 - 8, top, w + 16, 9);
+      for (let i = x - w/2 - 8; i < x + w/2; i += 18) box(c, m.dark, i + 2, top + 9, 11, 9);
+      for (let y = top + 36; y < top + 130; y += 44) { oval(c, "#24251f", x, y, 4, 4); box(c, "#24251f", x - 4, y, 8, 14); }
+    },
+    deck(c, m, x, top, w) {
+      for (const at of [x - w/2 + 5, x + w/2 - 5]) line(c, at, top, at, H, "#6c5233", 6);
+      for (let y = top + 8; y < H - 60; y += 58) { line(c, x - w/2 + 5, y, x + w/2 - 5, y + 50, "#8a6b40", 3); line(c, x + w/2 - 5, y, x - w/2 + 5, y + 50, "#8a6b40", 3); }
+      box(c, "#8a6b40", x - w/2 - 5, top, w + 10, 9);
+      for (let i = x - w/2 - 5; i < x + w/2; i += 11) line(c, i, top, i, top + 8, "#5f4628");
+    },
+    rock(c, m, x, top, w) {
+      const left = x - w/2, right = x + w/2;
+      shape(c, m.face, [left, top, right, top, right + 20, top + 34, right + 6, top + 84, right + 24, H, left - 22, H, left - 8, top + 70, left - 18, top + 28]);
+      shape(c, m.light, [left, top, right, top, x + 6, top + 20, left - 18, top + 28]);
+      shape(c, m.dark, [right, top, right + 20, top + 34, right + 6, top + 84, right + 24, H, x + 8, H, x + 16, top + 40]);
+      line(c, x - 8, top + 26, x + 2, top + 70, m.dark, 2);
+    },
+    roof(c, m, x, top, w) {
+      column(c, "#cdbc98", x, top + 36, w - 16, null, 0);
+      for (let y = top + 58; y < top + 150; y += 46) for (let i = x - w/2 + 20; i < x + w/2 - 28; i += 34) box(c, "#4a4438", i, y, 12, 18);
+      // A flat gun floor cut into the tiles.
+      shape(c, "#a4503b", [x - w/2, top + 4, x + w/2, top + 4, x + w/2 + 12, top + 40, x - w/2 - 12, top + 40]);
+      for (let i = x - w/2; i <= x + w/2; i += 11) line(c, i, top + 6, i + (i - x) * .2, top + 39, "#7c3a2c");
+      box(c, "#7a5a3b", x - w/2 - 2, top, w + 4, 6);
+    },
+    mound(c, m, x, top, w) {
+      c.fillStyle = m.face; c.beginPath(); c.moveTo(x - w * .95, H);
+      c.bezierCurveTo(x - w * .7, top + 30, x - w * .55, top, x - w * .4, top); c.lineTo(x + w * .4, top);
+      c.bezierCurveTo(x + w * .55, top, x + w * .7, top + 30, x + w * .95, H); c.fill();
+      for (let i = 0; i < 12; i++) oval(c, i % 2 ? m.dark : m.light, x - w * .4 + (i * 29) % (w * .8), top + 16 + (i * 37) % 90, 5, 3);
+      sacks(c, m, x - w * .45, top, w * .9, 1);
+    },
+    sacks(c, m, x, top, w) { column(c, m.dark, x, top, w, () => sacks(c, m, x - w, top, w * 2, Math.ceil((H - top) / 12))); sacks(c, m, x - w/2 - 4, top - 4, w + 14, 1); },
+    boxes(c, m, x, top, w) {
+      // Biscuit boxes and ammunition crates.
+      column(c, "#6f5130", x, top, w, () => masonry(c, {face:"#9b7444", light:"#b08a57"}, x - w, top, w * 2, H - top, 34, 19), 4);
+      for (let y = top + 9; y < top + 90; y += 38) line(c, x - w/2 + 6, y, x - w/2 + 20, y, "#5a4128", 2);
+    },
+    gabion(c, m, x, top, w) {
+      column(c, m.face, x, top + 34, w, null, 16);
+      gabions(c, x - w/2, top + 4, w + 6, 38); box(c, m.light, x - w/2 - 3, top, w + 6, 7);
+    },
+    casemate(c, m, x, top, w) {
+      column(c, m.face, x, top, w, () => {
+        for (let i = x - w/2 + 18; i < x + w/2; i += 31) line(c, i, top + 24, i + 2, H, "#6c6e6644", 3);
+      }, 6);
+      box(c, m.light, x - w/2 - 6, top, w + 12, 11); box(c, m.dark, x - w/2, top + 11, w, 4);
+      box(c, m.dark, x - 24, top + 24, 48, 17); box(c, "#22241f", x - 18, top + 29, 36, 8);
+    },
+    cupola(c, m, x, top, w) {
+      column(c, m.face, x, top + 30, w + 10, null, 18);
+      box(c, m.light, x - w/2 - 12, top + 30, w + 24, 8);
+      c.fillStyle = "#6c726c"; c.beginPath(); c.ellipse(x, top + 30, w/2, 28, 0, Math.PI, TAU); c.fill();
+      c.strokeStyle = "#a9afa6"; c.lineWidth = 2; c.beginPath(); c.ellipse(x, top + 30, w/2 - 6, 21, 0, Math.PI * 1.1, Math.PI * 1.55); c.stroke();
+      for (let i = x - w/2 + 10; i < x + w/2; i += 17) oval(c, "#4b504b", i, top + 25, 1.8);
+      box(c, "#565c56", x - 30, top, 60, 8);
+    },
+    slag(c, m, x, top, w) {
+      shape(c, "#5d5a58", [x - w * .9, H, x - w * .32, top, x + w * .34, top, x + w * .9, H]);
+      shape(c, "#4a4847", [x + w * .14, top, x + w * .34, top, x + w * .9, H, x + w * .3, H]);
+      for (let i = 0; i < 18; i++) oval(c, i % 2 ? "#706c69" : "#3f3d3c", x - w * .3 + (i * 31) % (w * .6), top + 14 + (i * 43) % 130, 4, 3);
+      box(c, "#8a6b40", x - w * .34, top, w * .7, 6);
     }
-    for (let i = 0; i < tiers.length; i++) {
-      const tier = tiers[i];
-      shape(c, m.face, [0, tier.top, tier.right, tier.top, tier.right + (i === 3 ? 22 : 12), H, 0, H]);
-      shape(c, m.dark, [tier.right - 14, tier.top, tier.right, tier.top, tier.right + (i === 3 ? 22 : 12), H, tier.right - 4, H]);
-      parapet(c, m, tier);
-    }
+  };
+
+  // Buildings and walls crowning the position, behind the guns.
+  const crowns = {
+    pennsylvania(c, m) { for (const [x, y, rx] of [[20,344,48], [150,326,38], [234,296,30], [360,330,34]]) { oval(c, m.dark, x, y, rx, rx * .7); oval(c, m.face, x - 4, y - 4, rx * .8, rx * .52); } },
+    lorraine(c) { house(c, 16, 432, 150, 150, "#d5c8ab", "#a4503b"); house(c, 182, 432, 96, 96, "#c8bb9d", "#8f4636"); spire(c, 64, 282, 40); },
+    balkan(c, m) { gabions(c, 4, 282, 116, 26); },
+    natal(c) {
+      house(c, 6, 472, 190, 120, "#c9ad7c", "#9c8246");
+      for (let x = 14; x < 196; x += 9) line(c, x, 352, x - 6, 284, "#b59a58", 2);
+      house(c, 208, 476, 96, 62, "#b8996a", "#8a7340");
+    },
+    sudan(c, m) {
+      // The Governor-General's palace.
+      box(c, "#efe3c4", 6, 214, 190, 190); box(c, "#dccb9f", 0, 206, 202, 10); box(c, "#dccb9f", 6, 300, 190, 7);
+      for (let row = 0; row < 2; row++) for (let x = 18; x < 180; x += 33) { const y = 232 + row * 90; box(c, "#5a4a35", x, y + 9, 19, 38); oval(c, "#5a4a35", x + 9.5, y + 10, 9.5, 10); }
+      trees.palm(c, "#5f7a45", 250, 400, 112);
+    },
+    peking(c, m) {
+      pagoda(c, 92, 320, 1.15);
+      for (let x = 0; x < 190; x += 30) box(c, m.face, x, 306, 18, 15);
+      c.save(); trace(c, materials.peking.mass); c.clip(); masonry(c, m, 0, 322, 440, H - 322, 36, 17); c.restore();
+    },
+    liaodong(c, m) { shape(c, m.face, [0,292, 0,226, 40,210, 130,210, 168,280]); box(c, m.light, 0, 206, 138, 9); box(c, "#22241f", 30, 236, 60, 14); },
+    mons(c) { house(c, 4, 474, 128, 120, "#a2654d", "#55565c"); house(c, 148, 474, 110, 86, "#b0765c", "#4c4d52"); box(c, "#7a4a3a", 22, 260, 18, 70); },
+    liege(c, m) { oval(c, m.face, 120, 374, 120, 34); oval(c, "#6c726c", 70, 344, 38, 24); box(c, "#4b504b", 96, 332, 46, 7); },
+    shandong(c, m) { shape(c, m.face, [0,332, 0,238, 40,222, 140,222, 180,318]); box(c, m.light, 0, 218, 150, 9); oval(c, "#6f7268", 76, 222, 36, 22); box(c, "#565a52", 104, 208, 46, 6); }
+  };
+
+  function works(c, scenario) {
+    const m = materials[scenario.theme];
+    if (!m) return;
+    crowns[scenario.theme]?.(c, m);
+    shape(c, m.dark, m.mass);
+    c.save(); trace(c, m.mass); c.clip();
+    for (let i = 0; i < 90; i++) oval(c, i % 3 ? m.face : m.light + "66", (i * 89) % 450, 300 + (i * 53) % 390, 16 + i % 13, 5 + i % 4);
+    c.restore();
+    if (scenario.theme === "peking") crowns.peking(c, m);
+    // Higher positions first so the lower ones stand in front of them.
+    for (const [x, y, kind, width] of [...scenario.spots].sort((a, b) => a[1] - b[1])) (pedestals[kind] || pedestals.wall)(c, m, x, y + 5, width);
     // Spoil and debris at the foot of the works.
-    for (let i = 0; i < 46; i++) oval(c, i % 2 ? m.dark : m.light, (i * 97) % 440, 658 + (i * 31) % 40, 4 + i % 6, 3 + i % 4);
+    for (let i = 0; i < 46; i++) oval(c, i % 2 ? m.dark : m.light, (i * 97) % 450, 668 + (i * 31) % 32, 4 + i % 6, 3 + i % 4);
   }
 
   function background(scenario) {
@@ -165,10 +342,9 @@ window.HometreeMaps = (() => {
     ridge(c, theme.far, 355, [[240,270,375,350,575,290], [850,200,1010,355,1230,275], [1460,205,1630,310,1800,260]], 500);
     ridge(c, theme.mid, 390, [[250,320,350,425,570,345], [780,275,960,380,1160,340], [1410,285,1580,405,1800,320]], 505);
     features[scenario.theme]?.(c, theme);
-    const tree = {forest:pine, natal:thorn, lorraine:poplar, balkan:autumn, liaodong:pine, shandong:pine}[scenario.theme];
     const spacing = scenario.theme === "forest" ? 1 : 3;
     for (let i = 0; i < 100; i += spacing) {
-      tree(c, theme.trees[i % 3 === 0 ? 0 : 1], i * 20 + ((i * 37) % 13), 390 + Math.sin(i * .27) * 11, 20 + (i * 19) % 37);
+      trees[theme.tree](c, theme.trees[i % 3 === 0 ? 0 : 1], i * 20 + ((i * 37) % 13), 390 + Math.sin(i * .27) * 11, 20 + (i * 19) % 37);
     }
     ridge(c, theme.ground[0], 425, [[410,383,635,450,900,409], [1230,363,1530,430,1800,395]], H);
     ridge(c, theme.ground[1], 500, [[360,452,650,505,950,465], [1250,440,1570,488,1800,453]], H);
@@ -181,16 +357,41 @@ window.HometreeMaps = (() => {
       if (i % 11 === 0) oval(c, i % 2 ? "#eee6bd" : "#d6b77d", x + 2, y - s, 2);
     }
     c.fillStyle = "#f7f3e0"; c.font = "italic 15px Georgia"; c.fillText(theme.note, 1500, 423);
-    if (materials[scenario.theme]) fort(c, scenario);
+    works(c, scenario);
     return bg;
   }
 
   // The defenders' colours flying over the works.
   function banner(c, scenario, time) {
-    if (!materials[scenario.theme]) return;
-    line(c, 62, 200, 62, 92, "#5f4a2f", 4); oval(c, "#d4ad51", 62, 90, 4);
-    drawFlag(c, scenario.defender, 64, 96, 62, 40, time * 5);
+    if (!scenario.flagAt) return;
+    const [x, y] = scenario.flagAt;
+    line(c, x, y + 108, x, y, "#5f4a2f", 4); oval(c, "#d4ad51", x, y - 2, 4);
+    drawFlag(c, scenario.defender, x + 2, y + 4, 62, 40, time * 5);
   }
 
-  return {background, banner};
+  // Where smoke rises in the distance, per theatre.
+  const smoke = {crimea:[1500,370], pennsylvania:[960,370], lorraine:[1530,372], balkan:[1410,370], natal:[196,350], sudan:[1400,360], peking:[900,380], liaodong:[895,270], mons:[1226,252], liege:[960,374], shandong:[842,372]};
+
+  // Small signs of life drawn over the still landscape every frame.
+  function ambient(c, scenario, time) {
+    const at = smoke[scenario.theme];
+    if (at) for (let i = 0; i < 6; i++) {
+      const age = (time * .09 + i / 6) % 1;
+      c.globalAlpha = .34 * (1 - age);
+      oval(c, "#6f6e68", at[0] + age * 70 + Math.sin(age * 8 + i) * 5, at[1] - age * 110, 6 + age * 20, 5 + age * 15);
+    }
+    c.globalAlpha = 1;
+    for (let i = 0; i < 5; i++) {
+      const x = (time * (14 + i * 3) + i * 397) % (W + 120) - 60, y = 140 + i * 23 + Math.sin(time * .7 + i) * 12, wing = Math.sin(time * 6 + i * 2) * 3;
+      line(c, x - 7, y - wing, x, y, "#59665a", 1.5); line(c, x, y, x + 7, y - wing, "#59665a", 1.5);
+    }
+    // Drifting dust, petals or leaves.
+    const fleck = {balkan:"#b0763c", pennsylvania:"#c9d59a", forest:"#8faf6f", sudan:"#e9d29a", natal:"#d9c486"}[scenario.theme];
+    if (fleck) for (let i = 0; i < 18; i++) {
+      const x = W - (time * (22 + i % 5 * 7) + i * 211) % (W + 40), y = 300 + (i * 73) % 340 + Math.sin(time * 1.3 + i) * 14;
+      oval(c, fleck, x, y, 3, 1.7);
+    }
+  }
+
+  return {background, banner, ambient};
 })();

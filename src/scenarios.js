@@ -1,135 +1,315 @@
-// Everything that makes one battle different from another: armies, weapons, map and attack styles.
+// Everything that makes one battle different from another: armies, weapons, map, economy, bosses and attack styles.
 window.HometreeScenarios = (() => {
   "use strict";
+
+  const {armies} = window.HometreeUniforms;
 
   // mechanic: round, canister, bullets, volley, shrapnel, shell (bursts where aimed), mortar (lobbed), rocket.
   // art picks the drawing in artillery.js, sound is [sample, playback rate], smoke is the size of the powder cloud.
   const arm = (mechanic, art, price, reload, damage, speed, extra) => ({mechanic, art, price, reload, damage, speed, ...extra});
-  const gatling = sub => arm("bullets", "gatling", 120, .18, 5, 900, {name:"Gatling gun", sub, spread:.024, sound:["machinegun"], smoke:.3, icon:"▥"});
+  const gatling = sub => arm("bullets", "gatling", 260, .18, 5, 900, {name:"Gatling gun", sub, spread:.024, sound:["machinegun"], smoke:.3});
 
-  // The Hometree stands outside history and keeps the whole arsenal.
-  const hometreeArms = [
-    arm("round", "bombard", 40, 4, 60, 390, {name:"Medieval bombard", sub:"C. 1450 · STONE SHOT", scatter:110, sound:["bombard"], smoke:1.8, icon:"◒", detail:"60 damage · very inaccurate"}),
-    arm("canister", "cannon", 90, 3.2, 58, 800, {name:"Napoleonic 9-pounder", sub:"C. 1805 · CANISTER", scatter:70, pellets:11, sound:["canister"], smoke:1.5, icon:"◓"}),
-    {...gatling("1862 · HAND-CRANKED"), price:110},
-    arm("shrapnel", "krupp", 160, 2.4, 32, 950, {name:"Krupp breech-loader", sub:"1873 · SHRAPNEL SHELL", scatter:42, sound:["breech"], smoke:.9, icon:"◉"}),
-    arm("bullets", "maxim", 200, .085, 5, 1700, {name:"Maxim gun", sub:"1884 · RAPID REPEATER", spread:.011, sound:["machinegun",1.14], smoke:.12, icon:"▤"}),
-    arm("shell", "fieldgun", 260, 1.8, 55, 2400, {name:"1914 field gun", sub:"QUICK-FIRING, SHIELDED", scatter:11, splash:56, sound:["fieldgun"], smoke:.55, icon:"◔"})
-  ];
+  // Black powder smokes and single-shot breeches are slow; the 1900s magazine rifles are quick and clean.
+  const rifle = (name, min, max, smoke, pitch = 1) => ({name, reload:[min, max], smoke, pitch});
+  const rifles = {
+    huntsman:rifle("hunting rifle", 2.2, 2.6, .18),
+    martini:rifle("Martini-Henry", 2.2, 2.5, .34, .85),
+    chassepot:rifle("Chassepot M1866", 2.1, 2.5, .3),
+    peabody:rifle("Peabody-Martini", 2.2, 2.5, .3, .9),
+    mosin:rifle("Mosin-Nagant M1891", 1.7, 2.1, .08),
+    gewehr:rifle("Gewehr 98", 1.7, 2, .08, 1.05),
+    mauser:rifle("Mauser M1889", 1.8, 2.1, .08, 1.08),
+    springfield:rifle("Springfield rifle-musket", 2.7, 3.2, .5, .72),
+    musket:rifle("rifled musket", 2.8, 3.3, .5, .75),
+    enfield:rifle("Lee-Enfield SMLE", 1.3, 1.6, .08, 1.12),
+    remington:rifle("Remington rolling-block", 2.3, 2.7, .34, .88),
+    assorted:rifle("service rifle", 1.9, 2.4, .12)
+  };
 
-  // Ten gun platforms stepped up the face of a fortification.
-  const fortSpots = [[370,530],[350,440],[230,530],[305,355],[250,440],[240,270],[130,440],[195,355],[110,270],[80,355]];
+  const tune = (file, title) => ({file, title});
+  const tunes = {
+    britain:{anthem:tune("britain-anthem", "God Save the Queen"), march:tune("britain-march", "Rule, Britannia!")},
+    britain14:{anthem:tune("britain-anthem", "God Save the King"), march:tune("britain-march", "Rule, Britannia!")},
+    france:{anthem:tune("france-anthem", "La Marseillaise"), march:tune("france-march", "Sambre et Meuse")},
+    ottoman:{anthem:tune("ottoman-anthem", "the Hamidiye March"), march:tune("ottoman-march", "the Plevna March")},
+    russia:{anthem:tune("russia-anthem", "God Save the Tsar"), march:tune("russia-march", "Farewell of Slavianka")},
+    germany:{anthem:tune("germany-anthem", "Heil dir im Siegerkranz"), march:tune("germany-march", "Preußens Gloria")},
+    belgium:{anthem:tune("belgium-anthem", "La Brabançonne"), march:tune("france-march", "Sambre et Meuse")},
+    union:{anthem:tune("usa-anthem", "The Star-Spangled Banner"), march:tune("usa-march", "a Union march")},
+    coalition:{anthem:tune("usa-anthem", "The Star-Spangled Banner"), march:tune("britain-march", "Rule, Britannia!")},
+    khartoum:{anthem:tune("britain-anthem", "God Save the Queen"), march:tune("ottoman-march", "a Khedival march")},
+    forest:{anthem:tune("france-march", "Sambre et Meuse"), march:tune("forest-march", "Alte Kameraden")}
+  };
 
+  // spots: [x, y, mount, width] for every gun position; the mount picks what is built under it in maps.js.
   const list = [
     {
-      id:"hometree", title:"The Hometree", place:"The Old Woods", year:"Out of time", lon:null,
+      id:"hometree", title:"The Hometree", place:"The Old Woods", year:"Out of time", at:null,
       blurb:"The original last stand. Five armies of the 1870s take turns marching on one old tree, and every gun from the medieval bombard to the 1914 field gun answers them.",
       hold:"The Hometree", fallen:"The Hometree has fallen, but your courage will take root again.", spot:"BRANCH", troops:"Riflemen",
-      theme:"forest", defender:"forest", enemy:null, cavalry:true, arms:hometreeArms,
-      spots:[[340,530],[430,480],[305,460],[382,410],[275,385],[455,350],[342,335],[435,270],[295,260],[365,205]],
-      special:{name:"Rapid fire", kind:"rapid"}
-    },
-    {
-      id:"rorke", title:"Rorke's Drift", place:"Natal, South Africa", year:"January 1879", lon:30.5, lat:-28.4, label:[0, 0],
-      blurb:"A mission station walled with mealie bags and biscuit boxes. Redcoats and their Martini-Henrys face the Zulu impi: shields, stabbing spears and the horns of the buffalo.",
-      hold:"The mission station", fallen:"The barricades are overrun and the storehouse burns.", spot:"BASTION", troops:"Redcoats",
-      theme:"natal", defender:"colonial", enemy:"zulu", cavalry:false, spots:fortSpots,
-      deck:["impi", "horns", "line", "great", "grenadier", "banzai"],
-      names:{impi:"Impi rush", horns:"Horns of the buffalo", line:"Chest of the buffalo", great:"Great war charge", grenadier:"Veteran regiments", banzai:"Young regiments' dash"},
-      boss:"Induna commander", modifiers:["night", "marksmen", "veterans", "march"],
+      theme:"forest", defender:"forest", enemy:null, cavalry:true, gold:340, rifle:rifles.huntsman, tunes:tunes.forest,
       arms:[
-        arm("shell", "mountain", 60, 3, 45, 800, {name:"7-pounder mountain gun", sub:"1873 · COMMON SHELL", scatter:60, splash:46, sound:["breech",1.15], smoke:1, icon:"◒"}),
-        arm("canister", "cannon", 100, 3, 55, 850, {name:"9-pounder RML", sub:"1871 · CASE SHOT", scatter:55, pellets:12, sound:["canister"], smoke:1.4, icon:"◓", paint:{barrel:"#4a4e52", light:"#8d949a", band:"#2e3135"}}),
-        {...gatling("1862 · HAND-CRANKED"), price:120},
-        arm("rocket", "rocket", 190, 2.8, 75, 720, {name:"Hale war rocket", sub:"24-POUNDER · UNRULY", scatter:90, splash:74, sound:["breech",.7], smoke:1.3, icon:"➶"})
+        arm("round", "bombard", 80, 4, 80, 420, {name:"Medieval bombard", sub:"C. 1450 · STONE SHOT", scatter:110, sound:["bombard"], smoke:1.8}),
+        arm("canister", "cannon", 180, 3.2, 58, 800, {name:"Napoleonic 9-pounder", sub:"C. 1805 · CANISTER", scatter:70, pellets:11, sound:["canister"], smoke:1.5}),
+        gatling("1862 · HAND-CRANKED"),
+        arm("shrapnel", "krupp", 340, 2.4, 36, 950, {name:"Krupp breech-loader", sub:"1873 · SHRAPNEL SHELL", scatter:42, sound:["breech"], smoke:.9}),
+        arm("bullets", "maxim", 440, .085, 6, 1700, {name:"Maxim gun", sub:"1884 · RAPID REPEATER", spread:.011, sound:["machinegun",1.14], smoke:.12}),
+        arm("shell", "fieldgun", 560, 1.8, 85, 2400, {name:"1914 field gun", sub:"QUICK-FIRING, SHIELDED", scatter:11, splash:60, sound:["fieldgun"], smoke:.55})
       ],
-      special:{name:"Volley fire", kind:"rapid"}
+      spots:[[340,530],[430,480],[305,460],[382,410],[275,385],[455,350],[342,335],[435,270],[295,260],[365,205]],
+      unlocks:[1,2,3,4,5,6],
+      special:{name:"Rapid fire", kind:"rapid"},
+      commander:"enemy colonel",
+      champion:{name:"The Iron Marshal", title:"He has felled a hundred forests", army:"prussian", hp:9000, mounted:true,
+        look:{coat:"#3b3f45", trim:"#d8b35a", horse:"#1d1a19", cavalry:"#3b3f45", beard:"#c9c6bd"}}
     },
     {
-      id:"gravelotte", title:"Gravelotte", place:"Lorraine, France", year:"August 1870", lon:6, lat:49.1, label:[-4, -4],
+      id:"sevastopol", title:"Sevastopol", place:"Crimea", year:"September 1855", at:[45,57],
+      blurb:"The Malakoff is the key to the harbour. Russian gunners and grey-coated infantry man its earthworks as the French columns storm up the glacis at noon.",
+      hold:"The Malakoff redoubt", fallen:"The tricolour is planted on the Malakoff and the city is lost.", spot:"EMBRASURE", troops:"Infantrymen",
+      theme:"crimea", defender:"russian55", enemy:"french", cavalry:false, gold:320, rifle:rifles.musket, tunes:tunes.russia, flagAt:[96,232],
+      deck:["line", "grenadier", "bayonet", "great", "combined"],
+      names:{line:"Tirailleur screen", grenadier:"Guard columns", bayonet:"Zouave rush", great:"Storming columns", combined:"Allied assault"},
+      modifiers:["fog", "bombardment", "rain", "veterans", "marksmen"],
+      arms:[
+        arm("canister", "cannon", 120, 3.4, 58, 760, {name:"24-pounder carronade", sub:"SHIP'S GUN · GRAPESHOT", scatter:75, pellets:13, sound:["canister",.8], smoke:1.8, paint:{barrel:"#3d4043", light:"#7f8488", band:"#292b2e"}}),
+        arm("round", "cannon", 180, 3, 120, 700, {name:"36-pounder naval gun", sub:"SOLID SHOT", scatter:65, sound:["bombard",1.2], smoke:1.9, paint:{barrel:"#34373a", light:"#6e7377", band:"#222427"}}),
+        arm("mortar", "mortar", 340, 4.2, 120, 0, {name:"5-pood mortar", sub:"HIGH-ANGLE BOMB", scatter:65, splash:90, sound:["bombard",1.05], smoke:1.8}),
+        arm("rocket", "rocket", 400, 2.8, 95, 700, {name:"Konstantinov rocket", sub:"1850 · UNRULY", scatter:90, splash:76, sound:["breech",.7], smoke:1.4})
+      ],
+      spots:[[392,548,"wall",90],[292,520,"wall",90],[170,478,"wall",110],[388,452,"gabion",80],[276,416,"wall",90],[88,398,"wall",100],[186,366,"wall",90],[372,344,"gabion",80],[282,298,"tower",70],[60,290,"wall",90],[170,262,"tower",90],[300,192,"deck",60]],
+      special:{name:"Ship broadside", kind:"barrage"},
+      commander:"French colonel",
+      champion:{name:"General MacMahon", title:"J'y suis, j'y reste", army:"french", hp:9000, mounted:true,
+        look:{coat:"#1f2d49", trim:"#e2c064", horse:"#3a2a20", cavalry:"#1f2d49", beard:"#8a6b52", mounted:"kepi"}}
+    },
+    {
+      id:"gettysburg", title:"Little Round Top", place:"Gettysburg, Pennsylvania", year:"July 1863", at:[-77,39.8],
+      blurb:"The end of the Union line, on a hill of boulders. The 20th Maine must not give an inch as Alabama comes up the slope again and again. When all else fails: bayonets.",
+      hold:"Little Round Top", fallen:"The hill is taken and the Union flank rolls up.", spot:"ROCK SHELF", troops:"Maine volunteers",
+      theme:"pennsylvania", defender:"union63", enemy:"confederate", cavalry:false, gold:300, rifle:rifles.springfield, tunes:tunes.union, flagAt:[128,214],
+      deck:["line", "bayonet", "grenadier", "great", "banzai"],
+      names:{line:"Skirmish line", bayonet:"Rebel yell charge", grenadier:"Veteran brigade", great:"Hood's whole division", banzai:"Texans' rush", combined:"Flank attack"},
+      modifiers:["fog", "march", "veterans", "marksmen"],
+      arms:[
+        arm("canister", "cannon", 120, 3.2, 58, 800, {name:"12-pounder Napoleon", sub:"1857 · CANISTER", scatter:65, pellets:12, sound:["canister"], smoke:1.6}),
+        arm("shell", "mountain", 190, 3, 80, 900, {name:"10-pounder Parrott rifle", sub:"1861 · EXPLOSIVE SHELL", scatter:45, splash:56, sound:["breech",1.1], smoke:1.2}),
+        arm("bullets", "gatling", 280, .2, 6, 900, {name:"Ager \"coffee mill\" gun", sub:"1861 · HAND-CRANKED", spread:.028, sound:["machinegun",.9], smoke:.4}),
+        arm("shell", "cannon", 420, 2.6, 105, 1200, {name:"3-inch Ordnance rifle", sub:"WROUGHT IRON · ACCURATE", scatter:22, splash:66, sound:["canister",1.2], smoke:1.3, paint:{barrel:"#3a3d40", light:"#777c80", band:"#26282b"}})
+      ],
+      spots:[[392,540,"rock",90],[262,500,"rock",110],[388,424,"rock",84],[150,436,"rock",110],[292,362,"rock",90],[66,344,"rock",100],[196,290,"rock",96],[330,236,"rock",80]],
+      special:{name:"Bayonets!", kind:"charge"},
+      commander:"Alabama major",
+      champion:{name:"Colonel William Oates", title:"15th Alabama Infantry", army:"confederate", hp:8500, mounted:false,
+        look:{coat:"#767a78", trim:"#d8b35a", capColor:"#3d3a35", beard:"#3f2e22"}}
+    },
+    {
+      id:"gravelotte", title:"Gravelotte", place:"Lorraine, France", year:"August 1870", at:[-19,40],
       blurb:"Hold the walled farms and shelter trenches above the ravine. The French Chassepot and the mitrailleuse against dense Prussian columns and charging uhlans.",
       hold:"The farm of Saint-Hubert", fallen:"The Prussians are through the farm walls.", spot:"EMBRASURE", troops:"Infantrymen",
-      theme:"lorraine", defender:"french", enemy:"prussian", cavalry:true, spots:fortSpots,
+      theme:"lorraine", defender:"french", enemy:"prussian", cavalry:true, gold:320, rifle:rifles.chassepot, tunes:tunes.france, flagAt:[206,214],
       deck:["line", "grenadier", "cavalry", "bayonet", "combined"],
       names:{line:"Skirmish line", grenadier:"Guard columns", cavalry:"Uhlan charge", bayonet:"Prussian bayonet charge", combined:"Combined assault", great:"Massed infantry charge"},
-      boss:"Prussian colonel", modifiers:["night", "fog", "bombardment", "march", "veterans"],
+      modifiers:["night", "fog", "bombardment", "march", "veterans"],
       arms:[
-        arm("shell", "cannon", 60, 2.8, 45, 820, {name:"4-pounder La Hitte", sub:"1858 · RIFLED MUZZLE-LOADER", scatter:55, splash:44, sound:["canister",1.2], smoke:1.3, icon:"◒", paint:{barrel:"#9a7a45", light:"#d6b878", band:"#6f5630"}}),
-        arm("canister", "cannon", 100, 3.2, 58, 800, {name:"12-pounder canon-obusier", sub:"1853 · CANISTER", scatter:70, pellets:12, sound:["canister"], smoke:1.6, icon:"◓"}),
-        arm("volley", "mitrailleuse", 160, 2.4, 11, 1300, {name:"Reffye mitrailleuse", sub:"1866 · 25-BARREL VOLLEY", spread:.05, pellets:25, sound:["canister",1.4], smoke:.8, icon:"▦"}),
-        arm("mortar", "mortar", 230, 4.2, 110, 0, {name:"22 cm siege mortar", sub:"HIGH-ANGLE BOMB", scatter:55, splash:92, sound:["bombard",1.1], smoke:1.7, icon:"◕"})
+        arm("shell", "cannon", 120, 2.8, 65, 820, {name:"4-pounder La Hitte", sub:"1858 · RIFLED MUZZLE-LOADER", scatter:55, splash:48, sound:["canister",1.2], smoke:1.3, paint:{barrel:"#9a7a45", light:"#d6b878", band:"#6f5630"}}),
+        arm("canister", "cannon", 190, 3.2, 58, 800, {name:"12-pounder canon-obusier", sub:"1853 · CANISTER", scatter:70, pellets:12, sound:["canister"], smoke:1.6}),
+        arm("volley", "mitrailleuse", 330, 2.4, 14, 1300, {name:"Reffye mitrailleuse", sub:"1866 · 25-BARREL VOLLEY", spread:.05, pellets:25, sound:["canister",1.4], smoke:.8}),
+        arm("mortar", "mortar", 460, 4.2, 140, 0, {name:"22 cm siege mortar", sub:"HIGH-ANGLE BOMB", scatter:55, splash:96, sound:["bombard",1.1], smoke:1.7})
       ],
-      special:{name:"Volley fire", kind:"rapid"}
+      spots:[[398,536,"wall",80],[252,528,"wall",100],[372,438,"wall",80],[150,444,"roof",120],[292,368,"roof",90],[58,356,"roof",100],[392,300,"deck",56],[190,286,"roof",96],[64,214,"tower",70]],
+      special:{name:"Volley fire", kind:"rapid"},
+      commander:"Prussian colonel",
+      champion:{name:"General von Steinmetz", title:"The Lion of Nachod", army:"prussian", hp:9000, mounted:true,
+        look:{coat:"#1c2a44", trim:"#e2c064", horse:"#d9d4c8", cavalry:"#1c2a44", beard:"#f1efe6", mounted:"pickelhaube"}}
     },
     {
-      id:"pleven", title:"Pleven", place:"Bulgaria", year:"September 1877", lon:24.6, lat:43.4, label:[4, 3],
+      id:"pleven", title:"Pleven", place:"Bulgaria", year:"September 1877", at:[17,31],
       blurb:"Osman Pasha's earthen redoubts stopped an empire for five months. Man the gabions with Peabody-Martini rifles and Krupp steel while the Russian columns come on shouting.",
       hold:"The great redoubt", fallen:"The redoubt is stormed and the road to the town lies open.", spot:"EMBRASURE", troops:"Nizam riflemen",
-      theme:"balkan", defender:"ottoman", enemy:"russian77", cavalry:true, spots:fortSpots,
+      theme:"balkan", defender:"ottoman", enemy:"russian77", cavalry:true, gold:320, rifle:rifles.peabody, tunes:tunes.ottoman, flagAt:[58,206],
       deck:["line", "grenadier", "bayonet", "cavalry", "great"],
       names:{line:"Skirmish line", grenadier:"Massed columns", bayonet:"Hurrah charge", cavalry:"Cossack charge", great:"Grand assault", combined:"Assault with Cossacks"},
-      boss:"Russian general", modifiers:["night", "fog", "rain", "bombardment", "veterans"],
+      modifiers:["night", "fog", "rain", "bombardment", "veterans"],
       arms:[
-        arm("shell", "mountain", 60, 2.8, 45, 850, {name:"Krupp mountain gun", sub:"1873 · LIGHT STEEL", scatter:50, splash:44, sound:["breech",1.15], smoke:.9, icon:"◒"}),
-        {...gatling("IMPORTED · HAND-CRANKED"), price:110},
-        arm("shrapnel", "krupp", 160, 2.4, 34, 950, {name:"Krupp 8 cm steel gun", sub:"1873 · SHRAPNEL", scatter:40, sound:["breech"], smoke:.9, icon:"◉"}),
-        arm("mortar", "mortar", 220, 4, 100, 0, {name:"Redoubt mortar", sub:"HIGH-ANGLE BOMB", scatter:55, splash:88, sound:["bombard",1.15], smoke:1.6, icon:"◕"})
+        arm("shell", "mountain", 120, 2.8, 65, 850, {name:"Krupp mountain gun", sub:"1873 · LIGHT STEEL", scatter:50, splash:48, sound:["breech",1.15], smoke:.9}),
+        gatling("IMPORTED · HAND-CRANKED"),
+        arm("shrapnel", "krupp", 340, 2.4, 38, 950, {name:"Krupp 8 cm steel gun", sub:"1873 · SHRAPNEL", scatter:40, sound:["breech"], smoke:.9}),
+        arm("mortar", "mortar", 440, 4, 135, 0, {name:"Redoubt mortar", sub:"HIGH-ANGLE BOMB", scatter:55, splash:92, sound:["bombard",1.15], smoke:1.6})
       ],
-      special:{name:"Volley fire", kind:"rapid"}
+      spots:[[396,552,"gabion",76],[288,510,"gabion",90],[160,534,"gabion",100],[384,446,"gabion",76],[226,424,"mound",100],[90,460,"gabion",90],[316,350,"mound",90],[132,338,"mound",110],[402,296,"deck",54],[240,270,"mound",90],[176,192,"deck",60]],
+      special:{name:"Volley fire", kind:"rapid"},
+      commander:"Russian colonel",
+      champion:{name:"General Skobelev", title:"The White General", army:"russian77", hp:9500, mounted:true,
+        look:{coat:"#f2efe3", trim:"#e2c064", capColor:"#f6f3e8", horse:"#ece9e0", cavalry:"#f2efe3", mounted:"cap", beard:"#b0743c", pants:"#e4e0d0"}}
     },
     {
-      id:"portarthur", title:"Port Arthur", place:"Liaodong, China", year:"1904", lon:121.3, lat:38.8, label:[-9, -9],
+      id:"rorke", title:"Rorke's Drift", place:"Natal, South Africa", year:"January 1879", at:[30.5,-28.4],
+      blurb:"A mission station walled with mealie bags and biscuit boxes. Redcoats and their Martini-Henrys face the Zulu impi: shields, stabbing spears and the horns of the buffalo.",
+      hold:"The mission station", fallen:"The barricades are overrun and the storehouse burns.", spot:"BASTION", troops:"Redcoats",
+      theme:"natal", defender:"colonial", enemy:"zulu", cavalry:false, gold:300, rifle:rifles.martini, tunes:tunes.britain, flagAt:[232,236],
+      deck:["line", "impi", "horns", "great", "grenadier", "banzai"],
+      names:{impi:"Impi rush", horns:"Horns of the buffalo", line:"Chest of the buffalo", great:"Great war charge", grenadier:"Veteran regiments", banzai:"Young regiments' dash"},
+      modifiers:["night", "marksmen", "veterans", "march"],
+      arms:[
+        arm("shell", "mountain", 120, 3, 70, 800, {name:"7-pounder mountain gun", sub:"1873 · COMMON SHELL", scatter:60, splash:52, sound:["breech",1.15], smoke:1}),
+        arm("canister", "cannon", 190, 3, 55, 850, {name:"9-pounder RML", sub:"1871 · CASE SHOT", scatter:55, pellets:12, sound:["canister"], smoke:1.4, paint:{barrel:"#4a4e52", light:"#8d949a", band:"#2e3135"}}),
+        gatling("1862 · HAND-CRANKED"),
+        arm("rocket", "rocket", 400, 2.8, 100, 720, {name:"Hale war rocket", sub:"24-POUNDER · UNRULY", scatter:90, splash:78, sound:["breech",.7], smoke:1.3})
+      ],
+      spots:[[394,544,"sacks",84],[300,498,"boxes",90],[168,510,"sacks",110],[380,420,"boxes",70],[118,400,"roof",130],[262,346,"sacks",80],[86,256,"roof",120]],
+      special:{name:"Volley fire", kind:"rapid"},
+      commander:"induna",
+      champion:{name:"Prince Dabulamanzi", title:"Commander of the impi", army:"zulu", hp:8000, mounted:false,
+        look:{sash:"#d59b35"}}
+    },
+    {
+      id:"khartoum", title:"Khartoum", place:"The Sudan", year:"January 1885", at:[32.5,15.6],
+      blurb:"General Gordon's garrison, three hundred days besieged where the Niles meet. Egyptian and Sudanese soldiers hold the rampart while the Mahdi's Ansar gather to the war drums.",
+      hold:"Gordon's palace", fallen:"The Ansar are in the palace and the relief is two days too late.", spot:"RAMPART", troops:"Garrison soldiers",
+      theme:"sudan", defender:"egyptian", enemy:"mahdist", cavalry:true, gold:320, rifle:rifles.remington, tunes:tunes.khartoum, flagAt:[128,190],
+      deck:["line", "impi", "banzai", "cavalry", "great", "horns"],
+      names:{impi:"Ansar rush", line:"Spear line", banzai:"Dervish charge", cavalry:"Baggara horsemen", great:"Host of the Mahdi", horns:"Encircling banners", grenadier:"Jihadiyya riflemen", combined:"Horse and foot"},
+      modifiers:["night", "veterans", "march", "marksmen"],
+      arms:[
+        arm("shell", "mountain", 120, 3, 70, 800, {name:"Krupp mountain gun", sub:"1873 · KHEDIVAL ARTILLERY", scatter:55, splash:52, sound:["breech",1.15], smoke:1}),
+        arm("volley", "mitrailleuse", 240, 2.2, 12, 1200, {name:"Nordenfelt volley gun", sub:"1880 · MULTI-BARREL", spread:.055, pellets:18, sound:["canister",1.4], smoke:.8}),
+        gatling("BRITISH PATTERN · HAND-CRANKED"),
+        arm("shell", "naval", 440, 4, 150, 1500, {name:"Steamer's gun", sub:"SHIPPED ASHORE", scatter:34, splash:100, sound:["fieldgun",.72], smoke:1.4})
+      ],
+      spots:[[398,540,"mud",70],[282,530,"mud",100],[364,460,"mud",70],[168,474,"mud",110],[58,492,"mud",90],[304,384,"mud",90],[104,372,"roof",110],[408,336,"tower",52],[232,296,"roof",100],[64,266,"tower",80],[330,222,"deck",60]],
+      special:{name:"Gunboat bombardment", kind:"barrage"},
+      commander:"emir of the Ansar",
+      champion:{name:"Muhammad Ahmad, the Mahdi", title:"Leader of the Ansar", army:"mahdist", hp:9500, mounted:false,
+        look:{coat:"#f7f3e4", turban:"#2f6b46", sash:"#2f6b46", beard:"#1d1712"}}
+    },
+    {
+      id:"peking", title:"Peking", place:"The Legation Quarter", year:"Summer 1900", at:[93,49],
+      blurb:"Fifty-five days behind the Tartar Wall. Marines and volunteers of many nations stand shoulder to shoulder against the Boxers and the Kansu braves of the imperial army.",
+      hold:"The legations", fallen:"The barricades break before the relief column arrives.", spot:"LOOPHOLE", troops:"Coalition marines",
+      theme:"peking", defender:"usmc", defenders:["colonial", "usmc", "japan04", "russian04", "french", "german14"], enemy:"boxer", enemies:["boxer", "boxer", "kansu"], cavalry:false, gold:320, rifle:rifles.assorted, tunes:tunes.coalition, flagAt:[196,188],
+      deck:["banzai", "line", "impi", "great", "grenadier", "bayonet"],
+      names:{banzai:"Boxer frenzy", line:"Kansu skirmishers", impi:"Red Lantern rush", great:"Great uprising", grenadier:"Imperial columns", bayonet:"Night sortie", combined:"General assault"},
+      modifiers:["night", "rain", "marksmen", "veterans", "bombardment"],
+      arms:[
+        arm("canister", "cannon", 120, 3.2, 58, 800, {name:"The International Gun", sub:"IMPROVISED · SCRAP CANISTER", scatter:80, pellets:12, sound:["bombard",1.2], smoke:1.6, paint:{barrel:"#5a554c", light:"#8a857a", band:"#c59b45"}}),
+        arm("shell", "mountain", 210, 1.9, 55, 1100, {name:"Italian 1-pounder", sub:"QUICK-FIRING", scatter:28, splash:42, sound:["breech",1.3], smoke:.5}),
+        arm("bullets", "gatling", 300, .14, 6, 1200, {name:"Colt M1895", sub:"THE \"POTATO DIGGER\"", spread:.02, sound:["machinegun",1.05], smoke:.15}),
+        arm("bullets", "maxim", 440, .09, 6, 1700, {name:"Austrian Maxim", sub:"WATER-COOLED", spread:.012, sound:["machinegun",1.14], smoke:.12})
+      ],
+      spots:[[396,534,"sacks",80],[300,536,"boxes",90],[388,430,"brick",70],[204,452,"brick",100],[72,440,"brick",110],[300,344,"roof",90],[150,330,"brick",100],[388,252,"tower",66],[78,240,"tower",100]],
+      special:{name:"Volley fire", kind:"rapid"},
+      commander:"Kansu captain",
+      champion:{name:"General Dong Fuxiang", title:"Commander of the Kansu Braves", army:"kansu", hp:9000, mounted:true,
+        look:{coat:"#7d2c26", trim:"#e2c064", horse:"#4a372a", cavalry:"#7d2c26", beard:"#cfccc2", mounted:"turban"}}
+    },
+    {
+      id:"portarthur", title:"Port Arthur", place:"Liaodong, China", year:"1904", at:[134,49],
       blurb:"Concrete forts ring the Russian harbour. The Imperial Japanese Army comes wave upon wave with the banzai cry. Trench mortars, machine guns and a fleet at your back.",
       hold:"Fort Erlong", fallen:"The rising sun flies over the fort and the harbour is lost.", spot:"CASEMATE", troops:"Siberian riflemen",
-      theme:"liaodong", defender:"russian04", enemy:"japan04", cavalry:false, spots:fortSpots,
+      theme:"liaodong", defender:"russian04", enemy:"japan04", cavalry:false, gold:340, rifle:rifles.mosin, tunes:tunes.russia, flagAt:[62,200], heavyShells:true,
       deck:["line", "banzai", "grenadier", "bayonet", "combined"],
       names:{line:"Probing advance", banzai:"Banzai charge", grenadier:"Sapper columns", bayonet:"Human-bullet assault", combined:"General assault", great:"Great banzai charge"},
-      boss:"Japanese colonel", modifiers:["night", "fog", "bombardment", "march", "veterans"],
+      modifiers:["night", "fog", "bombardment", "march", "veterans"],
       arms:[
-        arm("mortar", "mortar", 80, 3.4, 70, 0, {name:"Gobyato trench mortar", sub:"1904 · IMPROVISED", scatter:60, splash:72, sound:["bombard",1.3], smoke:.9, icon:"◕"}),
-        arm("bullets", "maxim", 160, .1, 5, 1600, {name:"Maxim M1905", sub:"WATER-COOLED", spread:.013, sound:["machinegun",1.1], smoke:.12, icon:"▤"}),
-        arm("shell", "fieldgun", 200, 1.9, 55, 2200, {name:"76 mm Putilov M1902", sub:"QUICK-FIRING FIELD GUN", scatter:16, splash:56, sound:["fieldgun"], smoke:.55, icon:"◔"}),
-        arm("shell", "naval", 320, 4.2, 150, 2100, {name:"6-inch naval gun", sub:"LANDED FROM THE FLEET", scatter:20, splash:100, sound:["fieldgun",.72], smoke:1.2, icon:"◉"})
+        arm("mortar", "mortar", 160, 3.4, 90, 0, {name:"Gobyato trench mortar", sub:"1904 · IMPROVISED", scatter:60, splash:76, sound:["bombard",1.3], smoke:.9}),
+        arm("bullets", "maxim", 320, .1, 6, 1600, {name:"Maxim M1895", sub:"WATER-COOLED", spread:.013, sound:["machinegun",1.1], smoke:.12}),
+        arm("shell", "fieldgun", 420, 1.9, 75, 2200, {name:"76 mm M1900 field gun", sub:"QUICK-FIRING", scatter:16, splash:58, sound:["fieldgun"], smoke:.55}),
+        arm("shell", "naval", 620, 4.2, 190, 2100, {name:"6-inch naval gun", sub:"LANDED FROM THE FLEET", scatter:20, splash:104, sound:["fieldgun",.72], smoke:1.2})
       ],
-      special:{name:"Fleet barrage", kind:"barrage"}
+      spots:[[388,542,"casemate",110],[238,518,"casemate",100],[400,436,"casemate",60],[296,424,"casemate",90],[140,450,"casemate",100],[52,398,"casemate",80],[210,356,"cupola",90],[352,338,"casemate",70],[110,296,"cupola",90],[300,262,"casemate",80],[196,214,"cupola",80],[52,190,"deck",56]],
+      special:{name:"Fleet barrage", kind:"barrage"},
+      commander:"Japanese colonel",
+      champion:{name:"General Nogi Maresuke", title:"Commander of the Third Army", army:"japan04", hp:9500, mounted:true,
+        look:{coat:"#1b2240", trim:"#e2c064", horse:"#d9d4c8", cavalry:"#1b2240", beard:"#f1efe6"}}
     },
     {
-      id:"tsingtao", title:"Tsingtao", place:"Shandong, China", year:"1914", lon:120.3, lat:36.1, label:[4, 9],
+      id:"mons", title:"Mons", place:"Belgium", year:"August 1914", at:[-19,54],
+      blurb:"The British Expeditionary Force lines the Condé canal among the pit heads and slag heaps. Their rifle fire is so fast the Germans think they face machine guns.",
+      hold:"The canal line at Nimy", fallen:"The canal is crossed and the long retreat begins.", spot:"FIRE POSITION", troops:"Old Contemptibles",
+      theme:"mons", defender:"british14", enemy:"german_liege", cavalry:true, gold:340, rifle:rifles.enfield, tunes:tunes.britain14, flagAt:[244,206], heavyShells:true,
+      deck:["line", "grenadier", "cavalry", "great", "combined"],
+      names:{line:"Field-grey lines", grenadier:"Close columns", cavalry:"Uhlan charge", great:"Massed assault", combined:"Brigade attack", bayonet:"Storm the bridge"},
+      modifiers:["fog", "rain", "bombardment", "march", "veterans"],
+      arms:[
+        arm("bullets", "maxim", 220, .1, 6, 1800, {name:"Vickers machine gun", sub:"1912 · .303", spread:.011, sound:["machinegun",1.14], smoke:.1}),
+        arm("shrapnel", "fieldgun", 320, 1.7, 42, 1500, {name:"18-pounder QF", sub:"1904 · SHRAPNEL", scatter:18, sound:["fieldgun"], smoke:.55}),
+        arm("mortar", "howitzer", 440, 3.6, 140, 0, {name:"4.5-inch howitzer", sub:"PLUNGING FIRE", scatter:34, splash:94, sound:["fieldgun",.8], smoke:1.1}),
+        arm("shell", "naval", 600, 4, 190, 2200, {name:"60-pounder gun", sub:"HEAVY BATTERY", scatter:18, splash:102, sound:["fieldgun",.7], smoke:1.2, paint:{barrel:"#6a704c"}})
+      ],
+      spots:[[396,544,"brick",70],[292,492,"sacks",100],[150,500,"brick",120],[386,398,"deck",60],[252,372,"roof",110],[86,320,"slag",150],[330,268,"deck",60]],
+      special:{name:"Mad minute", kind:"rapid"},
+      commander:"German major",
+      champion:{name:"General von Kluck", title:"Commander of the First Army", army:"german_liege", hp:10000, mounted:true,
+        look:{coat:"#5d6858", trim:"#e2c064", horse:"#6f4c33", cavalry:"#5d6858", beard:"#d8d5cc", mounted:"covered"}}
+    },
+    {
+      id:"liege", title:"Liège", place:"Belgium", year:"August 1914", at:[8,63],
+      blurb:"A ring of armoured forts guards the Meuse. Belgian infantry and their steel cupolas must hold while the German assault columns, and then the monster howitzers, come for them.",
+      hold:"Fort Loncin", fallen:"The cupolas are cracked and the road to France is open.", spot:"CUPOLA", troops:"Fortress infantry",
+      theme:"liege", defender:"belgian", enemy:"german_liege", cavalry:true, gold:340, rifle:rifles.mauser, tunes:tunes.belgium, flagAt:[206,210], heavyShells:true,
+      deck:["line", "grenadier", "bayonet", "combined", "cavalry"],
+      names:{line:"Field-grey lines", grenadier:"Assault columns", bayonet:"Night storm", combined:"Brigade attack", cavalry:"Uhlan charge", great:"Massed assault"},
+      modifiers:["night", "rain", "bombardment", "march", "veterans"],
+      modifierText:{bombardment:{name:"Big Bertha", note:"The 42 cm howitzers have found the range!"}},
+      arms:[
+        arm("canister", "naval", 140, 1.6, 34, 1100, {name:"5.7 cm fortress gun", sub:"QUICK-FIRING CANISTER", scatter:35, pellets:9, sound:["canister",1.25], smoke:.6}),
+        arm("bullets", "dogcart", 240, .11, 6, 1700, {name:"Dog-drawn Maxim", sub:"CARABINIERS · 1911", spread:.014, sound:["machinegun",1.14], smoke:.1}),
+        arm("shell", "fieldgun", 420, 1.7, 75, 2200, {name:"75 mm Krupp M1905", sub:"BELGIAN FIELD GUN", scatter:16, splash:58, sound:["fieldgun"], smoke:.55}),
+        arm("mortar", "cupola", 600, 4, 190, 0, {name:"21 cm cupola howitzer", sub:"BRIALMONT ARMOURED MOUNT", scatter:30, splash:110, sound:["fieldgun",.65], smoke:1.3})
+      ],
+      spots:[[396,540,"casemate",80],[262,504,"cupola",120],[118,520,"casemate",90],[386,426,"cupola",80],[180,404,"cupola",110],[54,356,"casemate",90],[300,330,"cupola",100],[122,268,"cupola",100],[384,252,"tower",56]],
+      special:{name:"Fortress salvo", kind:"barrage"},
+      commander:"German colonel",
+      champion:{name:"Erich Ludendorff", title:"He took command when the brigadier fell", army:"german_liege", hp:10000, mounted:true,
+        look:{coat:"#55604f", trim:"#e2c064", horse:"#2b2522", cavalry:"#55604f", mounted:"covered"}}
+    },
+    {
+      id:"tsingtao", title:"Tsingtao", place:"Shandong, China", year:"1914", at:[131,24],
       blurb:"The Kaiser's far-off harbour, held by a small German garrison in covered spiked helmets. The Japanese return ten years after Port Arthur, this time in khaki.",
       hold:"Infantry Work Three", fallen:"The last redoubt is silent and Tsingtao surrenders.", spot:"EMPLACEMENT", troops:"Marines",
-      theme:"shandong", defender:"german14", enemy:"japan14", cavalry:false, spots:fortSpots,
+      theme:"shandong", defender:"german14", enemy:"japan14", cavalry:false, gold:340, rifle:rifles.gewehr, tunes:tunes.germany, flagAt:[62,200], heavyShells:true,
       deck:["line", "grenadier", "banzai", "combined", "bayonet"],
       names:{line:"Skirmish advance", grenadier:"Sapper columns", banzai:"Banzai charge", combined:"General assault", bayonet:"Night bayonet rush", great:"Great infantry charge"},
-      boss:"Japanese colonel", modifiers:["night", "fog", "rain", "bombardment", "veterans"],
+      modifiers:["night", "fog", "rain", "bombardment", "veterans"],
       arms:[
-        arm("shell", "naval", 100, 1.7, 45, 1900, {name:"8.8 cm naval gun", sub:"SK L/35 · SHIP'S GUN", scatter:20, splash:46, sound:["breech",1.1], smoke:.6, icon:"◉"}),
-        arm("bullets", "maxim", 150, .09, 5, 1700, {name:"MG 08", sub:"1908 · RAPID REPEATER", spread:.011, sound:["machinegun",1.14], smoke:.12, icon:"▤"}),
-        arm("shrapnel", "fieldgun", 180, 1.8, 36, 1400, {name:"7.7 cm FK 96 n.A.", sub:"SHRAPNEL SHELL", scatter:20, sound:["fieldgun"], smoke:.55, icon:"◔"}),
-        arm("mortar", "howitzer", 300, 4.2, 140, 0, {name:"15 cm howitzer", sub:"PLUNGING FIRE", scatter:36, splash:98, sound:["fieldgun",.7], smoke:1.2, icon:"◕"})
+        arm("shell", "naval", 180, 1.7, 60, 1900, {name:"8.8 cm naval gun", sub:"SK L/35 · SHIP'S GUN", scatter:20, splash:50, sound:["breech",1.1], smoke:.6}),
+        arm("bullets", "maxim", 260, .09, 6, 1700, {name:"MG 08", sub:"1908 · RAPID REPEATER", spread:.011, sound:["machinegun",1.14], smoke:.12}),
+        arm("shrapnel", "fieldgun", 340, 1.8, 40, 1400, {name:"7.7 cm FK 96 n.A.", sub:"SHRAPNEL SHELL", scatter:20, sound:["fieldgun"], smoke:.55}),
+        arm("mortar", "howitzer", 540, 4.2, 180, 0, {name:"15 cm howitzer", sub:"PLUNGING FIRE", scatter:36, splash:102, sound:["fieldgun",.7], smoke:1.2})
       ],
-      special:{name:"Coastal battery", kind:"barrage"}
+      spots:[[394,530,"casemate",90],[206,540,"sacks",100],[310,440,"casemate",90],[96,436,"casemate",120],[382,332,"tower",60],[228,328,"cupola",100],[70,292,"casemate",90],[166,216,"cupola",90]],
+      special:{name:"Coastal battery", kind:"barrage"},
+      commander:"Japanese colonel",
+      champion:{name:"General Kamio Mitsuomi", title:"Commander of the siege army", army:"japan14", hp:10000, mounted:true,
+        look:{coat:"#8d7c4d", trim:"#e2c064", horse:"#2b2522", cavalry:"#8d7c4d", beard:"#cfccc2"}}
     }
   ];
 
   const mechanicText = {
     round:w => `${w.damage} damage · solid shot`,
-    canister:w => `${w.pellets} pellets · ${w.damage} damage, falls to 35%`,
+    canister:w => `${w.pellets} pellets · ${w.damage} damage`,
     bullets:w => `${w.damage} damage · automatic`,
-    volley:w => `${w.pellets} bullets · ${w.damage} damage each`,
+    volley:w => `${w.pellets} bullets · ${w.damage} damage`,
     shrapnel:w => `11 shrapnel · ${w.damage} damage`,
     shell:w => `${w.damage} damage · blast ${w.splash}`,
-    mortar:w => `${w.damage} damage · lobbed, blast ${w.splash}`,
-    rocket:w => `${w.damage} damage · blast ${w.splash}, erratic`
+    mortar:w => `${w.damage} damage · lobbed`,
+    rocket:w => `${w.damage} damage · erratic`
   };
-  // Each battle's weapons unlock one wave apart, in the order listed.
-  for (const scenario of list) scenario.arms = scenario.arms.map((w, i) => ({...w, wave:i + 1, detail:w.detail || mechanicText[w.mechanic](w)}));
+  for (const scenario of list) {
+    // Over a twenty-wave battle the heavier pieces arrive as it goes on.
+    scenario.arms = scenario.arms.map((w, i) => ({...w, wave:(scenario.unlocks || [1,3,6,9])[i], detail:mechanicText[w.mechanic](w)}));
+    const {army, look} = scenario.champion;
+    scenario.champion.key = `champion_${scenario.id}`;
+    armies[scenario.champion.key] = {...armies[army], ...look, general:true};
+  }
 
   const modifiers = {
     night:{name:"Night assault", note:"Only muzzle flashes and lanterns light the field."},
     fog:{name:"Thick fog", note:"They loom out of the murk."},
     rain:{name:"Driving rain", note:"Wet cartridges slow your riflemen."},
     bombardment:{name:"Enemy bombardment", note:"Shells are falling on your lines!"},
-    marksmen:{name:"Marksmen on the hill", note:"Captured rifles are picking at your men."},
+    marksmen:{name:"Marksmen on the hill", note:"Sharpshooters are picking at your men."},
     march:{name:"Forced march", note:"The enemy comes faster. Bounties are up."},
     veterans:{name:"Veteran troops", note:"Tougher foes, richer bounties."}
   };

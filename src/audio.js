@@ -8,7 +8,9 @@ window.HometreeAudio = (() => {
     breech:[.65,.1,3,.06], fieldgun:[.8,.1,4,.05], explosion:[.75,.09,4,.1], airburst:[.5,.09,3,.1],
     dirt:[.3,.045,5,.25], thud:[.7,.1,3,.12], flesh:[.4,.06,4,.18], melee:[.35,.12,3,.15],
     pain:[.34,.16,3,.1], death:[.46,.11,5,.1], charge:[.6,2,2,.04], tree:[.55,.15,3,.1],
-    build:[.5,.05,2,.03], recruit:[.5,.05,2,.05], clear:[.55,.5,1,0]
+    build:[.5,.05,2,.03], recruit:[.5,.05,2,.05], clear:[.55,.5,1,0],
+    // The enemy's signals from across the valley.
+    bugle:[.5,2,2,.02], drum:[.55,2,2,.03], horn:[.55,2,2,.03], shields:[.55,2,2,.03]
   };
   const loopMix = {march:.34, gallop:.5, crowd:.3};
   const clips = {}, loops = {}, voices = {}, last = {};
@@ -21,7 +23,7 @@ window.HometreeAudio = (() => {
 
   function load() {
     const bank = window.HometreeSoundBank;
-    for (const [name, list] of Object.entries(bank.clips)) {
+    for (const [name, list] of Object.entries({...bank.clips, ...window.HometreeCallBank})) {
       clips[name] = [];
       list.forEach(data => decode(data).then(buffer => clips[name].push(buffer)).catch(fail));
     }
@@ -96,6 +98,17 @@ window.HometreeAudio = (() => {
     }
   }
 
+  // The drum band's tune. A plain media element, so that it also plays when the game is opened from disk.
+  let player, track = null;
+  function music(url, volume = 0) {
+    if (!url) { player?.pause(); return; }
+    if (!player) { player = new Audio(); player.loop = true; }
+    if (track !== url) { track = url; player.src = url; }
+    player.volume = volume;
+    // Refused until the first click, and a missing file only means silence.
+    if (!document.hidden) player.play().catch(() => {});
+  }
+
   function setEnabled(value) {
     enabled = value && !failed;
     if (enabled) unlock();
@@ -103,10 +116,14 @@ window.HometreeAudio = (() => {
   }
 
   document.addEventListener("visibilitychange", () => {
+    if (player && track) {
+      if (document.hidden) { player.resume = !player.paused; player.pause(); }
+      else if (player.resume) player.play().catch(() => {});
+    }
     if (!context || failed) return;
     (document.hidden ? context.suspend() : context.resume()).catch(() => {});
   });
   for (const type of ["pointerdown", "keydown"]) window.addEventListener(type, unlock, true);
 
-  return {play, ambience, setEnabled, unlock, onFail:handler => { onFail = handler; }};
+  return {play, ambience, music, setEnabled, unlock, onFail:handler => { onFail = handler; }};
 })();

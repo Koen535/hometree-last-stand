@@ -1,5 +1,31 @@
 # Sound credits
 
+## Music and calls
+
+Recordings from Wikimedia Commons, each marked public domain there when checked. `tools/build_music.py` trims and re-encodes them into `assets/music/` and `src/call-bank.js`. The horns and beaten shields are synthesised by the same script.
+
+| Used for | Recording | Performer or author as listed |
+|---|---|---|
+| God Save the Queen / King | [United States Navy Band](https://commons.wikimedia.org/wiki/File:United_States_Navy_Band_-_God_Save_the_Queen.oga) | US Navy Band |
+| Rule, Britannia! | [United States Army Strings](https://commons.wikimedia.org/wiki/File:%27Rule,_Britannia!%27_(United_States_Army_Strings).oga) | US Army Strings |
+| La Marseillaise | [1914 recording](https://commons.wikimedia.org/wiki/File:La_Marseillaise_(1914_Recording).ogg) | Unknown |
+| Sambre et Meuse | [1909 cylinder](https://commons.wikimedia.org/wiki/File:Beaufort_regiment_de_sambre_et_1909_cd_1001.ogg) | Planquette and Cézano |
+| Hamidiye March | [Nedjib Pasha](https://commons.wikimedia.org/wiki/File:Hamidiye_March_by_Nedjib_Pasha.ogg) | Not listed |
+| Plevna March | [Plevna March](https://commons.wikimedia.org/wiki/File:Plevna_March.ogg) | Not listed |
+| God Save the Tsar | [1903 recording](https://commons.wikimedia.org/wiki/File:God_Save_the_Tsar_1903.opus) | Nigel Fowler Sutton |
+| Farewell of Slavianka | [Recording](https://commons.wikimedia.org/wiki/File:Farewell_of_Slavianka.ogg) | Vasily Agapkin |
+| Heil dir im Siegerkranz | [1913 recording](https://commons.wikimedia.org/wiki/File:Heil_Dir_Im_Siegerkranz_(1913).wav) | Heinrich Harries |
+| Preußens Gloria | [Recording](https://commons.wikimedia.org/wiki/File:Preu%C3%9Fens_Gloria.wav) | Großes Odeon-Orchester, Piefke |
+| La Brabançonne | [Recording](https://commons.wikimedia.org/wiki/File:La_Braban%C3%A7onne.ogg) | Van Campenhout and Dechet |
+| Alte Kameraden | [Anker-Orchester](https://commons.wikimedia.org/wiki/File:CC0-CH_-_Anker-Orchester_-_Alte_Kameraden_-_Carl_Teike_-_Anker-5387-10815.flac) | Anker-Orchester |
+| The Star-Spangled Banner | [United States Navy Band](https://commons.wikimedia.org/wiki/File:%22The_Star-Spangled_Banner%22_performed_by_the_United_States_Navy_Band.mp3) | US Navy Band |
+| Union march | [Star Spangled Banner, 1854](https://commons.wikimedia.org/wiki/File:Star_Spangled_Banner_1854.ogg) | G. W. E. Friederich |
+| Enemy charge call | [Carica](https://commons.wikimedia.org/wiki/File:Segnali_-_Carica_ossia_Tacco.ogg) | Bandmaster, 1st Bersaglieri |
+| Enemy assembly call | [Assembly](https://commons.wikimedia.org/wiki/File:Assembly_bugle_call.ogg) | Sgt. Codie Lynn Williams, USMC |
+| Enemy drums | [Military drum beat](https://commons.wikimedia.org/wiki/File:Militarydrumbeat.ogg) | SvonHalenbach |
+
+## Sound effects
+
 All recordings are used under [CC0](https://creativecommons.org/publicdomain/zero/1.0/) (public domain dedication), as listed on OpenGameArt when downloaded. Attribution is not required; it is given here with thanks. `tools/build_sounds.py` trims, filters, layers and re-encodes them into `src/sound-bank.js`.
 
 | Used for | Pack | Submitted by |

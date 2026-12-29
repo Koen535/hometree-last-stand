@@ -28,8 +28,35 @@ window.HometreeUniforms = (() => {
     zulu:{name:"Zulu", zulu:true, coat:"#70442b", pants:"#70442b", boots:"#5a3421", trim:"#e9e2cc"},
     colonial:{name:"British", style:"british", hat:"pith", flag:"British", stripe:"#b8382c", lever:true,
       coat:"#b9352a", trim:"#3c6a4a", pants:"#252c3d", boots:"#1b1a19", strap:"#f0ebda", pack:"#2c2b28"},
-    forest:{name:"Forest", style:"forest", hat:"slouch", coat:"#5d7650", trim:"#d0b77a", pants:"#a99c78", boots:"#4a3a28", strap:"#6b4f33", pack:"#7c6645"}
+    forest:{name:"Forest", style:"forest", hat:"slouch", coat:"#5d7650", trim:"#d0b77a", pants:"#a99c78", boots:"#4a3a28", strap:"#6b4f33", pack:"#7c6645"},
+    union63:{name:"Union", style:"plain", hat:"kepi", capColor:"#1f2c4c", band:"#172038", flag:"Union", officer:true,
+      coat:"#22305a", trim:"#22305a", pants:"#7f9bb8", boots:"#211c17", strap:"#1e1b18", pack:"#4a3b2a"},
+    confederate:{name:"Confederate", style:"forest", hat:"campaign", capColor:"#6d6354", flag:"Confederate", pennon:["#c8332d","#f5f2e8"],
+      coat:"#8f8a7a", trim:"#a39a7c", pants:"#7d7460", boots:"#3a2d1f", strap:"#5a4630", pack:"#9b8c68"},
+    russian55:{name:"Russian", style:"greatcoat", hat:"cap", capColor:"#d9d4c2", band:"#b8382c", flag:"Romanov", highBoots:true,
+      coat:"#8b8673", trim:"#b8382c", pants:"#6f6b5c", boots:"#1d1b18", strap:"#d8d0b8", pack:"#4a3b2a"},
+    french55:{name:"French", style:"greatcoat", hat:"kepi", flag:"French", gaiters:"#ece8da", sabre:true,
+      coat:"#5b6c8c", trim:"#c23b30", pants:"#b8382c", boots:"#24201c", strap:"#e8e2d0", pack:"#6c5640", horse:"#35302c", cavalry:"#2b3a57"},
+    british14:{name:"British", style:"plain", hat:"peaked", capColor:"#8a7c4f", flag:"British", gaiters:"#7c6f47", officer:true,
+      coat:"#8c7d50", trim:"#6f6340", pants:"#837549", boots:"#3a2a1b", strap:"#b3a476", pack:"#9d8d60"},
+    usmc:{name:"Coalition", style:"plain", hat:"campaign", capColor:"#8d7a55", flag:"Union", gaiters:"#8a7a52",
+      coat:"#2c3a5c", trim:"#b8382c", pants:"#a89669", boots:"#2e241a", strap:"#8b6c43", pack:"#8d7a55"},
+    egyptian:{name:"Egyptian", style:"ottoman", hat:"fez", flag:"Egyptian", gaiters:"#e8e2cf", lever:true,
+      coat:"#e8e3d0", trim:"#c2382d", pants:"#ddd7c2", boots:"#2a241f", strap:"#5a4129", pack:"#8a7a58"},
+    mahdist:{name:"Mahdist", irregular:true, hat:"turban", turban:"#f4f0e0", flag:"Mahdist", sabre:true, patches:["#3d6a86","#a63f2c","#2e2a24"],
+      coat:"#e6dfc6", trim:"#3d6a86", pants:"#d9d0b4", boots:"#6b4a30", skin:"#8a5c3c", horse:"#3a2d24"},
+    boxer:{name:"Boxer", irregular:true, hat:"headband", turban:"#c3302a", flag:"Boxer", blade:true, sabre:true,
+      coat:"#4a4f5e", trim:"#c3302a", pants:"#30333d", boots:"#1f1c19", skin:"#d5ab80", sash:"#c3302a"},
+    kansu:{name:"Qing", style:"plain", hat:"turban", turban:"#2b2b33", flag:"Qing", sabre:true,
+      coat:"#35405c", trim:"#c59b45", pants:"#2e3448", boots:"#1f1c19", strap:"#8a2f28", pack:"#6c5a40", horse:"#5b4a3c"},
+    belgian:{name:"Belgian", style:"greatcoat", hat:"shako", flag:"Belgian", gaiters:"#3b332a",
+      coat:"#27304a", trim:"#b8382c", pants:"#596277", boots:"#1f1a16", strap:"#2a2017", pack:"#5a4a33"},
+    german_liege:{name:"German", style:"plain", hat:"covered", capColor:"#77775c", number:true, mounted:"czapka_covered", flag:"German", highBoots:true,
+      pennon:["#1c1b19","#f5f2e8"], coat:"#6f7a6b", trim:"#b23a32", pants:"#687264", boots:"#5a3f27", strap:"#6d5130", pack:"#8a6a44", horse:"#5d4532"}
   };
+  for (const a of Object.values(armies)) {
+    a.horse = a.horse || "#6f4c33"; a.cavalry = a.cavalry || a.coat;
+  }
   // The order in which armies march on the Hometree.
   const cycle = ["prussian", "ottoman", "french", "british", "russian"];
 
@@ -81,6 +108,36 @@ window.HometreeUniforms = (() => {
       box(c, "#1c1b19", 0, 0, 60, 14); box(c, "#e0ab2c", 0, 14, 60, 13); box(c, "#f5f2e8", 0, 27, 60, 13);
     } else if (name === "RussianTricolour") {
       box(c, "#f5f2e8", 0, 0, 60, 14); box(c, "#2b4a9a", 0, 14, 60, 13); box(c, "#c8332d", 0, 27, 60, 13);
+    } else if (name === "Union") {
+      for (let i = 0; i < 13; i++) box(c, i % 2 ? "#f5f2e8" : "#b8322c", 0, i * 40 / 13, 60, 40 / 13 + .4);
+      box(c, "#27386b", 0, 0, 28, 21.5);
+      for (let y = 0; y < 4; y++) for (let x = 0; x < 6; x++) oval(c, "#f5f2e8", 3 + x * 4.4 + (y % 2) * 2, 3.5 + y * 4.8, 1.1, 1.1);
+    } else if (name === "Confederate") { // first national flag
+      box(c, "#b8322c", 0, 0, 60, 40); box(c, "#f5f2e8", 0, 13.3, 60, 13.4); box(c, "#27386b", 0, 0, 27, 26.7);
+      for (let i = 0; i < 7; i++) oval(c, "#f5f2e8", 13.5 + Math.cos(i * TAU / 7) * 8, 13.3 + Math.sin(i * TAU / 7) * 8, 1.7, 1.7);
+    } else if (name === "Belgian") {
+      box(c, "#1c1b19", 0, 0, 20, 40); box(c, "#e6b52c", 20, 0, 20, 40); box(c, "#c8332d", 40, 0, 20, 40);
+    } else if (name === "Egyptian") { // the Khedive's three crescents and stars
+      box(c, "#b8322c", 0, 0, 60, 40);
+      for (const [x, y] of [[17,11], [17,29], [36,20]]) {
+        oval(c, "#f5f2e8", x, y, 7, 7); oval(c, "#b8322c", x + 2.5, y, 5.8, 5.8); oval(c, "#f5f2e8", x + 6, y, 1.6, 1.6);
+      }
+    } else if (name === "Mahdist") { // appliqued banner of the Ansar
+      box(c, "#f4f0e0", 0, 0, 60, 40); box(c, "#2f6b46", 0, 0, 60, 5); box(c, "#2f6b46", 0, 35, 60, 5); box(c, "#2f6b46", 55, 0, 5, 40);
+      for (const [y, colour] of [[12,"#a63f2c"], [21,"#2b2b28"], [29,"#3d6a86"]]) {
+        c.strokeStyle = colour; c.lineWidth = 2.4; c.beginPath(); c.moveTo(6, y);
+        for (let x = 6; x < 46; x += 8) c.quadraticCurveTo(x + 4, y + (x % 16 === 6 ? -5 : 4), x + 8, y);
+        c.stroke();
+      }
+    } else if (name === "Boxer") {
+      box(c, "#c3302a", 0, 0, 60, 40); box(c, "#e9c95a", 6, 5, 48, 30);
+      for (const y of [11, 19, 28]) box(c, "#8f1f1c", 20, y, 20, 2.5);
+      box(c, "#8f1f1c", 29, 9, 2.5, 23);
+    } else if (name === "Qing") { // yellow dragon flag
+      box(c, "#e9c348", 0, 0, 60, 40);
+      c.strokeStyle = "#2b4a7a"; c.lineWidth = 4; c.lineCap = "round"; c.beginPath(); c.moveTo(10, 30);
+      c.bezierCurveTo(18, 6, 28, 38, 36, 18); c.quadraticCurveTo(40, 8, 48, 14); c.stroke();
+      oval(c, "#2b4a7a", 49, 15, 4, 3); oval(c, "#c22f2b", 51, 8, 3.5, 3.5);
     } else if (name === "German") {
       box(c, "#1c1b19", 0, 0, 60, 14); box(c, "#f5f2e8", 0, 14, 60, 13); box(c, "#c22f2b", 0, 27, 60, 13);
     } else if (name === "Japanese") { // army colour: rising sun
@@ -112,7 +169,23 @@ window.HometreeUniforms = (() => {
 
   function headgear(c, a, mounted) {
     const hat = mounted ? a.mounted || a.hat : a.hat;
-    if (hat === "czapka") { // uhlan
+    if (hat === "turban") {
+      oval(c, a.turban, .2, -38.5, 7.2, 4.6); oval(c, a.turban, 1, -42, 4.6, 3);
+      stroke(c, "#00000033", 1, -6, -40, 6, -37);
+    } else if (hat === "headband") { // shaved brow, red cloth and queue
+      stroke(c, "#17130f", 2.4, -4, -36, -9, -22); oval(c, "#17130f", -1, -37.5, 5, 3);
+      box(c, a.turban, -4.5, -38, 10, 3); stroke(c, a.turban, 2, -4, -37, -10, -34);
+    } else if (hat === "shako") { // Belgian infantry, oilcloth covered
+      shape(c, "#161514", [-5,-36, -4,-47, 5,-46, 6,-36]); box(c, "#2b2a28", -4, -47, 9, 2);
+      shape(c, "#161514", [4,-36, 11,-34, 4,-34]); oval(c, "#d4ad51", 2, -42, 1.3, 1.3);
+    } else if (hat === "peaked") { // 1914 service dress cap
+      shape(c, a.capColor, [-7,-38, -5.5,-43, 6,-43.5, 7,-39, 5.5,-36, -5,-36]);
+      box(c, "#6f6340", -5, -37.5, 11, 2); shape(c, "#3a2a1b", [4,-36, 11,-33.5, 4,-33.5]); oval(c, "#d4ad51", 1.5, -40, 1.2, 1.2);
+    } else if (hat === "campaign") {
+      oval(c, a.capColor, .5, -36.5, 9.5, 2.4); oval(c, a.capColor, 0, -39.5, 5.5, 4.2); box(c, "#3a2f22", -5, -39, 10, 1.6);
+    } else if (hat === "czapka_covered") {
+      box(c, "#77775c", -5, -40, 11, 5); box(c, "#77775c", -3, -44, 7, 4); box(c, "#6b6b52", -6, -47, 13, 3);
+    } else if (hat === "czapka") { // uhlan
       box(c, "#1d1c1a", -5, -40, 11, 5); box(c, "#1d1c1a", -3, -44, 7, 4); box(c, "#24344f", -6, -47, 13, 3);
       box(c, "#cfa84e", 2, -40, 4, 3); box(c, "#f2eee0", -2, -51, 3, 4);
     } else if (hat === "cuirassier") { // helmet with horsehair crest
@@ -124,12 +197,13 @@ window.HometreeUniforms = (() => {
       const shell = hat === "covered" ? a.capColor : "#171716";
       oval(c, shell, .5, -37, 6.5, 6); box(c, shell, -7, -37, 14, 3); shape(c, shell, [4,-35, 10,-33, 4,-33]);
       box(c, shell, -1, -45, 3, 3); shape(c, hat === "covered" ? shell : "#e2c064", [-.5,-44, .8,-51, 2,-44]);
-      if (hat === "covered") box(c, "#b23a32", 1, -40, 3, 2); else box(c, "#d4ad51", 2, -40, 4, 4);
+      if (hat === "covered") { if (a.number) { box(c, "#b23a32", 1, -40, 1, 3); box(c, "#b23a32", 3, -40, 1.5, 3); } else box(c, "#b23a32", 1, -40, 3, 2); }
+      else box(c, "#d4ad51", 2, -40, 4, 4);
     } else if (hat === "fez") {
       shape(c, "#b42f27", [-5,-35, -3.5,-45, 4.5,-45, 6,-35]);
       stroke(c, "#171716", 1.3, .5, -45, -6, -42); stroke(c, "#171716", 2.2, -6, -42, -7, -36);
     } else if (hat === "kepi") {
-      shape(c, "#c23b30", [-4,-39, -3,-45, 6,-43, 6,-39]); box(c, "#1f2d49", -5, -39, 11, 4);
+      shape(c, a.capColor || "#c23b30", [-4,-39, -3,-45, 6,-43, 6,-39]); box(c, a.band || "#1f2d49", -5, -39, 11, 4);
       shape(c, "#161514", [4,-36, 11,-34, 4,-34]); box(c, "#d4ad51", 1, -39, 2, 3);
     } else if (hat === "pith") { // white foreign service helmet
       oval(c, "#f4f1e4", .5, -39, 6.5, 7); box(c, "#f4f1e4", -8, -38, 17, 3); box(c, "#cbb98d", -6, -38, 13, 1.5);
@@ -173,7 +247,7 @@ window.HometreeUniforms = (() => {
   }
 
   function torso(c, a, coat, kind) {
-    const style = a.style, greatcoat = style === "french" && kind !== "cavalry";
+    const style = a.style, greatcoat = (style === "french" || style === "greatcoat") && kind !== "cavalry";
     shape(c, coat, [-6,-30, 6,-30, 6.5,-18, greatcoat ? 8 : 7, greatcoat ? -8 : -12, greatcoat ? -8 : -7, greatcoat ? -8 : -12, -5.5,-18]);
     if (greatcoat) shape(c, a.pants, [2,-16, 7,-8, 1,-8]);
     box(c, a.trim, -3, -31, 7, 2.5);
@@ -238,6 +312,51 @@ window.HometreeUniforms = (() => {
   function head(c, a) {
     box(c, "#dcb592", -4, -36, 8.5, 6.5); box(c, "#dcb592", 4, -34, 1.5, 2);
     oval(c, "#2a241e", 2.3, -34, .8, .8); box(c, "#5a3f2a", 1.5, -32.3, 4, 1.4);
+    if (a.beard) shape(c, a.beard, [-1,-32.5, 6,-32.5, 5,-26, 1,-25]);
+  }
+
+  // Epaulettes, sash and medals mark out a general.
+  function regalia(c, a) {
+    stroke(c, a.sash || "#c2382d", 2.6, -5, -28, 6, -17);
+    box(c, "#e2c064", -8, -31, 6, 3); box(c, "#e2c064", 3, -31, 6, 3);
+    for (const x of [-1, 2.5]) oval(c, "#f4d77a", x, -24, 1.3, 1.3);
+  }
+
+  // Ansar and Boxers fight in their own clothes with spear and broadsword.
+  function irregular(c, a, kind, walk, hit, charging) {
+    if (kind !== "cavalry") legs(c, a, walk, false);
+    const coat = hit > 0 ? "#f1d3bd" : a.coat;
+    shape(c, coat, [-5.5,-30, 5.5,-30, 7,-10, -7,-10]);
+    for (const [i, colour] of (a.patches || []).entries()) box(c, colour, -4 + i * 3, -26 + i * 6, 3.5, 3.5);
+    if (a.sash) { box(c, a.sash, -6, -20, 12.5, 4); stroke(c, a.sash, 2.4, -4, -18, -8, -8); }
+    box(c, a.skin, -4, -36, 8.5, 6.5); oval(c, "#2a241e", 2.3, -34, .8, .8);
+    if (a.beard) shape(c, a.beard, [-1,-32.5, 6,-32.5, 5,-25, 1,-24]);
+    headgear(c, a, false);
+    if (a.general) regalia(c, a);
+    const reach = charging ? 8 : 0;
+    stroke(c, coat, 3.6, -2, -27, 4 + reach, -23); oval(c, a.skin, 5 + reach, -23, 2, 2);
+    if (kind === "cavalry" || kind === "flag") return;
+    if (kind === "bugler") { // war drum
+      oval(c, "#8a5a36", 9, -18, 7, 8); oval(c, "#e9dcb8", 9, -18, 4, 5); stroke(c, "#5e4a32", 1.6, 5, -23, 12, -30);
+    } else if (a.blade) {
+      stroke(c, "#6b4a2d", 2.6, 3, -22, 7, -24);
+      shape(c, "#dfe2da", [7,-26, 17,-37, 22,-37, 20,-32, 9,-22]);
+    } else {
+      stroke(c, "#6b4a2d", 1.8, -12 + reach, charging ? -24 : -36, 16 + reach, -25);
+      shape(c, "#d9dcd4", [15 + reach,-27.5, 27 + reach,-23, 16 + reach,-22.5]);
+    }
+    if (kind === "armored") { oval(c, "#6d4a33", 8, -19, 7, 9); oval(c, "#d9b354", 8, -19, 2, 2); }
+  }
+
+  function drum(c, a, beat) {
+    stroke(c, a.strap || "#3b2f22", 1.6, -3, -29, 7, -17);
+    box(c, "#9c3b2c", 3, -20, 13, 10); box(c, "#e2c064", 3, -20, 13, 2); box(c, "#e2c064", 3, -12, 13, 2);
+    stroke(c, "#f2eee0", .8, 4, -18, 9, -12); stroke(c, "#f2eee0", .8, 9, -12, 15, -18);
+    oval(c, "#e9dcb8", 9.5, -20, 6.5, 1.8);
+    for (const side of [1, -1]) {
+      const lift = Math.max(0, beat * side) * 8, x = 7 + side * 3;
+      stroke(c, a.coat, 3.2, -1, -27, x - 3, -24 - lift / 2); stroke(c, "#6b4a2d", 1.4, x - 3, -24 - lift / 2, x + 4, -20 - lift);
+    }
   }
 
   function rifle(c, a, flash) {
@@ -299,9 +418,14 @@ window.HometreeUniforms = (() => {
     }
   }
 
-  function figure(c, a, kind, walk, kneel, hit, flash, since, charging) {
+  function figure(c, a, kind, walk, kneel, hit, flash, since, charging, beat = 0) {
     const armored = kind === "armored";
-    if (a.zulu) return warrior(c, a, kind, walk, hit, charging);
+    if (a.zulu) {
+      warrior(c, a, kind, walk, hit, charging);
+      if (a.general) { shape(c, "#d59b35", [-6,-29, -13,-10, -4,-14]); for (const x of [-4, 0, 4]) stroke(c, "#c3302a", 2.4, x, -39, x - 3, -51); }
+      return;
+    }
+    if (a.irregular) return irregular(c, a, kind, walk, hit, charging);
     if (kind !== "cavalry") legs(c, a, walk, kneel);
     c.save();
     if (kneel) c.translate(0, KNEEL_DROP);
@@ -313,14 +437,21 @@ window.HometreeUniforms = (() => {
     }
     head(c, a);
     headgear(c, a, kind === "cavalry");
+    if (a.general) regalia(c, a);
     if (kind === "flag") {
       stroke(c, a.coat, 3.5, 0, -27, 8, -23); oval(c, "#dcb592", 8, -23, 2, 2);
+    } else if (kind === "drummer") {
+      drum(c, a, beat);
     } else if (kind === "bugler") {
       stroke(c, a.coat, 3.5, -1, -27, 6, -26); stroke(c, "#d9b354", 2.2, 5, -31, 13, -31);
       shape(c, "#e6c36a", [12,-32, 17,-35, 17,-27, 12,-30]);
       c.strokeStyle = "#d9b354"; c.lineWidth = 1.4; c.beginPath(); c.arc(8, -28.5, 2.8, 0, TAU); c.stroke();
     } else if (kind !== "cavalry") {
       if (kind === "friendly") boltRifle(c, a, since);
+      else if (a.general) { // sword raised to urge the men on
+        stroke(c, a.coat, 3.6, 0, -27, 9, -30); oval(c, "#dcb592", 9, -30, 2, 2);
+        stroke(c, "#d9dcd4", 1.8, 10, -31, 24, -46); stroke(c, "#d4ad51", 2.6, 7, -32, 12, -28);
+      }
       else if (charging) bayonet(c, a);
       else rifle(c, a, flash);
     }
@@ -359,7 +490,7 @@ window.HometreeUniforms = (() => {
    */
   function drawSoldier(c, x, y, options) {
     const {army = "forest", kind = "infantry", time = 0, seed = 0, facing = -1, moving = true, kneel = false, hit = 0, flash = 0, part,
-      mounted = false, charging = false, since = Infinity, scale = 1} = options;
+      mounted = false, charging = false, since = Infinity, scale = 1, playing = false} = options;
     const a = armies[army];
     const onHorse = mounted || kind === "cavalry";
     const walk = moving ? Math.sin(time * (charging ? 12 : 7) + seed) * (charging ? 6 : 4) : 0;
@@ -377,7 +508,7 @@ window.HometreeUniforms = (() => {
         if (!part && kind === "bugler") {
           stroke(c, "#d9b354", 2.2, 3, -45, 13, -45); shape(c, "#e6c36a", [12,-46, 17,-49, 17,-41, 12,-44]);
         } else if (!part && kind !== "flag") {
-          if (a.sabre) {
+          if (a.sabre || a.general || !a.pennon) {
             stroke(c, "#d9dcd4", 1.8, 6, -34, 19, -50); stroke(c, "#d4ad51", 2.6, 3, -32, 7, -35);
           } else {
             stroke(c, "#6b4a2d", 1.8, -10, -28, 36, -46); shape(c, "#d9dcd4", [35,-47, 42,-49, 37,-44]);
@@ -388,7 +519,7 @@ window.HometreeUniforms = (() => {
         }
       }
     } else {
-      figure(c, a, kind, walk, kneel, hit, flash, since, charging);
+      figure(c, a, kind, walk, kneel, hit, flash, since, charging, playing ? Math.sin(time * 10 + seed) : 0);
     }
     c.restore();
     if (kind === "flag" && part !== "horse" && a.flag) {

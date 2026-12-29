@@ -13,27 +13,15 @@ html,body{width:100%;height:100%;overflow:hidden}
 #battlefield{width:min(100vw,257.142857dvh);height:auto;max-height:100dvh;flex:none}
 .wave-flag{width:42px;height:auto;flex:none}
 .canvas-hud{top:78px}
-.canvas-bottom{bottom:108px}
-.battle-caption{position:absolute;z-index:3;left:0;right:0;bottom:73px;height:35px;padding:0 3%;background:#edf0dfd9;border:0;pointer-events:none}
-.command-section{position:absolute;z-index:5;bottom:0;left:0;right:0;padding:0}
-.command-grid{display:block}
-.support-panel{border:0;border-top:1px solid #cdd4c0;background:rgba(245,245,232,.97)}
-.support-panel>.panel-top,.support-foot{display:none}
-.support-content{display:flex;align-items:center;justify-content:center;gap:clamp(12px,3vw,55px);min-height:73px;padding:8px 3%}
-.support-title{padding:0 25px 0 0;border-right:1px solid #d8ddcd}
-.support-title>span{display:none}
-.support-row{border:0;padding:0;gap:15px}
-.support-row button{min-width:105px}
-.support-row strong b{color:#9e8247;margin-left:5px}
-.lane-row strong,.lane-row small{white-space:nowrap}
-.lane-buttons{display:flex;gap:4px}
-.lane-buttons button{min-width:68px;line-height:1.6}
-.lane-buttons button b{display:block;margin:0}
-.arsenal-wrap{display:none;position:absolute;right:3%;bottom:calc(100% + 10px);width:min(850px,94vw);max-height:calc(100dvh - 160px);overflow:auto;box-shadow:0 8px 30px #263b2b50}
-.arsenal-wrap.open{display:block}
+.canvas-bottom{bottom:35px}
+.battle-caption{position:absolute;z-index:3;left:0;right:0;bottom:0;height:35px;padding:0 3%;background:#edf0dfd9;border:0;pointer-events:none}
+.canvas-hud,.canvas-bottom{pointer-events:none}
+.canvas-hud strong small#wave-goal{margin-right:4px}
+.card-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.card-actions button:not(.start-button){border:1px solid #405b3b;background:transparent;color:#405b3b;padding:13px 16px;font-size:10px;font-weight:700;letter-spacing:.15em;cursor:pointer}
 .armory-toggle{white-space:nowrap}
-.branch-menu{position:absolute;z-index:15;width:270px;padding:10px;background:#f5f4e9;border:1px solid #c5cdb9;box-shadow:0 8px 24px #263b2b55;color:#344a35}
-.branch-menu-title{display:flex;justify-content:space-between;margin:1px 3px 8px;font-size:9px;letter-spacing:.12em;font-weight:700;color:#77876c}
+.branch-menu{position:absolute;z-index:15;width:290px;max-height:calc(100dvh - 90px);overflow:auto;padding:10px;background:#f5f4e9;border:1px solid #c5cdb9;box-shadow:0 8px 24px #263b2b55;color:#344a35}
+.branch-menu-title{display:flex;justify-content:space-between;gap:10px;margin:1px 3px 8px;font-size:9px;letter-spacing:.12em;font-weight:700;color:#77876c}
 .branch-menu-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px}
 .branch-option{min-width:0;padding:8px;text-align:left;background:#e9eddf;border:1px solid transparent;color:#354b36;cursor:pointer}
 .branch-option:hover,.branch-option:focus-visible{border-color:#819676;background:#dce7d4}
@@ -44,7 +32,7 @@ html,body{width:100%;height:100%;overflow:hidden}
 
 /* War map menu and special order */
 .map-button{white-space:nowrap}
-.special-button{position:absolute;z-index:4;right:1.5%;bottom:145px;border:2px solid #e5cc8d;background:#5a3526f2;color:#fff6dc;padding:12px 18px;font-size:10px;font-weight:700;letter-spacing:.14em;cursor:pointer}
+.special-button{position:absolute;z-index:4;right:1.5%;bottom:75px;border:2px solid #e5cc8d;background:#5a3526f2;color:#fff6dc;padding:12px 18px;font-size:10px;font-weight:700;letter-spacing:.14em;cursor:pointer}
 .special-button:disabled{opacity:.55;cursor:default}
 #defeat-map{margin-left:8px;border:1px solid #405b3b;background:transparent;color:#405b3b;padding:15px 18px;font-size:10px;font-weight:700;letter-spacing:.15em;cursor:pointer}
 .war-menu{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:12px;background:#1f2d24e8;overflow:auto}
@@ -65,6 +53,8 @@ html,body{width:100%;height:100%;overflow:hidden}
 .war-pin[aria-pressed="true"]{background:#8a3427;border-color:#e5cc8d;color:#fff6dc;z-index:2}
 .war-pin[aria-pressed="true"] small{color:#f0d592}
 .war-pin.legend{left:11%;top:62%;border-style:dashed}
+.war-pin.won strong:before{content:"★ ";color:#b89755}
+@media(max-width:700px){.war-map{display:flex;flex-wrap:wrap;gap:4px;border:0}.war-map canvas{display:none}.war-map .war-pin{position:static;transform:none;flex:1 1 30%;white-space:normal}}
 .war-info h3{font:400 30px "DM Serif Display",Georgia,serif;margin:5px 0}
 .war-info p{font:italic 13px/1.45 Georgia,serif;color:#66735f;margin:6px 0 12px}
 .war-info dl{margin:0;font-size:12px}
@@ -74,6 +64,6 @@ html,body{width:100%;height:100%;overflow:hidden}
 .war-info .war-best{margin:4px 0 10px}
 #menu-start{width:100%}
 @media(max-width:850px){.war-body{grid-template-columns:1fr}.war-pin{padding:3px 5px}.war-pin strong{font-size:11px}.war-pin small{display:none}}
-@media(max-width:550px){.brand>span:last-child{display:none}.map-button span{display:none}.start-button{min-width:92px}#menu-start{position:sticky;bottom:0}.war-pin.legend{left:14%}.special-button{bottom:142px;font-size:8px;padding:9px 10px}.war-sheet{padding:10px}.war-map{margin:0 0 4px}.war-pin strong{font-size:10px}}
-@media(max-width:850px){.support-content{gap:16px}.support-title{display:none}.support-row{gap:8px}.support-row small{font-size:8px}.canvas-hud{transform:scale(.8)}}
-@media(max-width:550px){.topbar{height:56px;padding:0 8px}.top-actions{gap:4px}.armory-toggle span{display:inline;font-size:8px}.armory-toggle{font-size:12px}.canvas-hud{top:64px;transform:scale(.7)}.canvas-bottom{bottom:105px}.battle-caption{bottom:76px;padding:0 8px;min-height:28px;height:28px}.support-content{min-height:76px;gap:4px;padding:5px 8px;align-items:stretch}.support-row{flex:1;min-width:0;flex-direction:column;justify-content:center;align-items:stretch;gap:3px;text-align:center}.support-row strong{font-size:9px}.support-row small{display:none}.support-row button{min-width:0;width:100%;padding:6px 2px;font-size:7px}.support-row button b{margin-left:2px}.lane-row{flex:2.4}.lane-buttons{gap:2px}.lane-buttons button{flex:1;padding:2px}.lane-buttons button b{margin:0}.branch-menu{width:220px;padding:7px}.branch-option{padding:6px}.branch-option strong{font-size:11px}.arsenal-wrap{right:3vw;max-height:calc(100dvh - 150px)}}
+@media(max-width:550px){.brand>span:last-child{display:none}.map-button span{display:none}.start-button{min-width:92px}#menu-start{position:sticky;bottom:0}.war-pin.legend{left:14%}.special-button{bottom:72px;font-size:8px;padding:9px 10px}.war-sheet{padding:10px}.war-map{margin:0 0 4px}.war-pin strong{font-size:10px}}
+@media(max-width:850px){.canvas-hud{transform:scale(.8)}}
+@media(max-width:550px){.topbar{height:56px;padding:0 8px}.top-actions{gap:4px}.canvas-hud{top:64px;transform:scale(.7)}.canvas-bottom{bottom:30px}.battle-caption{padding:0 8px;min-height:28px;height:28px}.branch-menu{width:230px;padding:7px}.branch-option{padding:6px}.branch-option strong{font-size:11px}}
