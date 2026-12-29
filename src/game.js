@@ -27,7 +27,10 @@
   const clamp = (n,a,b) => Math.max(a,Math.min(b,n));
   const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
   const reloadText = w => w.reload === .085 ? "0.085" : w.reload.toFixed(2);
-  let state, audio, last = 0, messageTimer = 0, menuBranch = null, menuTimer;
+  const audio = window.HometreeAudio;
+  // Indexed like the weapons list: the sound of each gun firing.
+  const gunSounds = [["bombard"],["canister"],["machinegun"],["breech"],["machinegun",1.14],["fieldgun"]];
+  let state, last = 0, messageTimer = 0, menuBranch = null, menuTimer;
   const branchMenu = $("branch-menu");
   const ui = {gold:$("gold"), health:$("health"), bar:$("health-bar"), wave:$("wave"), army:$("army"), type:$("wave-type"), phase:$("phase"), message:$("message"), count:$("battle-count"), hint:$("canvas-hint"), arsenal:$("arsenal"), branch:$("selected-branch"), rifle:$("rifle-count")};
 
@@ -38,13 +41,13 @@
       branches:branches.map(([x,y]) => ({x,y,weapon:null,reload:0,flash:0})),
       soldiers:[], enemies:[], projectiles:[], effects:[], fx:reactions.create(), obstacles:[],
       built:0, destroyed:0, selectedWeapon:0, selectedBranch:null, placement:null,
-      aim:{x:1200,y:500,active:false}, shake:0, sound:true, volley:0, lastSound:{}
+      aim:{x:1200,y:500,active:false}, shake:0, sound:state?state.sound:true, volley:0, cryClock:0
     };
     $("defeat-overlay").classList.add("hidden");
     closeBranchMenu();
     $("armory-toggle").setAttribute("aria-expanded","false");
     document.querySelector(".arsenal-wrap").classList.remove("open");
-    $("sound").innerHTML = "♫ <span>SOUND ON</span>";
+    updateSound();
     $("mode-label").textContent = testMode ? "FIELD TEST MODE" : "NORMAL MODE";
     message("Make your preparations. The forest is counting on you.");
     sync();
@@ -87,25 +90,20 @@
       return `<button class="weapon ${state.selectedWeapon===i&&!state.placement?"selected":""} ${!unlocked?"locked":""}" data-weapon="${i}" aria-label="${w.name}, ${w.detail}, reload ${reloadText(w)} seconds, ${w.price} gold, unlocks wave ${w.wave}, ${status}"><div class="weapon-head"><span class="weapon-number">0${i+1} / ARMAMENT</span><span class="weapon-icon">${w.icon}</span></div><h3>${w.name}</h3><div class="subtitle">${w.sub}</div><div class="details">${w.detail} &nbsp;·&nbsp; ${reloadText(w)}s reload</div><div class="weapon-bottom"><span>${status} · W${w.wave}</span><strong>✦ ${w.price}</strong></div></button>`;
     }).join("");
   }
-  function sound(kind) {
-    if (!state.sound) return;
-    const gap=kind==="machine"?.06:kind==="impact"?.12:kind==="rifle"?.12:0;
-    if (gap && state.lastSound[kind] !== undefined && state.time-state.lastSound[kind]<gap) return;
-    state.lastSound[kind]=state.time;
-    try {
-      if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
-      if (audio.state === "suspended") audio.resume().catch(() => { state.sound=false; updateSound(); });
-      const settings = {build:[440,.08,"sine"], recruit:[590,.09,"triangle"], fire:[110,.11,"sawtooth"], machine:[190,.035,"square"], rifle:[240,.045,"triangle"], impact:[90,.11,"triangle"], explosion:[55,.22,"sawtooth"], start:[330,.22,"triangle"], clear:[650,.25,"sine"], tree:[75,.2,"sawtooth"]};
-      const [freq,duration,type] = settings[kind];
-      const oscillator=audio.createOscillator(), gain=audio.createGain(), now=audio.currentTime;
-      oscillator.type=type; oscillator.frequency.setValueAtTime(freq,now);
-      oscillator.frequency.exponentialRampToValueAtTime(Math.max(30,freq*.55),now+duration);
-      gain.gain.setValueAtTime(kind==="machine"?.025:.045,now);
-      gain.gain.exponentialRampToValueAtTime(.001,now+duration);
-      oscillator.connect(gain); gain.connect(audio.destination); oscillator.start(now); oscillator.stop(now+duration);
-    } catch (_) {
-      state.sound=false; updateSound();
+  function sound(name,options) { if (state.sound) audio.play(name,options); }
+  // Marching, galloping and shouting follow how many attackers are on the field.
+  function updateAmbience(dt) {
+    let foot=0, horse=0, total=0, cryX=0;
+    if (state.phase==="battle") for (const e of state.enemies) {
+      if (e.x>W+60) continue;
+      total++; cryX+=e.x;
+      if (e.moving) e.type==="cavalry" ? horse++ : foot++;
     }
+    const charging=state.phase==="battle"&&waveType()==="infantry charge";
+    const level=(count,full)=>count?Math.min(1,.3+.7*count/full):0;
+    audio.ambience({march:level(foot,50),gallop:level(horse,18),crowd:level(total,90)*(charging?1:.7)},charging?1.45:1.1);
+    state.cryClock-=dt;
+    if (total>8 && state.cryClock<=0) { sound("charge",{x:cryX/total}); state.cryClock=charging?rand(4,6):rand(9,14); }
   }
   function updateSound() { $("sound").innerHTML = state.sound ? "♫ <span>SOUND ON</span>" : "♪ <span>SOUND OFF</span>"; }
   function spend(amount) {
@@ -145,7 +143,7 @@
     if (state.phase!=="prep") return;
     state.phase="battle"; state.quota=200+20*state.wave; state.spawned=0; state.waveDefeated=0; state.spawnClock=0; state.placement=null;
     message(`${armies[(state.wave-1)%5].name} ${waveType()} approaching. Point into the field to fire!`);
-    sound("start"); sync();
+    state.cryClock=.8; sync();
   }
   function spawnEnemy() {
     let type="infantry", r=Math.random(), mode=waveType();
@@ -173,13 +171,16 @@
   function shoot(branch) {
     const w=weapons[branch.weapon], angle=Math.atan2(state.aim.y-branch.y,state.aim.x-branch.x)+rand(-w.spread,w.spread);
     const volley=++state.volley;
-    const add=(a,kind,damage,speed,extra={})=>state.projectiles.push({x:branch.x+18,y:branch.y-8,px:branch.x,py:branch.y-8,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,kind,damage,life:3,travel:0,volley,...extra});
+    // Shots that pass the aim point bury themselves in the ground just beyond it.
+    const floor=()=>Math.max(clamp(state.aim.y+30,500,662)+rand(-10,14),branch.y+15);
+    const add=(a,kind,damage,speed,extra={})=>state.projectiles.push({x:branch.x+18,y:branch.y-8,px:branch.x,py:branch.y-8,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,kind,damage,life:3,travel:0,volley,floor:floor(),...extra});
     if (branch.weapon===1) for(let i=0;i<11;i++) add(angle+rand(-.065,.065),"pellet",w.damage,w.speed);
     else if (branch.weapon===3) add(angle,"shell",w.damage,w.speed,{burst:1.1});
     else if (branch.weapon===5) add(angle,"field",w.damage,w.speed,{targetDistance:Math.hypot(state.aim.x-branch.x,state.aim.y-branch.y)});
     else add(angle,branch.weapon===0?"round":"bullet",w.damage,w.speed);
     branch.reload+=w.reload; branch.flash=.1;
-    sound(branch.weapon===2||branch.weapon===4?"machine":"fire");
+    const [name,rate]=gunSounds[branch.weapon];
+    sound(name,{x:branch.x,rate});
   }
   function damageEnemy(enemy,amount,cause="bullet",direction=1) {
     if (enemy.hp<=0) return;
@@ -188,23 +189,33 @@
       state.gold+=stats[enemy.type].gold; state.defeated++; state.waveDefeated++;
       // Blasts throw the dead away from the burst; survivors are never shoved towards the tree.
       reactions.kill(state.fx,enemy,cause,direction,{kind:enemy.type,army:(state.wave-1)%5,seed:enemy.seed,facing:-1});
+      sound("death",{x:enemy.x});
     } else {
       reactions.hit(state.fx,enemy,cause);
+      if (Math.random()<.5) sound("pain",{x:enemy.x});
     }
   }
   function explode(x,y,damage,radius) {
     for (const e of state.enemies) if (e.hp>0 && Math.hypot(e.x-x,(e.y-20)-y)<radius) damageEnemy(e,damage,"blast",e.x<x?-1:1);
-    reactions.blast(state.fx,x,y,radius,true); state.shake=Math.max(state.shake,5); sound("explosion");
+    reactions.blast(state.fx,x,y,radius,y>440); state.shake=Math.max(state.shake,5); sound("explosion",{x});
+  }
+  function hitGround(p) {
+    const y=p.floor, x=p.x-(p.y-y)*p.vx/p.vy, heavy=p.kind==="round"||p.kind==="shell";
+    reactions.impact(state.fx,x,y,heavy?4:1,Math.sign(p.vx));
+    if (heavy) state.shake=Math.max(state.shake,3);
+    sound(heavy?"thud":"dirt",{x});
   }
   function updateProjectiles(dt) {
     for (const p of state.projectiles) {
       p.px=p.x; p.py=p.y; p.x+=p.vx*dt; p.y+=p.vy*dt; p.travel+=Math.hypot(p.vx,p.vy)*dt; p.life-=dt;
       if (p.kind==="shell") {
         p.burst-=dt;
-        if (p.burst<=0) {
-          const angle=Math.atan2(p.vy,p.vx);
-          for(let i=0;i<11;i++) { const a=angle+(i-5)*.045; state.projectiles.push({x:p.x,y:p.y,px:p.x,py:p.y,vx:Math.cos(a)*720,vy:Math.sin(a)*720,kind:"shrapnel",damage:p.damage,life:1.2,travel:0,volley:p.volley}); }
-          reactions.blast(state.fx,p.x,p.y,34,false); sound("impact"); p.life=0; continue;
+        const grounded=p.vy>0&&p.y>=p.floor;
+        if (p.burst<=0 || grounded) {
+          if (grounded) { hitGround(p); p.y=p.floor; }
+          const angle=Math.atan2(grounded?-p.vy*.6:p.vy,p.vx);
+          for(let i=0;i<11;i++) { const a=angle+(i-5)*.045; state.projectiles.push({x:p.x,y:p.y,px:p.x,py:p.y,vx:Math.cos(a)*720,vy:Math.sin(a)*720,kind:"shrapnel",damage:p.damage,life:1.2,travel:0,volley:p.volley,floor:Math.max(p.floor,p.y)+rand(4,30)}); }
+          reactions.blast(state.fx,p.x,p.y,34,false); sound("airburst",{x:p.x}); p.life=0; continue;
         }
       }
       if (p.kind==="field" && (p.travel>=p.targetDistance || p.y>=650)) { explode(p.x,p.y,p.damage,56); p.life=0; continue; }
@@ -217,9 +228,10 @@
         if (Math.abs(e.x-hitX)<15 && Math.abs((e.y-20-(e.z||0))-hitY)<(e.type==="cavalry"?27:20)) {
           e.volleyHits.add(p.volley);
           const falloff=p.kind==="pellet"?Math.max(.35,1-p.travel/1200*.65):1;
-          damageEnemy(e,p.damage*falloff,p.kind==="rifle"?"bullet":p.kind); sound("impact"); p.life=0; break;
+          damageEnemy(e,p.damage*falloff,p.kind==="rifle"?"bullet":p.kind); sound("flesh",{x:e.x}); p.life=0; break;
         }
       }
+      if (p.life>0 && p.vy>0 && p.y>=p.floor) { hitGround(p); p.life=0; }
     }
     state.projectiles=state.projectiles.filter(p=>p.life>0&&p.x>-50&&p.x<W+200&&p.y>-100&&p.y<H+100);
   }
@@ -230,12 +242,12 @@
       const nearest=targets.reduce((best,e)=>!best||e.x<best.x?e:best,null);
       if (!nearest) continue;
       if (nearest.x-pos.x<28) {
-        if (s.melee<=0) { damageEnemy(nearest,20,"melee"); s.melee=1.15; }
+        if (s.melee<=0) { damageEnemy(nearest,20,"melee"); sound("melee",{x:pos.x}); s.melee=1.15; }
       } else if (s.reload<=0) {
         const targetX=nearest.x-nearest.speed*Math.max(0,(nearest.x-pos.x)/1000);
         const angle=Math.atan2(nearest.y-21-(pos.y-24),targetX-pos.x)+rand(-.012,.012);
-        state.projectiles.push({x:pos.x+12,y:pos.y-24,px:pos.x,py:pos.y-24,vx:Math.cos(angle)*1000,vy:Math.sin(angle)*1000,kind:"rifle",damage:24,life:1.4,travel:0,volley:++state.volley});
-        s.reload=rand(2.2,2.6); s.flash=.1; sound("rifle");
+        state.projectiles.push({x:pos.x+12,y:pos.y-24,px:pos.x,py:pos.y-24,vx:Math.cos(angle)*1000,vy:Math.sin(angle)*1000,        kind:"rifle",damage:24,life:1.4,travel:0,volley:++state.volley,floor:nearest.y+rand(0,12)});
+                s.reload=rand(2.2,2.6); s.flash=.1; sound("rifle",{x:pos.x});
       }
     }
   }
@@ -255,25 +267,27 @@
         const pos=soldierPosition(s);
         if (s.hp>0 && Math.abs(e.y-pos.y)<18 && e.x>=pos.x-8 && e.x-pos.x<28 && pos.x>soldierX) { soldier=s; soldierX=pos.x; }
       }
+      e.moving=false;
       if (e.z>0) continue;
       if (obstacle || soldier) {
         const target=obstacle && (!soldier || obstacle.x>soldierX) ? obstacle : soldier;
         if(e.attack<=0) {
           target.hp-=e.type==="armored"?22:e.type==="cavalry"?18:14; e.attack=1.15;
-          if(target===soldier) { soldier.lean=-.25; reactions.spray(state.fx,soldierX,soldierPosition(soldier).y,27,-1,7); }
+          sound("melee",{x:e.x});
+          if(target===soldier) { soldier.lean=-.25; reactions.spray(state.fx,soldierX,soldierPosition(soldier).y,27,-1,7); if(Math.random()<.5) sound("pain",{x:soldierX,rate:1.05}); }
           else addEffect(e.x-10,e.y-18,"hit");
           if(target.hp<=0 && target.type) { state.destroyed++; addEffect(target.x,target.y-10,"explosion",5); }
         }
       } else if (e.x>TREE+5) {
         const boosted=buglers.some(b=>b!==e && Math.abs(b.x-e.x)<140 && distance(b,e)<140);
-        e.x-=e.speed*(boosted?1.35:1)*dt;
+        e.x-=e.speed*(boosted?1.35:1)*dt; e.moving=true;
       } else if(e.attack<=0) {
-        state.health=Math.max(0,state.health-stats[e.type].damage); e.attack=1.5; state.shake=Math.max(state.shake,3); sound("tree"); addEffect(TREE,e.y-15,"hit",3);
+        state.health=Math.max(0,state.health-stats[e.type].damage); e.attack=1.5; state.shake=Math.max(state.shake,3); sound("tree",{x:TREE}); addEffect(TREE,e.y-15,"hit",3);
       }
     }
     state.obstacles=state.obstacles.filter(o=>o.hp>0);
     const dead=state.soldiers.filter(s=>s.hp<=0);
-    for (const s of dead) reactions.kill(state.fx,soldierPosition(s),"melee",-1,{kind:"friendly",seed:s.seed,facing:1});
+    for (const s of dead) { const pos=soldierPosition(s); reactions.kill(state.fx,pos,"melee",-1,{kind:"friendly",seed:s.seed,facing:1}); sound("death",{x:pos.x}); }
     state.soldiers=state.soldiers.filter(s=>s.hp>0);
     const ranks=[0,0,0];
     for (const s of state.soldiers) s.rank=ranks[s.lane]++;
@@ -302,6 +316,7 @@
     state.effects=state.effects.filter(e=>e.life>0);
     for(const s of state.soldiers) reactions.step(s,dt);
     reactions.update(state.fx,dt);
+    updateAmbience(dt);
     state.shake=Math.max(0,state.shake-dt*10);
     if (Math.floor(state.time*4)!==Math.floor((state.time-dt)*4)) {
       ui.gold.textContent=Math.floor(state.gold).toLocaleString(); ui.health.textContent=Math.ceil(state.health); ui.bar.style.width=`${state.health}%`;
@@ -528,7 +543,8 @@
   for(const id of ["wire","barricade"]) $(id).addEventListener("click",()=>{if(state.phase==="defeat")return;closeBranchMenu();state.placement=state.placement===id?null:id;message(state.placement?`Choose open ground for your ${id==="wire"?"barbed wire":"barricade"}.`:"Placement cancelled.");sync();});
   $("cancel").addEventListener("click",()=>{state.placement=null;message("Placement cancelled.");sync();});
   $("start-wave").addEventListener("click",startWave);
-  $("sound").addEventListener("click",()=>{state.sound=!state.sound;updateSound();if(state.sound)sound("build");});
+  $("sound").addEventListener("click",()=>{state.sound=!state.sound;audio.setEnabled(state.sound);updateSound();if(state.sound)sound("build");});
+  audio.onFail(()=>{state.sound=false;updateSound();});
   $("restart").addEventListener("click",()=>{reset();});
   window.addEventListener("keydown",e=>{if(e.key==="Escape"){state.placement=null;closeBranchMenu();document.querySelector(".arsenal-wrap").classList.remove("open");$("armory-toggle").setAttribute("aria-expanded","false");sync();message("Selection cancelled.");}});
   reset();requestAnimationFrame(frame);

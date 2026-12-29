@@ -86,6 +86,21 @@ window.HometreeReactions = (() => {
     spray(fx, unit.x, unit.y, 27 + base.z, direction, t.blood, type === "round" || type === "blast" ? 1.45 : 1);
   }
 
+  // A projectile burying itself: size 1 is a bullet, 4 is a round shot.
+  function impact(fx, x, y, size, direction) {
+    for (let i = 0; i < 4 + size * 5 && fx.drops.length < 700; i++) {
+      fx.drops.push({
+        x, ground:y + rand(-3, 6), z:2, vx:direction * rand(-20, 60) * size ** .5 + rand(-45, 45),
+        vz:rand(80, 200) * size ** .5, r:rand(1, 1.8 + size * .5), color:i % 3 ? "#6d5a3d" : "#a99467", stain:false
+      });
+    }
+    for (let i = 0; i < 1 + size; i++) {
+      fx.puffs.push({x:x + rand(-6, 6) * size, y:y - rand(0, 5), r:2 + size, grow:10 + size * 9, life:rand(.25, .35 + size * .15), max:.5 + size * .15, color:"#b7a47c", rise:rand(12, 20 + size * 8)});
+    }
+    fx.stains.push({x, y:y + 1, r:1.5 + size, target:1.5 + size, life:rand(5, 7), scorch:true});
+    if (fx.stains.length > 450) fx.stains.shift();
+  }
+
   function blast(fx, x, y, radius, onGround) {
     fx.puffs.push({x, y, r:radius * .45, grow:radius * 2.2, life:.14, max:.14, color:"#fff2b8", rise:0});
     fx.puffs.push({x, y, r:10, grow:radius * 3, life:.3, max:.3, ring:true, color:"#f6dfa4", rise:0});
@@ -158,5 +173,5 @@ window.HometreeReactions = (() => {
     c.globalAlpha = 1;
   }
 
-  return {create, hit, step, kill, blast, spray, update, drawStains, drawAirborne};
+  return {create, hit, step, kill, blast, impact, spray, update, drawStains, drawAirborne};
 })();

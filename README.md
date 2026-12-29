@@ -2,7 +2,9 @@
 
 Open `index.html` in a modern browser, or serve this directory with any static web server.
 
-The page entry point is `index.html`. In `src/`, `game.js` holds the rules, `uniforms.js` the 1870s uniforms and national flags, `reactions.js` the hit reactions and blood, and `style.css` the layout.
+The page entry point is `index.html`. In `src/`, `game.js` holds the rules, `uniforms.js` the 1870s uniforms and national flags, `reactions.js` the hit reactions, blood and ground impacts, `audio.js` the sound playback, and `style.css` the layout.
+
+Sounds are CC0 recordings, listed in [CREDITS.md](CREDITS.md). They are bundled into the generated `src/sound-bank.js`, so they also work when `index.html` is opened directly. To change them, edit and run `tools/build_sounds.py`. There is no music.
 
 The Russian army flies the black-yellow-white flag that served as the Russian Empire's state flag in the 1870s.
 
