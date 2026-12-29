@@ -7,18 +7,19 @@
   const artillery = window.HometreeArtillery;
   const maps = window.HometreeMaps;
   const walls = window.HometreeWalls;
+  const works = window.HometreeWorks;
   const {list:scenarios, modifiers, get:getScenario} = window.HometreeScenarios;
   const {plan:planAttack, lanes:LANES, laneNames} = window.HometreeAttacks;
   // Order in which the files of a company fill, from the centre outwards.
   const FILES = [5,6,4,7,3,8,2,9,1,10,0,11];
   const STEP_UP = .4, SPECIAL_COOLDOWN = 45;
-  // The "+" behind each company.
+  // The "+" behind each company, and the one ahead of its works.
   const RECRUIT_SPOTS = LANES.map(y => ({x:496, y:y-8}));
+  const WORKS_SPOTS = LANES.map(y => ({x:778, y:y-8}));
+  // Attackers between these are tangled in a company's obstacle belt.
+  const BELT_FROM = 675, BELT_TO = 760;
   const RECRUIT_COST = 45, REPLACE_COST = 40;
-  // Each company's breastwork: how much shellfire it takes, and how much of a burst reaches the men behind it.
-  const COVER_HP = 700, SHELTER = .35, SHELL_SPEED = 800;
-  const COVER_STYLE = {hometree:"logs", gettysburg:"stones", bighorn:"stones", sevastopol:"gabions", pleven:"gabions",
-    portarthur:"earth", mons:"earth", liege:"earth", tsingtao:"earth", tannenberg:"earth"};
+  const SHELL_SPEED = 800;
   // The drum band stands right behind the centre company. Larger bands fill more of these places.
   const BAND_PLACES = [["officer",582,548],["flag",556,532],["drummer",558,566],["drummer",546,510],["bugler",546,588],["drummer",522,522],["bugler",522,576]];
   const BAND_SIZE = [0,3,5,7], BAND_HP = {officer:130, flag:110, drummer:90, bugler:90};
@@ -77,7 +78,7 @@
   const ui = {gold:$("gold"), health:$("health"), bar:$("health-bar"), wave:$("wave"), army:$("army"), type:$("wave-type"), phase:$("phase"), message:$("message"), count:$("battle-count"), hint:$("canvas-hint"), special:$("special")};
   const modifierOf = plan => plan.modifier && {...modifiers[plan.modifier], ...scenario.modifierText?.[plan.modifier]};
 
-  const newCover = () => LANES.map(()=>COVER_HP);
+  const newCover = levels => levels.map(level=>works.levels[level].hp);
   function reset() {
     if (state) silenceBugle();
     state = {
@@ -85,7 +86,7 @@
       waveDefeated:0, spawned:0, quota:0, spawnClock:0, time:0,
       branches:scenario.spots.map(([x,y]) => ({x,y,weapon:null,reload:0,since:99})), plan:planAttack(1,null,scenario),
       soldiers:[], enemies:[], projectiles:[], effects:[], fx:reactions.create(), obstacles:[],
-      incoming:[], tracers:[], barrage:[], hazard:4, special:0, rapid:0, cover:newCover(),
+      incoming:[], tracers:[], barrage:[], hazard:4, special:0, rapid:0, works:[0,0,0], cover:newCover([0,0,0]),
       built:0, destroyed:0, band:{level:0, tune:"march", men:[]}, hover:null, ghost:null,
       aim:{x:1200,y:500,active:false}, shake:0, sound:state?state.sound:true, volley:0, cryClock:0, callClock:5,
       countdown:0, won:false, bugles:[]
@@ -138,7 +139,7 @@
     ui.phase.textContent = state.phase === "prep" ? "PREPARATION" : state.phase === "battle" ? "BATTLE IN PROGRESS" : "THE LAST STAND";
     ui.count.textContent = state.phase === "battle" ? `${state.spawned} / ${state.quota} ARRIVED  ·  ${state.enemies.length} REMAIN` : "THE FIELD IS QUIET";
     updateSpecial();
-    ui.hint.textContent = state.phase === "battle" ? `POINT TO AIM · + OR 1-3 RECRUITS · CLICK OPEN GROUND FOR DEFENCES` : `+ RECRUITS · HOVER ${aSpot()} FOR GUNS, OPEN GROUND FOR DEFENCES, THE BAND SPOT FOR MUSIC`;
+    ui.hint.textContent = state.phase === "battle" ? `POINT TO AIM · + OR 1-3 RECRUITS · CLICK OPEN GROUND FOR DEFENCES` : `+ RECRUITS BEHIND, IMPROVES WORKS AHEAD · HOVER ${aSpot()} FOR GUNS, OPEN GROUND FOR DEFENCES, THE BAND SPOT FOR MUSIC`;
     syncStart();
     if (popup) renderPopup();
   }
@@ -329,7 +330,26 @@
     if (block) { shell.x=block.x; shell.y=block.y; shell.works=false; shell.t=0; }
     if (shell.t<=0) shellBurst(shell);
   }
-  const shelter = d => !d.kind && !d.sortie && state.cover[d.lane]>0 ? SHELTER : 1;
+  // Only men standing behind an intact breastwork benefit from it.
+  const behindWorks = d => !d.kind && !d.sortie && state.cover[d.lane]>0 ? works.levels[state.works[d.lane]] : null;
+  const shelter = d => behindWorks(d)?.shelter ?? 1;
+  function buildWorks(lane) {
+    const next=works.upgrade(scenario.id,state.works[lane]);
+    if (!next || !spend(next.cost)) return;
+    state.works[lane]++; state.cover[lane]=works.levels[state.works[lane]].hp; state.built++;
+    message(`${next.name} raised before the ${laneNames[lane]} company.`);
+    sound("build"); sync();
+  }
+  // The belt slows whoever is crossing it, and wounds all but the generals.
+  function entangle(e,dt) {
+    const lane=LANES.findIndex(y=>Math.abs(e.y-y)<33);
+    if (lane<0 || state.works[lane]<2 || e.x<BELT_FROM || e.x>BELT_TO) return 1;
+    const belt=works.belt(scenario.id);
+    if (e.type==="boss"||e.type==="champion") return (1+belt.slow)/2;
+    e.snag=(e.snag??.5)-dt;
+    if (e.snag<=0) { e.snag+=.5; damageEnemy(e,belt.hurt*.5*(e.mounted?belt.horse:1),"melee"); }
+    return belt.slow;
+  }
   // A small shell kills the few men closest to where it bursts and wounds some more.
   function shellBurst(shell) {
     const near=defendersOnField().map(d=>({d, gap:distance(positionOf(d),shell)})).filter(n=>n.d.hp>0&&n.gap<52).sort((a,b)=>a.gap-b.gap).slice(0,9);
@@ -600,12 +620,13 @@
       }
       for (const m of state.band.men) if (m.hp>0 && Math.abs(e.y-m.y)<24 && Math.abs(e.x-m.x)<28 && m.x>soldierX) { soldier=m; soldierX=m.x; }
       e.moving=false; e.atWall=false;
-      if (e.z>0) continue;
+      const drag=entangle(e,dt);
+      if (e.z>0 || e.hp<=0) continue;
       if (obstacle || soldier) {
         e.slot=undefined;
         const target=obstacle && (!soldier || obstacle.x>soldierX) ? obstacle : soldier;
         if(e.attack<=0) {
-          target.hp-=(e.type==="champion"?110:e.type==="boss"?60:e.type==="armored"?22:e.mounted?18:14)*soft*(target===soldier?harm():1); e.attack=1.15; e.strike=.32;
+          target.hp-=(e.type==="champion"?110:e.type==="boss"?60:e.type==="armored"?22:e.mounted?18:14)*soft*(target===soldier?harm()*(behindWorks(target)?.melee??1):1); e.attack=1.15; e.strike=.32;
           sound("melee",{x:e.x});
           if(target===soldier) { soldier.lean=-.25; soldier.cause=undefined; reactions.spray(state.fx,soldierX,positionOf(soldier).y,27,-1,7); if(Math.random()<.5) sound("pain",{x:soldierX,rate:1.05}); }
           else addEffect(e.x-10,e.y-18,"hit");
@@ -618,7 +639,7 @@
         const boosted=buglers.some(b=>b!==e && Math.abs(b.x-e.x)<140 && distance(b,e)<140);
         const gait=state.plan.gait, rushing=e.x<gait.at;
         e.charging=rushing?gait.rush>1:gait.base>1.4;
-        e.x=Math.max(goal.x,e.x-e.speed*(rushing?gait.rush:gait.base)*(boosted?1.35:1)*dt); e.moving=true;
+        e.x=Math.max(goal.x,e.x-e.speed*(rushing?gait.rush:gait.base)*(boosted?1.35:1)*drag*dt); e.moving=true;
       }
       if (Math.abs(goal.y-e.y)>1 && e.x<walls.at(e.y)+170) { e.y+=Math.sign(goal.y-e.y)*Math.min(Math.abs(goal.y-e.y),45*dt); e.moving=true; }
       e.atWall=goal.striking && e.x<=goal.x+1;
@@ -693,7 +714,7 @@
       record(key,Math.max(state.wave,Number(localStorage.getItem(key))||0));
     } catch (_) {}
     const bonus=80+12*Math.min(state.wave,FINAL_WAVE), final=state.wave===FINAL_WAVE;
-    state.gold+=bonus; state.health=Math.min(100,state.health+10); state.wave++; state.phase="prep"; state.projectiles=[]; state.incoming=[]; state.barrage=[]; state.rapid=0; state.cover=newCover(); sound("clear");
+    state.gold+=bonus; state.health=Math.min(100,state.health+10); state.wave++; state.phase="prep"; state.projectiles=[]; state.incoming=[]; state.barrage=[]; state.rapid=0; state.cover=newCover(state.works); sound("clear");
     state.plan=planAttack(state.wave,state.plan,scenario);
     if (final) return win();
     state.countdown=COUNTDOWN;
@@ -808,6 +829,15 @@
     return image(portrait(`${s.id}-arm-${index}`,g=>artillery.draw(g,w.art,{x:52,y:58,angle:-.06,since:99,period:w.reload,progress:1,time:0,crew:crewOf(s),paint:w.paint})));
   }
   const soldierSource = (army,kind,extra) => portrait(`${army}-${kind}`,g=>drawSoldier(g,58,62,{army,kind,facing:1,moving:false,...extra}));
+  // A picture of what the upgrade from this level looks like.
+  function worksImage(level) {
+    return image(portrait(`works-${scenario.id}-${level}`,g=>{
+      for (let i=0;i<3;i++) {
+        const x=42+i*17, y=38+i*14;
+        if (level) works.drawBelt(g,scenario.id,x,y,i*2); else works.drawParapet(g,scenario.id,1,x,y,i+1,true);
+      }
+    }));
+  }
   function defenceImage(type) {
     const d=defences[type];
     return image(portrait(`defence-${type}`,g=>drawObstacle({x:58,y:52,width:d.width,hp:d.hp,maxHp:d.hp,type},g)));
@@ -939,31 +969,21 @@
       line(ctx,580,lane-32,614,lane+31,"#c2ab7d99",3);
     }
   }
-  // The breastwork in front of each company, in pieces that are knocked out as it is shelled.
+  // The breastwork in front of each company, in pieces that are knocked out as it is shelled, and the belt ahead of it.
   function coverActors() {
-    const style=COVER_STYLE[scenario.id]||"sacks";
-    return LANES.flatMap((lane,index)=>Array.from({length:9},(_,i)=>{
-      const across=-6+i*1.5, x=661+across*3.4, y=lane+across*4.8;
-      const standing=(i*5%9+.5)/9<state.cover[index]/COVER_HP;
-      return {y:y+2, draw:()=>drawCoverPiece(x,y+3,style,standing,i)};
-    }));
-  }
-  function drawCoverPiece(x,y,style,standing,i) {
-    if (!standing) { ellipse(ctx,x-3,y,7,2.5,"#6d5a3c"); ellipse(ctx,x+5,y+2,4,2,"#8a7650"); return; }
-    ellipse(ctx,x+2,y+1,10,3,"#2f3a2444");
-    if (style==="earth") {
-      ellipse(ctx,x,y-4,11,8,"#7d6541"); ellipse(ctx,x-1,y-7,8,4,"#9c8256");
-      if (i%3===0) line(ctx,x-6,y-9,x+5,y-6,"#5d4a30",2);
-    } else if (style==="stones") {
-      ellipse(ctx,x,y-4,9,6,"#77766c"); ellipse(ctx,x-2,y-9+i%2*2,6,4,"#9b998c");
-    } else if (style==="logs") {
-      line(ctx,x-4,y-4,x+5,y+2,"#5f4a2e",8); line(ctx,x-4,y-11,x+5,y-5,"#8a6b42",7); ellipse(ctx,x-4,y-11,3,3.5,"#c2a06a");
-    } else if (style==="gabions") {
-      ctx.fillStyle="#8d7246";ctx.fillRect(x-6,y-16,12,17); ellipse(ctx,x,y-16,6,3,"#6d5636");
-      for (let j=0;j<4;j++) line(ctx,x-6,y-13+j*4,x+6,y-12+j*4,"#5f4a2a",1.2);
-    } else {
-      for (const [dx,dy] of [[-1,-3],[2,0],[0,-10]]) { ellipse(ctx,x+dx,y+dy,9,5,"#8f8058"); ellipse(ctx,x+dx-1,y+dy-1,7,3.5,"#c3b283"); }
-    }
+    return LANES.flatMap((lane,index)=>{
+      const level=state.works[index];
+      const actors=Array.from({length:9},(_,i)=>{
+        const across=-6+i*1.5, x=661+across*3.4, y=lane+across*4.8;
+        const standing=(i*5%9+.5)/9<state.cover[index]/works.levels[level].hp;
+        return {y:y+2, draw:()=>works.drawParapet(ctx,scenario.id,level,x,y+3,i,standing)};
+      });
+      if (level>1) for (let i=0;i<5;i++) {
+        const across=-5+i*2.5, x=720+across*3.4, y=lane+across*4.8;
+        actors.push({y, draw:()=>works.drawBelt(ctx,scenario.id,x,y+3,i,state.time)});
+      }
+      return actors;
+    });
   }
   function bandActors() {
     const sounding=state.band.tune!=="rest"&&state.phase!=="defeat";
@@ -1012,6 +1032,10 @@
         drawSoldier(ctx,x+25,y+52,{army:scenario.defender,kind:"friendly",facing:1,moving:false,time:state.time});ctx.restore();
         drawTip(x,y+72,count>=24?"Company at full strength":`Recruit · ${scenario.rifle.name} · ✦ ${RECRUIT_COST}`);
       }
+    });
+    WORKS_SPOTS.forEach((spot,lane)=>{
+      const level=state.works[lane], next=works.upgrade(scenario.id,level), hot=hover?.kind==="works"&&hover.index===lane;
+      if(next) drawPlus(spot.x,spot.y,level?"WORKS ★":"WORKS",{hot,off:state.gold<next.cost});
     });
     const {level}=state.band;
     const marker=bandMarker();
@@ -1093,6 +1117,8 @@
   function targetAt(p, reach) {
     const lane=RECRUIT_SPOTS.findIndex(spot=>distance(p,spot)<reach*.8);
     if (lane>=0) return {kind:"lane", index:lane};
+    const front=WORKS_SPOTS.findIndex((spot,i)=>state.works[i]<2 && distance(p,spot)<reach*.8);
+    if (front>=0) return {kind:"works", index:front};
     let index=-1, closest=reach;
     state.branches.forEach((b,i)=>{const d=Math.hypot(p.x-b.x,p.y-(b.y-10));if(d<closest){closest=d;index=i;}});
     if (index>=0) return {kind:"branch", index};
@@ -1123,6 +1149,12 @@
         return option(`data-menu-weapon="${i}"`, w.name, equipped?"EQUIPPED":unlocked?`✦ ${w.price} · ${w.detail} · ${reloadText(w)} s`:`UNLOCKS WAVE ${w.wave}`, !unlocked||equipped, weaponImage(scenario.id,i));
       }).join("")];
     }
+    if (popup.kind==="works") {
+      const level=state.works[popup.index], next=works.upgrade(scenario.id,level);
+      const title=`${laneNames[popup.index].toUpperCase()} COMPANY`;
+      if (!next) return [title, "FULLY FORTIFIED", option("disabled", "The works are complete", "Nothing more to raise here", true, worksImage(1))];
+      return [title, `IMPROVE THE WORKS · ${level+1} OF 2`, option("data-works", next.name, `✦ ${next.cost} · ${next.detail}`, state.gold<next.cost, worksImage(level))];
+    }
     if (popup.kind==="ground") {
       return ["OPEN GROUND", "BUILD A DEFENCE", Object.entries(defences).map(([type,d])=>option(`data-defence="${type}"`, d.name, `✦ ${d.cost} · ${d.hp} strength`, false, defenceImage(type))).join("")];
     }
@@ -1144,7 +1176,7 @@
     const [title,subtitle,buttons]=popupContent();
     branchMenu.innerHTML=`<div class="branch-menu-title"><span>${title}</span><span>${subtitle}</span></div><div class="branch-menu-grid">${buttons}</div>`;
     branchMenu.classList.remove("hidden");
-    const anchor=popup.kind==="branch"?state.branches[popup.index]:popup.kind==="band"?bandMarker():popup;
+    const anchor=popup.kind==="branch"?state.branches[popup.index]:popup.kind==="band"?bandMarker():popup.kind==="works"?WORKS_SPOTS[popup.index]:popup;
     const field=canvas.getBoundingClientRect(), frame=canvas.parentElement.getBoundingClientRect();
     const scale=field.width/W, left=field.left-frame.left+anchor.x*scale, top=field.top-frame.top+anchor.y*scale;
     const width=branchMenu.offsetWidth, height=branchMenu.offsetHeight;
@@ -1163,10 +1195,10 @@
     const p=pointerPosition(e);state.aim={...p,active:true};
     if(e.pointerType==="touch"||state.phase==="defeat")return;
     const target=targetAt(p,reachFor(e));
-    state.hover=target&&(target.kind==="lane"||target.kind==="band")?target:null;
+    state.hover=target&&target.kind!=="ground"&&target.kind!=="branch"?target:null;
     canvas.style.cursor=target&&target.kind!=="ground"?"pointer":"crosshair";
     clearTimeout(restTimer);
-    if(target?.kind==="branch"||target?.kind==="band"&&state.phase==="prep") return openPopup(target);
+    if(target?.kind==="branch"||(target?.kind==="band"||target?.kind==="works")&&state.phase==="prep") return openPopup(target);
     if(popup?.kind==="ground"&&distance(popup,p)<90) return clearTimeout(menuTimer);
     if(popup) scheduleClose();
     // Resting the pointer on open ground between waves offers the defences.
@@ -1211,6 +1243,7 @@
     else if(tune) chooseTune(tune);
     else if("hire" in button.dataset) hireBand();
     else if("replace" in button.dataset) replaceBandsmen();
+    else if("works" in button.dataset) { const {index}=popup; closePopup(); buildWorks(index); }
   });
   $("start-wave").addEventListener("click",startWave);
   $("sound").addEventListener("click",()=>{state.sound=!state.sound;audio.setEnabled(state.sound);updateSound();updateMusic();if(state.sound)sound("build");});
