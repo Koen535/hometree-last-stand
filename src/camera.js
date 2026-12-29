@@ -15,7 +15,7 @@
     const fit = ({right, tall}) => Math.min(width / right, height / tall);
     const scale = fit(VIEWS[view]), w = 1800 * scale, h = 700 * scale;
     const x = Math.max(0, (width - w) / 2);
-    // The game brings the enemy on at the right edge of the close view.
+    // The game treats the right edge of the close view as the near end of the enemy's approach.
     canvas.dataset.edge = Math.min(1800, Math.round(width / fit(VIEWS.close)));
     // Anchored to the ground, so only empty sky is ever cut off.
     canvas.style.cssText = `position:absolute;width:${w}px;height:${h}px;max-height:none;left:${x}px;top:${height - h}px`;

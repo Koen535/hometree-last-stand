@@ -2,7 +2,7 @@
 window.HometreeAttacks = (() => {
   "use strict";
 
-  const lanes = [480, 545, 615], laneNames = ["upper", "middle", "lower"];
+  const lanes = [385, 500, 615], laneNames = ["upper", "middle", "lower"];
   const rand = (a, b) => a + Math.random() * (b - a);
   const pick = list => list[Math.floor(Math.random() * list.length)];
 

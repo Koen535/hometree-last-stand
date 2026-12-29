@@ -2,7 +2,7 @@
 window.HometreeMaps = (() => {
   "use strict";
 
-  const W = 1800, H = 700, TAU = Math.PI * 2;
+  const W = 1800, H = 700, RISE = 110, TAU = Math.PI * 2;
   const {drawFlag} = window.HometreeUniforms;
 
   const themes = {
@@ -386,6 +386,9 @@ window.HometreeMaps = (() => {
     for (const [x, y, s] of [[770,87,1.3], [1580,185,.9], [1080,180,.7]]) {
       oval(c, "#f0eedd99", x, y, 55*s, 12*s); oval(c, "#f0eedd99", x + 35*s, y - 9*s, 38*s, 15*s); oval(c, "#f0eedd99", x - 30*s, y - 5*s, 29*s, 10*s);
     }
+    // The landscape is painted low and then raised, to give the battle more ground and less sky.
+    c.save(); c.translate(0, -RISE);
+    const foot = H + RISE;
     ridge(c, theme.far, 355, [[240,270,375,350,575,290], [850,200,1010,355,1230,275], [1460,205,1630,310,1800,260]], 500);
     ridge(c, theme.mid, 390, [[250,320,350,425,570,345], [780,275,960,380,1160,340], [1410,285,1580,405,1800,320]], 505);
     features[scenario.theme]?.(c, theme);
@@ -393,17 +396,18 @@ window.HometreeMaps = (() => {
     for (let i = 0; i < 100; i += spacing) {
       trees[theme.tree](c, theme.trees[i % 3 === 0 ? 0 : 1], i * 20 + ((i * 37) % 13), 390 + Math.sin(i * .27) * 11, 20 + (i * 19) % 37);
     }
-    ridge(c, theme.ground[0], 425, [[410,383,635,450,900,409], [1230,363,1530,430,1800,395]], H);
-    ridge(c, theme.ground[1], 500, [[360,452,650,505,950,465], [1250,440,1570,488,1800,453]], H);
-    ridge(c, theme.ground[2], 615, [[340,570,580,640,950,595], [1300,560,1580,620,1800,580]], H);
+    ridge(c, theme.ground[0], 425, [[410,383,635,450,900,409], [1230,363,1530,430,1800,395]], foot);
+    ridge(c, theme.ground[1], 500, [[360,452,650,505,950,465], [1250,440,1570,488,1800,453]], foot);
+    ridge(c, theme.ground[2], 615, [[340,570,580,640,950,595], [1300,560,1580,620,1800,580]], foot);
     c.strokeStyle = theme.tuft + "88"; c.lineWidth = 2;
-    for (let i = 0; i < 20; i++) { const y = 475 + i * 12; c.beginPath(); c.moveTo(490 + (i*179) % 1000, y); c.quadraticCurveTo(700 + (i*179) % 800, y - 5, 850 + (i*179) % 800, y); c.stroke(); }
-    for (let i = 0; i < 240; i++) {
-      const x = 410 + (i * 137) % 1390, y = 455 + (i * 73) % 235, s = 2 + (i * 17) % 5;
+    for (let i = 0; i < 29; i++) { const y = 475 + i * 12; c.beginPath(); c.moveTo(490 + (i*179) % 1000, y); c.quadraticCurveTo(700 + (i*179) % 800, y - 5, 850 + (i*179) % 800, y); c.stroke(); }
+    for (let i = 0; i < 340; i++) {
+      const x = 410 + (i * 137) % 1390, y = 455 + (i * i * 31 + i * 73) % (235 + RISE), s = 2 + (i * 17) % 5;
       line(c, x, y, x - 2, y - s, theme.tuft); line(c, x, y, x + 3, y - s * .7, theme.tuft);
       if (i % 11 === 0) oval(c, i % 2 ? "#eee6bd" : "#d6b77d", x + 2, y - s, 2);
     }
     c.fillStyle = "#f7f3e0"; c.font = "italic 15px Georgia"; c.fillText(theme.note, 1500, 423);
+    c.restore();
     works(c, scenario);
     return bg;
   }
@@ -421,7 +425,7 @@ window.HometreeMaps = (() => {
 
   // Small signs of life drawn over the still landscape every frame.
   function ambient(c, scenario, time) {
-    const at = smoke[scenario.theme];
+    const at = smoke[scenario.theme] && [smoke[scenario.theme][0], smoke[scenario.theme][1] - (smoke[scenario.theme][0] > 450 ? RISE : 0)];
     if (at) for (let i = 0; i < 6; i++) {
       const age = (time * .09 + i / 6) % 1;
       c.globalAlpha = .34 * (1 - age);
@@ -435,7 +439,7 @@ window.HometreeMaps = (() => {
     // Drifting dust, petals or leaves.
     const fleck = {balkan:"#b0763c", pennsylvania:"#c9d59a", forest:"#8faf6f", sudan:"#e9d29a", natal:"#d9c486", bighorn:"#d8c58a", alamo:"#d9c08a"}[scenario.theme];
     if (fleck) for (let i = 0; i < 18; i++) {
-      const x = W - (time * (22 + i % 5 * 7) + i * 211) % (W + 40), y = 300 + (i * 73) % 340 + Math.sin(time * 1.3 + i) * 14;
+      const x = W - (time * (22 + i % 5 * 7) + i * 211) % (W + 40), y = 200 + (i * 73) % 440 + Math.sin(time * 1.3 + i) * 14;
       oval(c, fleck, x, y, 3, 1.7);
     }
   }
