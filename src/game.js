@@ -22,11 +22,11 @@
   // Attackers between these are tangled in a company's obstacle belt.
   const BELT_FROM = 675, BELT_TO = 760;
   const RECRUIT_COST = 45, REPLACE_COST = 40;
-  const SHELL_SPEED = 800;
-  // Attackers bring only light field guns and machine guns. A salvo is `rounds` shots `gap` apart; it rests between salvos.
+  const SHELL_SPEED = 1150;
+  // Attackers bring only light field guns and machine guns, and unlimber them far back. A salvo is `rounds` shots `gap` apart; it rests between salvos.
   const PIECES = {
-    field:{hp:1, speed:70, stop:[1280,1480], salvos:3, rounds:2, gap:.8, rest:8, gold:40, size:1},
-    mg:{hp:.7, speed:80, stop:[1150,1380], salvos:5, rounds:14, gap:.1, rest:6, gold:40, size:1}
+    field:{hp:1, speed:70, stop:[1540,1660], salvos:5, rounds:2, gap:.45, rest:4, gold:40, size:1},
+    mg:{hp:.7, speed:80, stop:[1450,1600], salvos:8, rounds:14, gap:.07, rest:3.5, gold:40, size:1}
   };
   // What a bursting field-gun shell does to men, breastworks and barricades.
   const BURST = {radius:52, men:9, lethal:2, core:34, kill:130, wound:35, works:100, obstacle:110, blast:34};
@@ -306,7 +306,7 @@
       const lane=(first+i)%3, spec=park[kind], role=PIECES[kind];
       addEnemy(90000+state.wave*10+i,"gun",lane,false,W+50+i*70,LANES[lane]+(i>2?-28:0)+rand(-10,10));
       const gun=state.enemies.at(-1), hp=gun.hp*role.hp;
-      Object.assign(gun,{lane, kind, spec, crew:spec.crew||enemyArmy(), hp, maxHp:hp, stop:rand(...role.stop), reload:1.5+i*1.3, salvos:role.salvos, rounds:0, since:99, armor:.8, speed:role.speed});
+      Object.assign(gun,{lane, kind, spec, crew:spec.crew||enemyArmy(), hp, maxHp:hp, stop:rand(...role.stop), reload:.8+i*.8, salvos:role.salvos, rounds:0, since:99, armor:.8, speed:role.speed});
     });
   }
   function updateGun(e,dt) {
