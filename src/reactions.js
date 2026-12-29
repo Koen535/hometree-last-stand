@@ -2,7 +2,7 @@
 window.HometreeReactions = (() => {
   "use strict";
 
-  const GRAVITY = 1100, TAU = Math.PI * 2;
+  const GRAVITY = 1100, TAU = Math.PI * 2, BODY_LIFE = 15;
   const rand = (a, b) => a + Math.random() * (b - a);
   const {horseFalls} = window.HometreeUniforms;
   // Survivors: horizontal shove (px/s, roughly 8x the distance moved), upward hop and backward lean.
@@ -134,7 +134,7 @@ window.HometreeReactions = (() => {
   function kill(fx, unit, type, direction, look) {
     const t = throws[type], weight = unit.type === "armored" ? .72 : 1;
     const base = {
-      x:unit.x, y:unit.y, z:unit.z || 0, rot:0, direction, airborne:true, life:rand(55, 65), trail:0,
+      x:unit.x, y:unit.y, z:unit.z || 0, rot:0, direction, airborne:true, life:BODY_LIFE, trail:0,
       cause:type, ...look
     };
     const body = {
