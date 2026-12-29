@@ -1,9 +1,7 @@
 (() => {
   "use strict";
 
-  // SHIFT: how far a phone moves the wall, and everyone behind it, to the left.
-  const SHIFT = window.HometreeGround.shift;
-  const W = 1800, H = 700, TREE = 385 - SHIFT;
+  const W = 1800, H = 700, TREE = 385;
   const {armies, cycle, drawSoldier, drawFallenHorse, horseFalls, drawFlag, healthBarHeight} = window.HometreeUniforms;
   const reactions = window.HometreeReactions;
   const artillery = window.HometreeArtillery;
@@ -19,10 +17,10 @@
   const FILES = [5,6,4,7,3,8,2,9,1,10,0,11];
   const STEP_UP = .4, SPECIAL_COOLDOWN = 45;
   // The "+" behind each company, and the one ahead of its works.
-  const RECRUIT_SPOTS = LANES.map(y => ({x:496-SHIFT, y:y-8}));
-  const WORKS_SPOTS = LANES.map(y => ({x:778-SHIFT, y:y-8}));
+  const RECRUIT_SPOTS = LANES.map(y => ({x:496, y:y-8}));
+  const WORKS_SPOTS = LANES.map(y => ({x:778, y:y-8}));
   // Attackers between these are tangled in a company's obstacle belt.
-  const BELT_FROM = 675-SHIFT, BELT_TO = 760-SHIFT;
+  const BELT_FROM = 675, BELT_TO = 760;
   const RECRUIT_COST = 45, REPLACE_COST = 40;
   const SHELL_SPEED = 800;
   // Attackers bring only light field guns and machine guns. A salvo is `rounds` shots `gap` apart; it rests between salvos.
@@ -33,7 +31,7 @@
   // What a bursting field-gun shell does to men, breastworks and barricades.
   const BURST = {radius:52, men:9, lethal:2, core:34, kill:130, wound:35, works:100, obstacle:110, blast:34};
   // The drum band stands right behind the centre company. Larger bands fill more of these places.
-  const BAND_PLACES = [["officer",582,3],["flag",556,-13],["drummer",558,21],["drummer",546,-35],["bugler",546,43],["drummer",522,-23],["bugler",522,31]].map(([kind,x,offset])=>[kind,x-SHIFT,LANES[1]+spread(offset)]);
+  const BAND_PLACES = [["officer",582,3],["flag",556,-13],["drummer",558,21],["drummer",546,-35],["bugler",546,43],["drummer",522,-23],["bugler",522,31]].map(([kind,x,offset])=>[kind,x,LANES[1]+spread(offset)]);
   const BAND_SIZE = [0,3,5,7], BAND_HP = {officer:130, flag:110, drummer:90, bugler:90};
   // On top of each scenario's own gold, so the first wave meets a gun and a firm line.
   const WAR_CHEST = 250, STARTING_MEN = 2;
@@ -77,7 +75,7 @@
   const reloadText = w => w.reload < .09 ? "0.085" : w.reload.toFixed(2);
   const audio = window.HometreeAudio;
   // The field officer stands behind the companies, clear of the recruiting markers and the band.
-  const newOfficer = () => ({kind:"officer", x:584-SHIFT, y:LANES[0]-9, hp:160, maxHp:160, melee:rand(0,1), seed:3});
+  const newOfficer = () => ({kind:"officer", x:584, y:LANES[0]-9, hp:160, maxHp:160, melee:rand(0,1), seed:3});
   const enemyArmy = () => scenario.enemy || cycle[(state.wave-1)%cycle.length];
   // Mixed armies (Peking) give each man his own uniform.
   const armyOf = e => e.crew ? e.crew : e.type==="champion" ? scenario.champion.key : scenario.enemies?.[e.id%scenario.enemies.length] || enemyArmy();
@@ -100,7 +98,7 @@
     state = {
       gold:testMode?10000:scenario.gold+WAR_CHEST, health:100, wave:1, phase:"prep", defeated:0,
       waveDefeated:0, spawned:0, quota:0, spawnClock:0, time:0,
-      branches:GROUND.spots(scenario.spots).map(([x,y]) => ({x,y,weapon:null,reload:0,since:99})), plan:planAttack(1,null,scenario),
+      branches:scenario.spots.map(([x,y]) => ({x,y,weapon:null,reload:0,since:99})), plan:planAttack(1,null,scenario),
       soldiers:[], enemies:[], projectiles:[], effects:[], fx:reactions.create(), obstacles:[],
       incoming:[], tracers:[], barrage:[], hazard:4, special:0, rapid:0, works:[0,0,0], cover:newCover([0,0,0]),
       built:0, destroyed:0, band:{level:0, tune:"march", men:[]}, hover:null, ghost:null,
@@ -401,7 +399,7 @@
     near.forEach(({d,gap},i)=>{
       d.hp-=(i<BURST.lethal&&gap<BURST.core?BURST.kill:BURST.wound)*harm()*shelter(d); d.cause="blast"; d.blastX=shell.x; d.lean=positionOf(d).x<shell.x?-.6:.6;
     });
-    if (shell.x>570-SHIFT&&shell.x<725-SHIFT) LANES.forEach((y,lane)=>{ if (Math.abs(shell.y-y)<spread(55)) state.cover[lane]=Math.max(0,state.cover[lane]-BURST.works); });
+    if (shell.x>570&&shell.x<725) LANES.forEach((y,lane)=>{ if (Math.abs(shell.y-y)<spread(55)) state.cover[lane]=Math.max(0,state.cover[lane]-BURST.works); });
     for (const o of state.obstacles) if (distance(o,shell)<o.width+16) { const stood=o.hp>0; o.hp-=BURST.obstacle; if (stood&&o.hp<=0) state.destroyed++; }
     if (shell.works) state.health=Math.max(0,state.health-soft());
     reactions.blast(state.fx,shell.x,shell.y,BURST.blast,true); state.shake=Math.max(state.shake,4); sound("explosion",{x:shell.x, rate:1.25, gain:.7});
@@ -437,7 +435,7 @@
   // Two ranks in each lane: the front one kneels, the second stands and fires over it.
   function soldierPosition(s) {
     const across=s.file-5.5;
-    return {x:640-SHIFT+across*3-s.row*22, y:LANES[s.lane]+across*GROUND.step-s.row*3};
+    return {x:640+across*3-s.row*22, y:LANES[s.lane]+across*GROUND.step-s.row*3};
   }
   function addEffect(x,y,kind,amount=1) {
     if (state.effects.length>300) return;
@@ -818,28 +816,13 @@
     if(forest) drawTree(); else maps.banner(ctx,scenario,state.time);
     // Higher platforms first, so the guns below sit in front of them.
     for(const b of [...state.branches].sort((a,z)=>a.y-z.y)) {
-      const wide=GROUND.handset?52:28;
-      ellipse(ctx,b.x,b.y+5,wide,8,forest?"#68563c":"#4f4a3e"); ellipse(ctx,b.x,b.y+1,wide,7,forest?"#a38351":"#9d947c");
-      if(b.weapon===null) { ctx.save(); if(phone.matches){ctx.translate(b.x,b.y-10);ctx.scale(1.9,1.9);ctx.translate(-b.x,10-b.y);} ctx.strokeStyle="#efe7c5"; ctx.lineWidth=2; ctx.setLineDash([4,4]); ctx.beginPath(); ctx.arc(b.x,b.y-10,15,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]); line(ctx,b.x-5,b.y-10,b.x+5,b.y-10,"#f8f2d9",2);line(ctx,b.x,b.y-15,b.x,b.y-5,"#f8f2d9",2); ctx.restore(); }
+      ellipse(ctx,b.x,b.y+5,28,8,forest?"#68563c":"#4f4a3e"); ellipse(ctx,b.x,b.y+1,28,7,forest?"#a38351":"#9d947c");
+      if(b.weapon===null) { ctx.save(); if(phone.matches){ctx.translate(b.x,b.y-10);ctx.scale(1.35,1.35);ctx.translate(-b.x,10-b.y);} ctx.strokeStyle="#efe7c5"; ctx.lineWidth=2; ctx.setLineDash([4,4]); ctx.beginPath(); ctx.arc(b.x,b.y-10,15,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]); line(ctx,b.x-5,b.y-10,b.x+5,b.y-10,"#f8f2d9",2);line(ctx,b.x,b.y-15,b.x,b.y-5,"#f8f2d9",2); ctx.restore(); }
       else drawWeapon(b);
-      if(popup?.kind==="branch"&&state.branches[popup.index]===b) { ctx.strokeStyle="#f5e4ad";ctx.lineWidth=2;ctx.beginPath();ctx.arc(b.x,b.y-12*gunSize(),GROUND.handset?52:31,0,Math.PI*2);ctx.stroke(); }
+      if(popup?.kind==="branch"&&state.branches[popup.index]===b) { ctx.strokeStyle="#f5e4ad";ctx.lineWidth=2;ctx.beginPath();ctx.arc(b.x,b.y-12,31,0,Math.PI*2);ctx.stroke(); }
     }
   }
-  // A phone's tree is narrower and taller, to carry the two columns of guns.
-  function slender(paint) {
-    ctx.save();
-    if(GROUND.handset) { ctx.translate(0,H); ctx.scale(GROUND.squeeze,1.2); ctx.translate(0,-H); }
-    paint();
-    ctx.restore();
-  }
   function drawTree() {
-    slender(drawTrunk);
-    const limbs=GROUND.handset?state.branches.map(b=>[170,Math.min(690,b.y+55),b.x,b.y,20]):
-      [[230,540,340,530,27],[238,493,430,480,23],[215,475,305,460,24],[248,432,382,410,23],[225,409,275,385,22],[250,390,455,350,20],[245,365,342,335,20],[265,328,435,270,18],[242,307,295,260,20],[275,290,365,205,18]];
-    for(const [x1,y1,x2,y2,w] of limbs) { line(ctx,x1,y1,x2,y2,"#715a3f",w+7); line(ctx,x1,y1,x2,y2,"#987a4d",w); line(ctx,x1,y1-4,x2,y2-4,"#ad8d58",3); }
-    slender(drawBark);
-  }
-  function drawTrunk() {
     // Canopy is made of overlapping irregular crowns, with the limbs visible in front.
     const crowns=[
       [125,220,150,105,"#7e9c73"],[230,130,165,102,"#86a77b"],[350,112,150,85,"#8faf83"],
@@ -859,8 +842,8 @@
     ctx.fillStyle="#715a3f"; ctx.beginPath(); ctx.moveTo(121,700); ctx.bezierCurveTo(190,663,184,544,191,404); ctx.bezierCurveTo(195,300,182,242,161,182); ctx.lineTo(215,160); ctx.bezierCurveTo(225,242,246,279,262,315); ctx.bezierCurveTo(274,247,301,205,335,174); ctx.lineTo(359,185); ctx.bezierCurveTo(319,261,300,312,302,407); ctx.bezierCurveTo(302,550,300,651,365,700); ctx.closePath(); ctx.fill();
     ctx.fillStyle="#8d704a"; ctx.beginPath(); ctx.moveTo(165,700); ctx.bezierCurveTo(220,610,204,505,214,363); ctx.quadraticCurveTo(220,285,195,198); ctx.lineTo(211,194); ctx.quadraticCurveTo(239,291,253,340); ctx.quadraticCurveTo(277,269,326,211); ctx.lineTo(336,215); ctx.quadraticCurveTo(283,325,281,419); ctx.quadraticCurveTo(270,610,325,700); ctx.fill();
     ctx.fillStyle="#9f8052"; ctx.beginPath(); ctx.moveTo(210,685); ctx.quadraticCurveTo(239,533,230,392); ctx.quadraticCurveTo(242,363,253,360); ctx.quadraticCurveTo(250,549,276,700); ctx.fill();
-  }
-  function drawBark() {
+    const limbs=[[230,540,340,530,27],[238,493,430,480,23],[215,475,305,460,24],[248,432,382,410,23],[225,409,275,385,22],[250,390,455,350,20],[245,365,342,335,20],[265,328,435,270,18],[242,307,295,260,20],[275,290,365,205,18]];
+    for(const [x1,y1,x2,y2,w] of limbs) { line(ctx,x1,y1,x2,y2,"#715a3f",w+7); line(ctx,x1,y1,x2,y2,"#987a4d",w); line(ctx,x1,y1-4,x2,y2-4,"#ad8d58",3); }
     for(let i=0;i<22;i++) {
       const x=196+(i*29)%95, y=360+(i*59)%320;
       line(ctx,x,y,x-4+(i%3)*4,y+18+(i%4)*7,"#6e593e",2);
@@ -1051,12 +1034,12 @@
       // A wider company needs more pieces in its line.
       const [pieces,stakes]=GROUND.handset?[17,11]:[11,7];
       const actors=Array.from({length:pieces},(_,i)=>{
-        const across=-6+i*12/(pieces-1), x=661-SHIFT+across*3.4, y=lane+across*GROUND.step;
+        const across=-6+i*12/(pieces-1), x=661+across*3.4, y=lane+across*GROUND.step;
         const standing=(i*5%pieces+.5)/pieces<state.cover[index]/works.levels[level].hp;
         return {y:y+2, draw:()=>works.drawParapet(ctx,scenario.id,level,x,y+3,i,standing)};
       });
       if (level>1) for (let i=0;i<stakes;i++) {
-        const across=-5+i*10/(stakes-1), x=720-SHIFT+across*3.4, y=lane+across*GROUND.step;
+        const across=-5+i*10/(stakes-1), x=720+across*3.4, y=lane+across*GROUND.step;
         actors.push({y, draw:()=>works.drawBelt(ctx,scenario.id,x,y+3,i,state.time)});
       }
       return actors;
@@ -1174,7 +1157,7 @@
       c.globalCompositeOperation="destination-out";
       const light=(x,y,r,strength=1)=>{const g=c.createRadialGradient(x/4,y/4,0,x/4,y/4,r/4);g.addColorStop(0,`rgba(0,0,0,${strength})`);g.addColorStop(1,"rgba(0,0,0,0)");c.fillStyle=g;c.fillRect((x-r)/4,(y-r)/4,r/2,r/2);};
       light(200,430,420,.8);
-      for(const y of LANES) light(620-SHIFT,y,170,.75);
+      for(const y of LANES) light(620,y,170,.75);
       for(const b of state.branches) if(b.since<.15) light(b.x+60,b.y,260);
       if(state.band.men.length) light(555,LANES[1]+5,140,.75);
       for(const s of state.soldiers) if(s.since<.1) light(soldierPosition(s).x+40,soldierPosition(s).y-25,90);
@@ -1203,7 +1186,7 @@
     return {x:(event.clientX-rect.left)*W/rect.width,y:(event.clientY-rect.top)*H/rect.height};
   }
   // One small menu on the battlefield serves the gun positions, open ground and the band.
-  const bandMarker = () => state.band.level?{x:545-SHIFT,y:LANES[1]+spread(57)}:{x:558-SHIFT,y:LANES[1]+1};
+  const bandMarker = () => state.band.level?{x:545,y:LANES[1]+spread(57)}:{x:558,y:LANES[1]+1};
   // Between waves the bandsmen themselves open the menu too; in battle they must not get in the way of aiming.
   const onBand = (p,reach) => distance(p,bandMarker())<reach || state.phase==="prep"&&state.band.men.some(m=>Math.hypot(p.x-m.x,p.y-(m.y-20))<18);
   function targetAt(p, reach) {
@@ -1274,8 +1257,7 @@
     const width=branchMenu.offsetWidth, height=branchMenu.offsetHeight;
     // Ground menus sit above the spot so the preview stays in view; on a phone they open beside the finger.
     const beside=popup.kind==="ground"&&phone.matches, above=!beside&&popup.kind!=="branch";
-    // A phone's two columns of guns stand close, so their menu opens clear of both, beyond the wall.
-    const x=popup.kind==="branch"&&GROUND.handset?field.left-frame.left+420*scale:beside?(left<frame.width/2?left+40:left-width-40):above?left-width/2:left+18*scale+6;
+    const x=beside?(left<frame.width/2?left+40:left-width-40):above?left-width/2:left+18*scale+6;
     // The band's menu clears the whole band, flag and all.
     const y=above?top-height-(popup.kind==="band"?170:45)*scale-8:top-height/2;
     branchMenu.style.left=`${clamp(x,4,Math.max(4,frame.width-width-4))}px`;

@@ -3,7 +3,7 @@ window.HometreeMaps = (() => {
   "use strict";
 
   const W = 1800, H = 700, TAU = Math.PI * 2;
-  const {handset, rise:RISE, spots, squeeze} = window.HometreeGround;
+  const {handset, rise:RISE} = window.HometreeGround;
   const {drawFlag} = window.HometreeUniforms;
 
   const themes = {
@@ -363,38 +363,19 @@ window.HometreeMaps = (() => {
     shandong(c, m) { shape(c, m.face, [0,332, 0,238, 40,222, 140,222, 180,318]); box(c, m.light, 0, 218, 150, 9); oval(c, "#6f7268", 76, 222, 36, 22); box(c, "#565a52", 104, 208, 46, 6); }
   };
 
-  // Roughly the highest point of each crown, so that a phone can hang it just under the top of the screen.
-  const crownTops = {alamo:205, pennsylvania:296, lorraine:240, balkan:282, natal:284, sudan:200, peking:200, liaodong:206, mons:260, liege:320, shandong:205, tannenberg:260};
-
-  // On a phone the mass keeps its profile but is narrowed and raised to near the top.
-  function outline(mass) {
-    if (!handset) return mass;
-    const crest = Math.min(...mass.filter((_, i) => i % 2));
-    return mass.map((v, i) => i % 2 === 0 ? v * squeeze : v < H ? 130 + (v - crest) * .5 : H);
-  }
-
   function works(c, scenario) {
     const m = materials[scenario.theme];
     if (!m) return;
-    const mass = outline(m.mass), crown = () => {
-      c.save();
-      if (handset) c.transform(squeeze, 0, 0, squeeze, 0, 90 - crownTops[scenario.theme] * squeeze);
-      crowns[scenario.theme]?.(c, m);
-      c.restore();
-    };
-    // The narrow phone fort wears its crown on the face of the mass; elsewhere it stands behind.
-    const onFace = handset || scenario.theme === "peking";
-    if (!onFace) crown();
-    shape(c, m.dark, mass);
-    c.save(); trace(c, mass); c.clip();
-    const top = handset ? 130 : 300;
-    for (let i = 0; i < 90; i++) oval(c, i % 3 ? m.face : m.light + "66", (i * 89) % 450 * squeeze, top + (i * 53) % (690 - top), 16 + i % 13, 5 + i % 4);
+    crowns[scenario.theme]?.(c, m);
+    shape(c, m.dark, m.mass);
+    c.save(); trace(c, m.mass); c.clip();
+    for (let i = 0; i < 90; i++) oval(c, i % 3 ? m.face : m.light + "66", (i * 89) % 450, 300 + (i * 53) % 390, 16 + i % 13, 5 + i % 4);
     c.restore();
-    if (onFace) crown();
+    if (scenario.theme === "peking") crowns.peking(c, m);
     // Higher positions first so the lower ones stand in front of them.
-    for (const [x, y, kind, width] of [...spots(scenario.spots)].sort((a, b) => a[1] - b[1])) (pedestals[kind] || pedestals.wall)(c, m, x, y + 5, width);
+    for (const [x, y, kind, width] of [...scenario.spots].sort((a, b) => a[1] - b[1])) (pedestals[kind] || pedestals.wall)(c, m, x, y + 5, width);
     // Spoil and debris at the foot of the works.
-    for (let i = 0; i < 46; i++) oval(c, i % 2 ? m.dark : m.light, (i * 97) % 450 * squeeze, 668 + (i * 31) % 32, 4 + i % 6, 3 + i % 4);
+    for (let i = 0; i < 46; i++) oval(c, i % 2 ? m.dark : m.light, (i * 97) % 450, 668 + (i * 31) % 32, 4 + i % 6, 3 + i % 4);
   }
 
   function background(scenario) {
@@ -437,7 +418,7 @@ window.HometreeMaps = (() => {
   // The defenders' colours flying over the works.
   function banner(c, scenario, time) {
     if (!scenario.flagAt) return;
-    const [x, y] = handset ? [300, 62] : scenario.flagAt;
+    const [x, y] = scenario.flagAt;
     line(c, x, y + 108, x, y, "#5f4a2f", 4); oval(c, "#d4ad51", x, y - 2, 4);
     drawFlag(c, scenario.defender, x + 2, y + 4, 62, 40, time * 5);
   }
