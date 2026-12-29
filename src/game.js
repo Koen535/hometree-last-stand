@@ -22,11 +22,11 @@
   const SHELL_SPEED = 800;
   // How each kind of enemy piece behaves. A salvo is `rounds` shots `gap` apart; it rests between salvos.
   const PIECES = {
-    field:{hp:1, speed:70, stop:[1300,1600], salvos:3, rounds:2, gap:.8, rest:8, gold:40, size:1},
-    mg:{hp:.7, speed:80, stop:[1150,1400], salvos:5, rounds:14, gap:.1, rest:6, gold:40, size:1},
-    rocket:{hp:.8, speed:70, stop:[1200,1450], salvos:4, rounds:4, gap:.35, rest:8, gold:40, size:1.1},
-    mortar:{hp:.8, speed:60, stop:[1250,1550], salvos:4, rounds:1, gap:0, rest:6, gold:45, size:1.15},
-    heavy:{hp:2, speed:50, stop:[1520,1660], salvos:3, rounds:1, gap:0, rest:11, gold:90, size:1.5}
+    field:{hp:1, speed:70, stop:[1280,1480], salvos:3, rounds:2, gap:.8, rest:8, gold:40, size:1},
+    mg:{hp:.7, speed:80, stop:[1150,1380], salvos:5, rounds:14, gap:.1, rest:6, gold:40, size:1},
+    rocket:{hp:.8, speed:70, stop:[1180,1400], salvos:4, rounds:4, gap:.35, rest:8, gold:40, size:1.1},
+    mortar:{hp:.8, speed:60, stop:[1220,1450], salvos:4, rounds:1, gap:0, rest:6, gold:45, size:1.15},
+    heavy:{hp:2, speed:50, stop:[1420,1540], salvos:3, rounds:1, gap:0, rest:11, gold:90, size:1.5}
   };
   // What a bursting projectile does to men, breastworks and barricades.
   const BURSTS = {
@@ -130,7 +130,8 @@
   function updateSpecial() {
     const wait=Math.ceil(state.special), ready=state.phase==="battle"&&wait<=0;
     ui.special.disabled=!ready;
-    ui.special.textContent=`✦ ${scenario.special.name.toUpperCase()}${wait>0?` · ${wait}s`:phone.matches?"":" · SPACE"}`;
+    // A phone has a small round button for the thumb; wider screens name the order.
+    ui.special.textContent=phone.matches ? (wait>0?`WAIT\n${wait}s`:"SPECIAL\nATTACK") : `✦ ${scenario.special.name.toUpperCase()}${wait>0?` · ${wait}s`:" · SPACE"}`;
     ui.special.classList.toggle("hidden",state.phase!=="battle");
   }
   function message(text) {
@@ -303,7 +304,7 @@
       const lane=(first+i)%3, spec=park[kind], role=PIECES[kind];
       addEnemy(90000+state.wave*10+i,"gun",lane,false,W+50+i*70,LANES[lane]+(i>2?-28:0)+rand(-10,10));
       const gun=state.enemies.at(-1), hp=gun.hp*role.hp;
-      Object.assign(gun,{kind, spec, crew:spec.crew||enemyArmy(), hp, maxHp:hp, stop:rand(...role.stop), reload:(kind==="heavy"?4:1.5)+i*1.3, salvos:role.salvos, rounds:0, since:99, armor:.8, speed:role.speed});
+      Object.assign(gun,{kind, spec, crew:spec.crew||enemyArmy(), hp, maxHp:hp, stop:phone.matches?Math.min(1360,rand(...role.stop)):rand(...role.stop), reload:(kind==="heavy"?4:1.5)+i*1.3, salvos:role.salvos, rounds:0, since:99, armor:.8, speed:role.speed});
     });
   }
   function updateGun(e,dt) {
@@ -816,7 +817,7 @@
     // Higher platforms first, so the guns below sit in front of them.
     for(const b of [...state.branches].sort((a,z)=>a.y-z.y)) {
       ellipse(ctx,b.x,b.y+5,28,8,forest?"#68563c":"#4f4a3e"); ellipse(ctx,b.x,b.y+1,28,7,forest?"#a38351":"#9d947c");
-      if(b.weapon===null) { ctx.strokeStyle="#efe7c5"; ctx.lineWidth=2; ctx.setLineDash([4,4]); ctx.beginPath(); ctx.arc(b.x,b.y-10,15,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]); line(ctx,b.x-5,b.y-10,b.x+5,b.y-10,"#f8f2d9",2);line(ctx,b.x,b.y-15,b.x,b.y-5,"#f8f2d9",2); }
+      if(b.weapon===null) { ctx.save(); if(phone.matches){ctx.translate(b.x,b.y-10);ctx.scale(1.35,1.35);ctx.translate(-b.x,10-b.y);} ctx.strokeStyle="#efe7c5"; ctx.lineWidth=2; ctx.setLineDash([4,4]); ctx.beginPath(); ctx.arc(b.x,b.y-10,15,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]); line(ctx,b.x-5,b.y-10,b.x+5,b.y-10,"#f8f2d9",2);line(ctx,b.x,b.y-15,b.x,b.y-5,"#f8f2d9",2); ctx.restore(); }
       else drawWeapon(b);
       if(popup?.kind==="branch"&&state.branches[popup.index]===b) { ctx.strokeStyle="#f5e4ad";ctx.lineWidth=2;ctx.beginPath();ctx.arc(b.x,b.y-12,31,0,Math.PI*2);ctx.stroke(); }
     }
@@ -1058,6 +1059,7 @@
   }
   function drawPlus(x,y,label,{hot,off}) {
     ctx.save();
+    if(phone.matches) { ctx.translate(x,y); ctx.scale(1.25,1.25); ctx.translate(-x,-y); }
     // In battle the buttons turn faint, so attackers beneath them stay visible.
     ctx.globalAlpha=hot?1:state.phase==="battle"?(off?.25:.45):off?.55:.88;
     ellipse(ctx,x,y,hot?17:14,hot?17:14,hot?"#fff8df":"#f4f1dcdd");
@@ -1127,6 +1129,12 @@
     if(!e) return;
     const width=520, x=(W-width)/2, y=44;
     ctx.save();ctx.textAlign="center";
+    if(phone.matches) {
+      // Hang it, enlarged, just below the control bar.
+      const view=canvas.getBoundingClientRect(), bar=document.querySelector(".top-actions").getBoundingClientRect(), zoom=W/view.width;
+      ctx.translate((bar.left+bar.width/2-view.left)*zoom, (bar.bottom+6-view.top)*zoom);
+      ctx.scale(1.1,1.1); ctx.translate(-W/2,32-y);
+    }
     ctx.fillStyle="#201a14dd";ctx.fillRect(x-10,y-32,width+20,62);ctx.strokeStyle="#d8b35a";ctx.lineWidth=2;ctx.strokeRect(x-10,y-32,width+20,62);
     ctx.fillStyle="#f6e4a8";ctx.font="bold 19px Georgia";ctx.fillText(scenario.champion.name.toUpperCase(),W/2,y-12);
     ctx.fillStyle="#4a2622";ctx.fillRect(x,y-4,width,13);ctx.fillStyle=e.enraged?"#e0633f":"#c23b30";ctx.fillRect(x,y-4,width*clamp(e.hp/e.maxHp,0,1),13);
@@ -1252,9 +1260,9 @@
   const reachFor = event => event.pointerType==="touch" ? Math.max(30,20*W/canvas.getBoundingClientRect().width) : 30;
   // A held finger aims, so on open ground only a tap asks for defences: one between waves, two in battle.
   let press = null, lastTap = null, aimFinger = null;
-  // A finger hides what is under it, so the marker lands about 5 m ahead of it and stays there when lifted.
+  // A finger hides what is under it. With the right thumb, the marker lands about 5 m to its left, between the hands.
   const TOUCH_LEAD = 140;
-  const aimAhead = p => { if(state.phase==="battle") state.aim={x:Math.min(W-10,p.x+TOUCH_LEAD), y:p.y, active:true, held:true}; };
+  const aimAhead = p => { if(state.phase==="battle") state.aim={x:Math.max(10,p.x-TOUCH_LEAD), y:p.y, active:true, held:true}; };
   canvas.addEventListener("pointermove",e=>{
     const p=pointerPosition(e);
     if(e.pointerType==="touch") { if(e.pointerId===aimFinger) aimAhead(p); return; }
@@ -1329,6 +1337,7 @@
   window.HometreeGame={
     load,
     weaponImage,
+    closePopup,
     pause(on){paused=on;if(on){if(!state.aim.held)state.aim.active=false;aimFinger=null;closePopup();audio.ambience({march:0,gallop:0,crowd:0});}updateMusic();},
     get testMode(){return testMode;},
     get current(){return scenario.id;}
