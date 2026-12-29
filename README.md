@@ -53,7 +53,7 @@ Sound effects are CC0 recordings and the music is public domain, listed in [CRED
 - **Riflemen:** press the `+` beside a lane, or keys 1, 2 and 3 (45 gold, 24 per lane). They form two ranks, the front one kneeling and the rear one firing over it.
 - **Defences:** hover over or tap open ground to place barbed wire or a barricade.
 - **Drum band:** use the `+` behind the centre company to muster an officer, a flag bearer and a drummer, and to enlarge the band. The officer adds 20% damage, the flag cuts wounds by 20%, a march speeds up the riflemen's fire and an anthem heals. The bandsmen can be killed by enemies who get close; replace them from the same menu.
-- **Fighting:** point into the field to aim and fire (on a touchscreen, hold and move a finger). Space gives the battle's special order.
+- **Fighting:** point into the field to aim and fire (on a touchscreen, touch or drag: the marker lands about 5 m ahead of your finger, toward the enemy, and your guns keep firing at it after you lift). Space gives the battle's special order.
 - **On a phone:** hold it sideways. Tap open ground between waves for defences; during a battle, double-tap. In Safari, Share → Add to Home Screen starts the game without the browser bars.
 
 Campaign is the default: a limited war chest, two riflemen already posted in each lane, gentler opening waves, and weapons that unlock as the waves go by. Field test (or `?test=1` in the URL) gives 10,000 gold and every weapon. Sound can be toggled in the top bar.

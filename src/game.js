@@ -1013,7 +1013,12 @@
       ctx.strokeText(text,W/2,180);ctx.fillStyle="#fbf3d2";ctx.fillText(text,W/2,180);ctx.restore();
     }
     if(state.aim.active&&state.phase==="battle") {
-      const {x,y}=state.aim;ctx.strokeStyle="#f4f1d8";ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,y,10,0,Math.PI*2);ctx.stroke();line(ctx,x-16,y,x-6,y,"#f4f1d8",1);line(ctx,x+6,y,x+16,y,"#f4f1d8",1);line(ctx,x,y-16,x,y-6,"#f4f1d8",1);line(ctx,x,y+6,x,y+16,"#f4f1d8",1);
+      const {x,y,held}=state.aim, s=held?2.2:1;
+      // Twice the size on a phone, with a dark edge so it reads against sky and smoke.
+      for (const [color,width] of held?[["#26362a",6],["#f4f1d8",3]]:[["#f4f1d8",1.3]]) {
+        ctx.strokeStyle=color;ctx.lineWidth=width;ctx.beginPath();ctx.arc(x,y,10*s,0,Math.PI*2);ctx.stroke();
+        for (const [dx,dy] of [[-1,0],[1,0],[0,-1],[0,1]]) line(ctx,x+dx*6*s,y+dy*6*s,x+dx*16*s,y+dy*16*s,color,width);
+      }
     }
     ctx.restore();
   }
@@ -1246,10 +1251,15 @@
   }
   const reachFor = event => event.pointerType==="touch" ? Math.max(30,20*W/canvas.getBoundingClientRect().width) : 30;
   // A held finger aims, so on open ground only a tap asks for defences: one between waves, two in battle.
-  let press = null, lastTap = null;
+  let press = null, lastTap = null, aimFinger = null;
+  // A finger hides what is under it, so the marker lands about 5 m ahead of it and stays there when lifted.
+  const TOUCH_LEAD = 140;
+  const aimAhead = p => { if(state.phase==="battle") state.aim={x:Math.min(W-10,p.x+TOUCH_LEAD), y:p.y, active:true, held:true}; };
   canvas.addEventListener("pointermove",e=>{
-    const p=pointerPosition(e);state.aim={...p,active:true};
-    if(e.pointerType==="touch"||state.phase==="defeat")return;
+    const p=pointerPosition(e);
+    if(e.pointerType==="touch") { if(e.pointerId===aimFinger) aimAhead(p); return; }
+    state.aim={...p,active:true};
+    if(state.phase==="defeat")return;
     const target=targetAt(p,reachFor(e));
     state.hover=target&&target.kind!=="ground"&&target.kind!=="branch"?target:null;
     canvas.style.cursor=target&&target.kind!=="ground"?"pointer":"crosshair";
@@ -1261,16 +1271,18 @@
     if(target?.kind==="ground"&&state.phase==="prep") restTimer=setTimeout(()=>openPopup(target),350);
   });
   canvas.addEventListener("pointerleave",e=>{
-    state.aim.active=false;
-    // Lifting a finger also "leaves", and must not close the menu it has just opened.
+    // Lifting a finger also "leaves", and must neither lose the marker nor close the menu it has just opened.
     if(e.pointerType==="touch")return;
+    state.aim.active=false;
     state.hover=null;clearTimeout(restTimer);if(popup)scheduleClose();
   });
   canvas.addEventListener("pointerdown",e=>{
-    e.preventDefault(); const p=pointerPosition(e);state.aim={...p,active:true};
+    e.preventDefault(); const p=pointerPosition(e);
     press=null;
     if(state.phase==="defeat")return;
     const target=targetAt(p,reachFor(e));
+    if(e.pointerType!=="touch") state.aim={...p,active:true};
+    else if(!target||target.kind==="ground") { aimFinger=e.pointerId; aimAhead(p); }
     if(target?.kind==="lane") { closePopup(); recruit(target.index); }
     else if(target?.kind==="ground"&&e.pointerType==="touch") { if(popup) closePopup(); else press={target,x:e.clientX,y:e.clientY,time:e.timeStamp}; }
     else if(target) openPopup(target);
@@ -1278,7 +1290,7 @@
   });
   canvas.addEventListener("pointerup",e=>{
     if(e.pointerType!=="touch")return;
-    state.aim.active=false;
+    if(e.pointerId===aimFinger) aimFinger=null;
     const tap=press&&e.timeStamp-press.time<300&&Math.hypot(e.clientX-press.x,e.clientY-press.y)<12?press:null;
     press=null;
     if(!tap){lastTap=null;return;}
@@ -1286,7 +1298,7 @@
     lastTap=tap;
     if(state.phase==="prep"||double){lastTap=null;openPopup(tap.target);}
   });
-  canvas.addEventListener("pointercancel",()=>{press=null;state.aim.active=false;});
+  canvas.addEventListener("pointercancel",e=>{press=null;if(e.pointerId===aimFinger)aimFinger=null;if(e.pointerType!=="touch")state.aim.active=false;});
   branchMenu.addEventListener("pointerenter",()=>clearTimeout(menuTimer));
   branchMenu.addEventListener("pointerleave",e=>{if(e.pointerType==="touch")return;state.ghost=null;scheduleClose();});
   branchMenu.addEventListener("pointerover",e=>{state.ghost=e.target.closest("[data-defence]")?.dataset.defence||null;});
@@ -1317,7 +1329,7 @@
   window.HometreeGame={
     load,
     weaponImage,
-    pause(on){paused=on;if(on){state.aim.active=false;closePopup();audio.ambience({march:0,gallop:0,crowd:0});}updateMusic();},
+    pause(on){paused=on;if(on){if(!state.aim.held)state.aim.active=false;aimFinger=null;closePopup();audio.ambience({march:0,gallop:0,crowd:0});}updateMusic();},
     get testMode(){return testMode;},
     get current(){return scenario.id;}
   };
