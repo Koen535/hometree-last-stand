@@ -61,11 +61,11 @@ window.HometreeUniforms = (() => {
     german_liege:{name:"German", style:"plain", hat:"covered", capColor:"#77775c", number:true, mounted:"czapka_covered", flag:"German", highBoots:true,
       pennon:["#1c1b19","#f5f2e8"], coat:"#6f7a6b", trim:"#b23a32", pants:"#687264", boots:"#5a3f27", strap:"#6d5130", pack:"#8a6a44", horse:"#5d4532"},
     // The Alamo garrison had no uniform: settlers, Tennesseans in fur caps and the grey-jacketed New Orleans Greys.
-    texian:{name:"Texian", style:"forest", hat:"campaign", capColor:"#6a4f34", flag:"Texas1824",
+    texian:{name:"Texian", style:"forest", hat:"campaign", capColor:"#6a4f34", flag:"LoneStar",
       coat:"#8a6240", trim:"#c9ab78", pants:"#6f6049", boots:"#3a2a1b", strap:"#4a3523", pack:"#9b8c68"},
-    tennessee:{name:"Texian", style:"forest", hat:"coonskin", flag:"Texas1824",
+    tennessee:{name:"Texian", style:"forest", hat:"coonskin", flag:"LoneStar",
       coat:"#b08c58", trim:"#7a5a38", pants:"#8d7048", boots:"#6b4a2c", strap:"#4a3523", pack:"#7c6645"},
-    greys:{name:"Texian", style:"plain", hat:"forage", flag:"Texas1824",
+    greys:{name:"Texian", style:"plain", hat:"forage", flag:"LoneStar",
       coat:"#7f858a", trim:"#3d4248", pants:"#666b70", boots:"#2a241f", strap:"#3b2f22", pack:"#8d7a55"},
     mexican:{name:"Mexican", style:"british", hat:"shako36", mounted:"cuirassier", flag:"Mexican", sabre:true, pennon:["#c8332d","#f5f2e8"],
       coat:"#27396b", trim:"#c5352d", pants:"#d9d4c2", boots:"#2a211b", strap:"#f1eddc", pack:"#4a3b2a", horse:"#4f382a", cavalry:"#27396b"}
@@ -158,9 +158,14 @@ window.HometreeUniforms = (() => {
       box(c, "#3f6238", 0, 0, 60, 40); box(c, "#d9b354", 0, 0, 60, 3); box(c, "#d9b354", 0, 37, 60, 3);
       box(c, "#e6c36a", 27.5, 20, 5, 14);
       for (const [x, y, r] of [[30, 13, 8], [22, 18, 6], [38, 18, 6]]) oval(c, "#e6c36a", x, y, r, r);
-    } else if (name === "Texas1824") { // the Mexican tricolour with the year of the lost constitution
-      box(c, "#2f7a4a", 0, 0, 20, 40); box(c, "#f5f2e8", 20, 0, 20, 40); box(c, "#c8332d", 40, 0, 20, 40);
-      c.fillStyle = "#1c1b19"; c.font = "bold 11px Georgia"; c.textAlign = "center"; c.fillText("1824", 30, 24);
+    } else if (name === "LoneStar") { // one white star on the blue, white over red
+      box(c, "#f5f2e8", 0, 0, 60, 20); box(c, "#bf2b33", 0, 20, 60, 20); box(c, "#1f3a78", 0, 0, 22, 40);
+      c.fillStyle = "#fbf8ee"; c.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const a = i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? 3.4 : 8.5;
+        c[i ? "lineTo" : "moveTo"](11 + Math.cos(a) * r, 20 + Math.sin(a) * r);
+      }
+      c.closePath(); c.fill();
     } else if (name === "Mexican") { // eagle on the cactus inside a laurel
       box(c, "#2f7a4a", 0, 0, 20, 40); box(c, "#f5f2e8", 20, 0, 20, 40); box(c, "#c8332d", 40, 0, 20, 40);
       c.strokeStyle = "#4f7a3a"; c.lineWidth = 2; c.beginPath(); c.arc(30, 20, 8, .15 * Math.PI, .85 * Math.PI); c.stroke();

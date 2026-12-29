@@ -79,6 +79,10 @@
   const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
   const reloadText = w => w.reload < .09 ? "0.085" : w.reload.toFixed(2);
   const audio = window.HometreeAudio;
+  const chants = window.HometreeChants;
+  // The field officer stands behind the companies, clear of the recruiting markers and the band.
+  const newOfficer = () => ({kind:"officer", x:584, y:466, hp:160, maxHp:160, melee:rand(0,1), seed:3});
+  const CHANT_TIME = 3;
   const enemyArmy = () => scenario.enemy || cycle[(state.wave-1)%cycle.length];
   // Mixed armies (Peking) give each man his own uniform.
   const armyOf = e => e.crew ? e.crew : e.type==="champion" ? scenario.champion.key : scenario.enemies?.[e.id%scenario.enemies.length] || enemyArmy();
@@ -98,7 +102,7 @@
 
   const newCover = levels => levels.map(level=>works.levels[level].hp);
   function reset() {
-    if (state) silenceBugle();
+    if (state) { silenceBugle(); silenceChant(); }
     state = {
       gold:testMode?10000:scenario.gold+WAR_CHEST, health:100, wave:1, phase:"prep", defeated:0,
       waveDefeated:0, spawned:0, quota:0, spawnClock:0, time:0,
@@ -107,7 +111,7 @@
       incoming:[], tracers:[], barrage:[], hazard:4, special:0, rapid:0, works:[0,0,0], cover:newCover([0,0,0]),
       built:0, destroyed:0, band:{level:0, tune:"march", men:[]}, hover:null, ghost:null,
       aim:{x:1200,y:500,active:false}, shake:0, sound:state?state.sound:true, volley:0, cryClock:0, callClock:5,
-      countdown:0, won:false, bugles:[]
+      countdown:0, won:false, bugles:[], officer:newOfficer(), chant:null, chants:0, chantClock:0
     };
     if (!testMode) for (let lane=0;lane<3;lane++) for (let i=0;i<STARTING_MEN;i++) enlist(lane);
     $("defeat-overlay").classList.add("hidden");
@@ -277,7 +281,19 @@
   // The officer makes the men hit harder; the flag steadies them so they take less harm.
   const firepower = () => bandAlive("officer")?1.2:1;
   const harm = () => bandAlive("flag")?.8:1;
-  const defendersOnField = () => [...state.soldiers, ...state.band.men];
+  const staff = () => state.officer ? [...state.band.men, state.officer] : state.band.men;
+  const defendersOnField = () => [...state.soldiers, ...staff()];
+  // The field officer does the shouting; the band's officer takes over if he falls.
+  const speaker = () => state.officer || state.band.men.find(m=>m.kind==="officer"&&m.hp>0);
+  function chant() {
+    const who=speaker();
+    if (!who) return;
+    const {officer,lines}=chants.get(scenario.id), line=lines[state.chants++%lines.length];
+    state.chant={who, line, officer, life:CHANT_TIME};
+    state.chantClock=rand(8,13);
+    if (state.sound) chants.say(line);
+  }
+  function silenceChant() { state.chant=null; chants.hush(); }
   const positionOf = d => d.kind ? d : soldierPosition(d);
   function chooseTune(key) {
     state.band.tune=key;
@@ -289,7 +305,9 @@
     state.phase="battle"; state.countdown=0; state.quota=state.plan.roster.length; state.spawned=0; state.waveDefeated=0; state.spawnClock=0;
     const adjective=armies[enemyArmy()].name, attack=state.plan.name.toLowerCase();
     message(`${attack.startsWith(adjective.toLowerCase())?"":`${adjective} `}${attack} ${state.plan.frontName}! Point into the field to fire!`.replace(/^./,c=>c.toUpperCase()));
-    state.cryClock=.8; state.special=0; state.hazard=4; rollInGuns(); enemyCall(); sync();
+    state.cryClock=.8; state.special=0; state.hazard=4; rollInGuns(); enemyCall();
+    // A fresh officer steps up for each wave.
+    state.officer??=newOfficer(); state.chantClock=1.2; sync();
   }
   const enemyPark = () => artillery.park(enemyArmy(), scenario.id);
   // Chosen once per wave plan, so the scouts report what really turns up.
@@ -576,8 +594,8 @@
     const drill=(state.rapid>0?3:state.plan.modifier==="rain"?.8:1)*(music&&tune==="march"?1+.1*level:1);
     // The anthem steadies the men and binds their wounds.
     if (music && tune==="anthem") for (const d of defendersOnField()) if (d.hp>0) d.hp=Math.min(d.maxHp,d.hp+1.2*level*dt);
-    // The bandsmen only fight when an enemy is upon them.
-    for (const m of state.band.men) {
+    // The bandsmen and the officer only fight when an enemy is upon them.
+    for (const m of staff()) {
       m.melee-=dt;
       const foe=m.melee<=0&&state.enemies.find(e=>e.hp>0 && Math.hypot(e.x-m.x,e.y-m.y)<32);
       if (foe) { damageEnemy(foe,m.kind==="officer"?20:8,"melee"); sound("melee",{x:m.x}); m.melee=1.15; }
@@ -668,7 +686,7 @@
         const pos=soldierPosition(s);
         if (s.hp>0 && Math.abs(e.y-pos.y)<18 && e.x>=pos.x-8 && e.x-pos.x<28 && pos.x>soldierX) { soldier=s; soldierX=pos.x; }
       }
-      for (const m of state.band.men) if (m.hp>0 && Math.abs(e.y-m.y)<24 && Math.abs(e.x-m.x)<28 && m.x>soldierX) { soldier=m; soldierX=m.x; }
+      for (const m of staff()) if (m.hp>0 && Math.abs(e.y-m.y)<24 && Math.abs(e.x-m.x)<28 && m.x>soldierX) { soldier=m; soldierX=m.x; }
       e.moving=false; e.atWall=false;
       const drag=entangle(e,dt);
       if (e.z>0 || e.hp<=0) continue;
@@ -704,6 +722,11 @@
     const dead=state.soldiers.filter(s=>s.hp<=0);
     for (const s of dead) fallDead(s,soldierPosition(s),"friendly",defenderOf(s));
     state.soldiers=state.soldiers.filter(s=>s.hp>0);
+    if (state.chant && state.chant.who.hp<=0) silenceChant();
+    if (state.officer && state.officer.hp<=0) {
+      fallDead(state.officer,state.officer,"officer",scenario.defender); state.officer=null;
+      message(`${chants.get(scenario.id).officer} has fallen! Another officer comes up with the next wave.`);
+    }
     const fallen=state.band.men.filter(m=>m.hp<=0);
     if (fallen.length) {
       for (const m of fallen) fallDead(m,m,m.kind,scenario.defender);
@@ -715,7 +738,7 @@
     for (const s of state.soldiers) if (s.row===1 && !state.soldiers.some(o=>o.lane===s.lane&&o.file===s.file&&o.row===0)) { s.row=0; s.advance=STEP_UP; }
     state.enemies=state.enemies.filter(e=>e.hp>0);
     if(state.health<=0) {
-      state.phase="defeat"; state.aim.active=false; $("final-wave").textContent=state.wave; $("final-defeats").textContent=state.defeated.toLocaleString(); $("defeat-overlay").classList.remove("hidden"); message(scenario.fallen); closePopup(); updateMusic(); sync();
+      state.phase="defeat"; silenceChant(); state.aim.active=false; $("final-wave").textContent=state.wave; $("final-defeats").textContent=state.defeated.toLocaleString(); $("defeat-overlay").classList.remove("hidden"); message(scenario.fallen); closePopup(); updateMusic(); sync();
     }
   }
   function useSpecial() {
@@ -737,7 +760,7 @@
       for (let i=0;i<14;i++) state.barrage.push({x:x+rand(-220,220), y:rand(465,645), t:.3+i*.2});
       sound("fieldgun",{x:200,rate:.6});
     }
-    state.special=SPECIAL_COOLDOWN; message(`${scenario.special.name}!`); updateSpecial();
+    state.special=SPECIAL_COOLDOWN; message(`${scenario.special.name}!`); updateSpecial(); chant();
   }
   // Off-map fire: the player's barrage, shells in flight and marksmen.
   function updateSupport(dt) {
@@ -792,6 +815,7 @@
     for (const t of state.tracers) t.life-=dt;
     state.tracers=state.tracers.filter(t=>t.life>0);
     if(state.phase==="battle") {
+      if ((state.chantClock-=dt)<=0) chant();
       spawnAttackers(dt);
       updateSupport(dt); updateSoldiers(dt); updateProjectiles(dt); updateEnemies(dt);
       if(state.phase==="battle"&&state.spawned===state.quota&&state.enemies.length===0) clearWave();
@@ -799,6 +823,7 @@
     for(const e of state.effects) { e.life-=dt; e.x+=e.vx*dt; e.y+=e.vy*dt; e.vy+=80*dt; }
     state.effects=state.effects.filter(e=>e.life>0);
     for(const d of defendersOnField()) reactions.step(d,dt);
+    if (state.chant && (state.chant.life-=dt)<=0) state.chant=null;
     reactions.update(state.fx,dt);
     updateAmbience(dt);
     state.shake=Math.max(0,state.shake-dt*10);
@@ -1014,6 +1039,7 @@
       line(ctx,x+length,y+length*slope,x,y,"#f4e3b0aa",2.5); ellipse(ctx,x,y,5,3.5,"#2f3134");
     }
     drawControls();
+    drawChant();
     drawChampionBar();
     if(state.phase==="prep"&&state.countdown>0) {
       ctx.save();ctx.textAlign="center";ctx.font="bold 40px Georgia";ctx.lineWidth=6;ctx.strokeStyle="#2b3324aa";
@@ -1053,16 +1079,38 @@
       return actors;
     });
   }
+  // The officer's shout, in his own tongue with the meaning underneath.
+  function drawChant() {
+    if (!state.chant) return;
+    const {who,line,officer,life}=state.chant;
+    const rows=[[officer.toUpperCase(),"bold 10px Georgia","#8b6b32",13], [line.cry,"bold 17px Georgia","#2b3b28",21]];
+    if (line.meaning) rows.push([line.meaning,"italic 12px Georgia","#5d6a55",16]);
+    ctx.save();ctx.textAlign="center";ctx.textBaseline="middle";ctx.globalAlpha=clamp(life*2,0,1);
+    const width=Math.max(...rows.map(([text,font])=>{ctx.font=font;return ctx.measureText(text).width;}))+22;
+    const height=rows.reduce((sum,row)=>sum+row[3],0)+10, head=who.y-healthBarHeight("officer")*figureSize()-8;
+    ctx.translate(who.x,head);
+    if (phone.matches) ctx.scale(1.3,1.3);
+    ctx.fillStyle="#fbf7e6f2";ctx.strokeStyle="#b89755";ctx.lineWidth=2;
+    ctx.beginPath();ctx.rect(-width/2,-height-10,width,height);ctx.fill();ctx.stroke();
+    ctx.beginPath();ctx.moveTo(-7,-11);ctx.lineTo(0,0);ctx.lineTo(7,-11);ctx.fill();
+    let y=-height-5;
+    for (const [text,font,color,size] of rows) { ctx.font=font;ctx.fillStyle=color;ctx.fillText(text,0,y+size/2);y+=size; }
+    ctx.restore();
+  }
   function bandActors() {
     const sounding=state.band.tune!=="rest"&&state.phase!=="defeat";
-    return state.band.men.map(m=>({y:m.y,draw:()=>{
+    const officer=state.officer, actors=officer?[{y:officer.y,draw:()=>{
+      drawUnit(officer,officer.x,officer.y,{army:scenario.defender,kind:"officer",facing:1,moving:false});
+      drawHealthBar(officer.x,officer.y-healthBarHeight("officer")-3,officer.hp,officer.maxHp,14);
+    }}]:[];
+    return actors.concat(state.band.men.map(m=>({y:m.y,draw:()=>{
       const {kind,x,y,seed}=m, playing=sounding&&(kind==="drummer"||kind==="bugler");
       drawUnit(m,x,y,{army:scenario.defender,kind,facing:1,moving:false,playing});
       drawHealthBar(x,y-healthBarHeight(kind)-3,m.hp,m.maxHp,14);
       if(!playing)return;
       const rise=(state.time*.5+seed*.37)%1;
       ctx.globalAlpha=1-rise;ctx.fillStyle="#fbf3d2";ctx.font="bold 17px Georgia";ctx.fillText(seed%2?"♪":"♫",x+8+Math.sin(rise*7)*6,y-66-rise*36);ctx.globalAlpha=1;
-    }}));
+    }})));
   }
   function drawPlus(x,y,label,{hot,off}) {
     ctx.save();
@@ -1330,7 +1378,7 @@
     else if("works" in button.dataset) { const {index}=popup; closePopup(); buildWorks(index); }
   });
   $("start-wave").addEventListener("click",startWave);
-  $("sound").addEventListener("click",()=>{state.sound=!state.sound;audio.setEnabled(state.sound);updateSound();updateMusic();if(state.sound)sound("build");});
+  $("sound").addEventListener("click",()=>{state.sound=!state.sound;if(!state.sound)chants.hush();audio.setEnabled(state.sound);updateSound();updateMusic();if(state.sound)sound("build");});
   audio.onFail(()=>{state.sound=false;updateSound();updateMusic();});
   $("restart").addEventListener("click",()=>{reset();});
   $("replay").addEventListener("click",()=>{reset();});
@@ -1346,7 +1394,7 @@
     load,
     weaponImage,
     closePopup,
-    pause(on){paused=on;if(on){if(!state.aim.held)state.aim.active=false;aimFinger=null;closePopup();audio.ambience({march:0,gallop:0,crowd:0});}updateMusic();},
+    pause(on){paused=on;if(on){chants.hush();if(!state.aim.held)state.aim.active=false;aimFinger=null;closePopup();audio.ambience({march:0,gallop:0,crowd:0});}updateMusic();},
     get testMode(){return testMode;},
     get current(){return scenario.id;}
   };
