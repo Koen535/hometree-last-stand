@@ -66,6 +66,7 @@ html,body{width:100%;height:100%;overflow:hidden}
 .thumb{display:block;width:100%;height:54px;object-fit:contain;pointer-events:none}
 .war-info .war-best{margin:4px 0 10px}
 #menu-start{width:100%}
+#menu-brief{display:none}
 @media(max-width:850px){.war-body{grid-template-columns:1fr}.war-pin{padding:3px 5px}.war-pin strong{font-size:11px}.war-pin small{display:none}}
 @media(max-width:550px){.brand>span:last-child{display:none}.map-button span{display:none}.start-button{min-width:92px}#menu-start{position:sticky;bottom:0}.war-pin.legend{left:14%}.special-button{bottom:72px;font-size:8px;padding:9px 10px}.war-sheet{padding:10px}.war-map{margin:0 0 4px}.war-pin strong{font-size:10px}}
 @media(max-width:850px){.canvas-hud{transform:scale(.8)}}
@@ -99,11 +100,21 @@ html,body{width:100%;height:100%;overflow:hidden}
   .war-menu{padding:4px max(4px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(4px,env(safe-area-inset-left))}
   .war-sheet{display:flex;flex-direction:column;height:100%;overflow:hidden;padding:5px 8px;border-width:3px}
   .war-head{margin-bottom:5px;flex-wrap:nowrap}.war-head .eyebrow{display:none}.war-head h2{font-size:20px;margin:0}
-  .war-body{flex:1;min-height:0;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);align-items:stretch;gap:8px}
-  .war-map,.war-info{min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
-  .war-map{display:flex;flex-wrap:wrap;align-content:flex-start;gap:4px;border:0;margin:0}.war-map canvas{display:none}
-  .war-map .war-pin,.war-map .war-pin.legend{position:static;transform:none;flex:1 1 30%;white-space:normal;padding:6px 4px}
-  .war-pin strong{font-size:12px}
-  .war-info h3{font-size:20px;margin:2px 0}.war-info p{margin:3px 0 6px;font-size:11px}
-  #menu-start{position:sticky;bottom:0;padding:12px 16px}
+  .war-body{flex:1;min-height:0;display:flex;flex-direction:column;align-items:stretch;gap:5px}
+  /* The whole map stays in view; it stretches to whatever room the phone has. */
+  .war-map{display:block;flex:1;min-height:0;margin:0;border:1px solid #8d7a52}
+  .war-map canvas{display:block;position:absolute;inset:0;width:100%;height:100%}
+  .war-map .war-pin{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;padding:3px 4px}
+  .war-pin strong{font-size:9px;line-height:1.1}
+  .war-info{display:flex;align-items:center;gap:8px}
+  .war-info .eyebrow,.war-info>p,.war-info dl{display:none}
+  .war-info h3{flex:1;font-size:18px;margin:0}
+  #menu-brief{display:block}
+  #menu-start{width:auto;padding:11px 16px}
+  .briefing .war-map{display:none}
+  .briefing .war-info{flex:1;min-height:0;display:block;overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
+  .briefing .war-info .eyebrow,.briefing .war-info>p,.briefing .war-info dl{display:block}
+  .briefing .war-info p{margin:3px 0 6px;font-size:11px}
+  .briefing #menu-brief{margin-bottom:5px}
+  .briefing #menu-start{position:sticky;bottom:0;width:100%}
 }

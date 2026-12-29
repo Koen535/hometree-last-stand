@@ -113,8 +113,16 @@
     for (const button of document.querySelectorAll("[data-test]")) button.setAttribute("aria-pressed", String((button.dataset.test === "1") === value));
   }
 
+  // Phones show either the map or the chosen battle's full briefing.
+  function setBriefing(on) {
+    document.querySelector(".war-sheet").classList.toggle("briefing", on);
+    $("menu-brief").textContent = on ? "← MAP" : "BRIEFING";
+    $("menu-brief").setAttribute("aria-pressed", String(on));
+  }
+
   function open(resumable) {
     game.pause(true);
+    setBriefing(false);
     setTest(game.testMode);
     select(game.current);
     $("menu-close").classList.toggle("hidden", !resumable);
@@ -149,6 +157,7 @@
   for (const button of document.querySelectorAll("[data-test]")) button.addEventListener("click", () => setTest(button.dataset.test === "1"));
   $("menu-start").addEventListener("click", () => { game.load(selected, test); close(); });
   $("menu-close").addEventListener("click", close);
+  $("menu-brief").addEventListener("click", () => setBriefing(!document.querySelector(".war-sheet").classList.contains("briefing")));
   $("map-button").addEventListener("click", () => open(true));
   $("defeat-map").addEventListener("click", () => open(false));
   $("victory-map").addEventListener("click", () => open(false));
