@@ -30,7 +30,7 @@
           <canvas id="battlefield" width="1800" height="700" aria-label="Battlefield. Hover or tap a tree branch to choose a weapon. Point at enemies to fire."></canvas>
           <div class="branch-menu hidden" id="branch-menu" aria-label="Choose a weapon for this branch"></div>
           <div class="canvas-hud hud-left"><div class="hud-icon">✳</div><div><span class="hud-label">THE HOMETREE</span><strong><span id="health">100</span> <small>/ 100</small></strong><div class="health-track"><span id="health-bar"></span></div></div></div>
-          <div class="canvas-hud hud-right"><div><span class="hud-label">APPROACHING · <span id="army">PRUSSIAN</span></span><strong>WAVE <span id="wave">01</span> <small id="wave-type">/ MIXED</small></strong></div><span class="wave-seal">⚑</span></div>
+          <div class="canvas-hud hud-right"><div><span class="hud-label">APPROACHING · <span id="army">PRUSSIAN</span></span><strong>WAVE <span id="wave">01</span> <small id="wave-type">/ MIXED</small></strong></div><canvas class="wave-flag" id="army-flag" width="60" height="44" role="img" aria-label="Prussian flag"></canvas></div>
           <div class="canvas-bottom"><span><b>✳</b> <span id="canvas-hint">SELECT A WEAPON, THEN A BRANCH TO BUILD</span></span><span class="canvas-coordinates">THE OLD WOODS &nbsp; / &nbsp; 01</span></div>
           <div class="overlay hidden" id="defeat-overlay"><div class="defeat-card"><span class="eyebrow">THE OLD WOODS REMEMBER</span><h2>A brave last stand.</h2><p>The Hometree has fallen, but your courage will take root again.</p><div class="defeat-stats"><span>WAVE REACHED <strong id="final-wave">1</strong></span><span>ENEMIES DEFEATED <strong id="final-defeats">0</strong></span></div><button id="restart">TRY AGAIN ↗</button></div></div>
         </div>
@@ -47,6 +47,8 @@
     </main>
     <footer><span>HOMETREE <i>✳</i> THE LAST STAND</span><span>MADE FOR THE BRAVE AT HEART &nbsp; / &nbsp; MMXXVI</span><span>STAND TALL, LITTLE TREE. ↗</span></footer>
   </div>
+  <script src="src/uniforms.js"></script>
+  <script src="src/reactions.js"></script>
   <script src="src/game.js"></script>
 </body>
 </html>

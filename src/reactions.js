@@ -1,0 +1,162 @@
+// Hit reactions, falling bodies, blood and blast debris. Purely physical/visual; damage is decided in game.js.
+window.HometreeReactions = (() => {
+  "use strict";
+
+  const GRAVITY = 1100, TAU = Math.PI * 2;
+  const rand = (a, b) => a + Math.random() * (b - a);
+  // Survivors: horizontal shove (px/s, roughly 8x the distance moved), upward hop and backward lean.
+  const shove = {
+    bullet:{kx:16, vz:0, lean:.22}, pellet:{kx:16, vz:50, lean:.35}, shrapnel:{kx:16, vz:80, lean:.35},
+    round:{kx:144, vz:190, lean:.9}, blast:{kx:96, vz:270, lean:.8}, melee:{kx:24, vz:0, lean:.25}
+  };
+  // Fatal hits: throw velocity, launch speed, tumble rate and blood drops.
+  const throws = {
+    bullet:{vx:[30,75], vz:[30,80], spin:0, blood:10},
+    pellet:{vx:[100,200], vz:[90,170], spin:0, blood:15},
+    shrapnel:{vx:[70,160], vz:[200,320], spin:3, blood:18},
+    round:{vx:[340,520], vz:[190,300], spin:11, blood:28},
+    blast:{vx:[80,260], vz:[430,660], spin:12, blood:30},
+    melee:{vx:[15,45], vz:[0,30], spin:0, blood:10}
+  };
+
+  function create() { return {bodies:[], drops:[], stains:[], puffs:[]}; }
+
+  function addStain(fx, x, y, radius, grow = 0) {
+    fx.stains.push({x, y, r:radius, target:radius + grow, life:rand(14, 20)});
+    if (fx.stains.length > 450) fx.stains.shift();
+  }
+
+  function spray(fx, x, ground, height, direction, count, force = 1) {
+    for (let i = 0; i < count && fx.drops.length < 700; i++) {
+      fx.drops.push({
+        x, ground:ground + rand(-7, 7), z:height + rand(-5, 5),
+        vx:direction * rand(20, 170) * force + rand(-35, 35), vz:rand(-20, 220) * force,
+        r:rand(1.1, 2.8), color:"#96251f", stain:true
+      });
+    }
+  }
+
+  function hit(fx, unit, type, direction = 1) {
+    const s = shove[type], weight = unit.type === "armored" ? .65 : 1;
+    unit.kx = Math.max(-320, Math.min(320, (unit.kx || 0) + s.kx * direction * weight));
+    if (s.vz) unit.vz = Math.max(unit.vz || 0, s.vz * weight);
+    unit.lean = direction * s.lean * weight;
+    spray(fx, unit.x, unit.y, 27 + (unit.z || 0), direction, type === "bullet" ? 4 : 7);
+  }
+
+  function step(unit, dt) {
+    if (unit.kx) {
+      unit.x += unit.kx * dt;
+      unit.kx *= Math.exp(-8 * dt);
+      if (Math.abs(unit.kx) < 1) unit.kx = 0;
+    }
+    if (unit.z > 0 || unit.vz > 0) {
+      unit.z = (unit.z || 0) + unit.vz * dt;
+      unit.vz -= GRAVITY * dt;
+      if (unit.z <= 0) { unit.z = 0; unit.vz = 0; }
+    }
+    if (unit.lean) {
+      unit.lean *= Math.exp(-7 * dt);
+      if (Math.abs(unit.lean) < .02) unit.lean = 0;
+    }
+  }
+
+  function addBody(fx, body) {
+    fx.bodies.push(body);
+    if (fx.bodies.length > 170) fx.bodies.shift();
+  }
+
+  function kill(fx, unit, type, direction, look) {
+    const t = throws[type], weight = unit.type === "armored" ? .72 : 1;
+    const base = {
+      x:unit.x, y:unit.y, z:unit.z || 0, rot:0, direction, airborne:true, life:rand(3.5, 5), trail:0,
+      cause:type, ...look
+    };
+    const body = {
+      ...base, vx:direction * rand(...t.vx) * weight, vz:rand(...t.vz) * weight,
+      spin:direction * t.spin * rand(.7, 1.2) * weight
+    };
+    if (look.kind === "cavalry") {
+      // The horse drops where it is while the rider is thrown clear.
+      addBody(fx, {...body, part:"horse", vx:body.vx * .4, vz:body.vz * .45, spin:body.spin * .2});
+      addBody(fx, {...body, part:"rider", z:body.z + 24, vx:body.vx + direction * 45, vz:body.vz + 130});
+    } else {
+      addBody(fx, body);
+    }
+    spray(fx, unit.x, unit.y, 27 + base.z, direction, t.blood, type === "round" || type === "blast" ? 1.45 : 1);
+  }
+
+  function blast(fx, x, y, radius, onGround) {
+    fx.puffs.push({x, y, r:radius * .45, grow:radius * 2.2, life:.14, max:.14, color:"#fff2b8", rise:0});
+    fx.puffs.push({x, y, r:10, grow:radius * 3, life:.3, max:.3, ring:true, color:"#f6dfa4", rise:0});
+    for (let i = 0; i < 9; i++) {
+      fx.puffs.push({x:x + rand(-24, 24), y:y + rand(-18, 10), r:rand(8, 17), grow:rand(14, 34), life:rand(.6, 1.2), max:1.2, color:i < 3 ? "#d98a4a" : "#77746a", rise:rand(18, 55)});
+    }
+    if (!onGround) return;
+    for (let i = 0; i < 26 && fx.drops.length < 700; i++) {
+      fx.drops.push({x, ground:y + rand(-8, 30), z:4, vx:rand(-210, 210), vz:rand(130, 460), r:rand(1.5, 4), color:i % 3 ? "#6d5a3d" : "#8d9b66", stain:false});
+    }
+    addStain(fx, x, y + 14, 20);
+    fx.stains[fx.stains.length - 1].scorch = true;
+  }
+
+  function update(fx, dt) {
+    for (const b of fx.bodies) {
+      b.life -= dt;
+      if (b.airborne) {
+        b.z += b.vz * dt; b.vz -= GRAVITY * dt; b.x += b.vx * dt;
+        if (b.spin) b.rot += b.spin * dt;
+        else b.rot += (b.direction * Math.PI / 2 - b.rot) * Math.min(1, dt * 7);
+        b.trail -= dt;
+        if (b.trail <= 0 && b.z > 8) { spray(fx, b.x, b.y, b.z + 18, -b.direction, 1, .35); b.trail = .05; }
+        if (b.z <= 0 && b.vz <= 0) {
+          b.z = 0;
+          if (b.vz < -240) {
+            b.vz *= -.25; b.vx *= .55; b.spin *= .45;
+            spray(fx, b.x, b.y, 6, b.direction, 5, .7);
+          } else {
+            b.airborne = false; b.vz = 0; b.spin = 0;
+            addStain(fx, b.x + b.direction * 8, b.y + 2, 5, rand(9, 15));
+          }
+        }
+      } else {
+        // Skid to a halt and settle flat on the nearer side.
+        b.x += b.vx * dt; b.vx *= Math.exp(-7 * dt);
+        const flat = (Math.round(b.rot / Math.PI - .5) + .5) * Math.PI;
+        b.rot += (flat - b.rot) * Math.min(1, dt * 14);
+      }
+    }
+    fx.bodies = fx.bodies.filter(b => b.life > 0);
+    for (const d of fx.drops) {
+      d.x += d.vx * dt; d.z += d.vz * dt; d.vz -= GRAVITY * dt;
+      if (d.z <= 0) { d.dead = true; if (d.stain && Math.random() < .5) addStain(fx, d.x, d.ground, d.r * rand(1.1, 2.1)); }
+    }
+    fx.drops = fx.drops.filter(d => !d.dead);
+    for (const s of fx.stains) { s.life -= dt; if (s.r < s.target) s.r = Math.min(s.target, s.r + dt * 9); }
+    fx.stains = fx.stains.filter(s => s.life > 0);
+    for (const p of fx.puffs) { p.life -= dt; p.r += p.grow * dt; p.y -= p.rise * dt; }
+    fx.puffs = fx.puffs.filter(p => p.life > 0);
+  }
+
+  function oval(c, color, x, y, rx, ry) { c.fillStyle = color; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, TAU); c.fill(); }
+
+  function drawStains(c, fx) {
+    for (const s of fx.stains) {
+      c.globalAlpha = Math.min(1, s.life / 5) * (s.scorch ? .45 : .62);
+      oval(c, s.scorch ? "#4a4132" : "#7c1f1a", s.x, s.y, s.r * (s.scorch ? 1.7 : 1.25), s.r * .45);
+    }
+    c.globalAlpha = 1;
+  }
+
+  function drawAirborne(c, fx) {
+    for (const d of fx.drops) oval(c, d.color, d.x, d.ground - d.z, d.r, d.r);
+    for (const p of fx.puffs) {
+      c.globalAlpha = Math.max(0, Math.min(1, p.life / p.max)) * .85;
+      if (p.ring) { c.strokeStyle = p.color; c.lineWidth = 3; c.beginPath(); c.ellipse(p.x, p.y, p.r, p.r * .65, 0, 0, TAU); c.stroke(); }
+      else oval(c, p.color, p.x, p.y, p.r, p.r * .85);
+    }
+    c.globalAlpha = 1;
+  }
+
+  return {create, hit, step, kill, blast, spray, update, drawStains, drawAirborne};
+})();

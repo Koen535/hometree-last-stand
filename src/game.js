@@ -11,13 +11,8 @@
     {name:"Maxim gun", sub:"THE RAPID REPEATER", price:200, wave:5, reload:.085, damage:5, speed:1700, spread:.011, detail:"5 damage · very rapid", icon:"▤"},
     {name:"Field gun", sub:"ARTILLERY OF THE AGE", price:260, wave:6, reload:1.8, damage:55, speed:1400, spread:.008, detail:"55 damage · splash radius 56", icon:"◔"}
   ];
-  const armies = [
-    {name:"Prussian", coat:"#364b61", trim:"#c45b49", pants:"#c1bba6", hat:"#26384a", flag:"#e9e4d1"},
-    {name:"Ottoman", coat:"#9a5142", trim:"#d5b66d", pants:"#d6c9aa", hat:"#873c35", flag:"#a64c3c"},
-    {name:"French", coat:"#405d77", trim:"#d9d4c6", pants:"#d6d2c2", hat:"#293b4a", flag:"#e6e2d3"},
-    {name:"British", coat:"#a95042", trim:"#e4d9b8", pants:"#d2c7ac", hat:"#343a36", flag:"#ad5649"},
-    {name:"Russian", coat:"#536b4c", trim:"#c5a769", pants:"#c7c1aa", hat:"#313d32", flag:"#e2deca"}
-  ];
+  const {armies, drawSoldier, drawFlag, healthBarHeight} = window.HometreeUniforms;
+  const reactions = window.HometreeReactions;
   const stats = {
     infantry:{hp:75,speed:38,damage:2,gold:12},
     armored:{hp:145,speed:27,damage:4,gold:24},
@@ -41,7 +36,7 @@
       gold:testMode?10000:120, health:100, wave:1, phase:"prep", defeated:0,
       waveDefeated:0, spawned:0, quota:0, spawnClock:0, time:0,
       branches:branches.map(([x,y]) => ({x,y,weapon:null,reload:0,flash:0})),
-      soldiers:[], enemies:[], projectiles:[], effects:[], bodies:[], obstacles:[],
+      soldiers:[], enemies:[], projectiles:[], effects:[], fx:reactions.create(), obstacles:[],
       built:0, destroyed:0, selectedWeapon:0, selectedBranch:null, placement:null,
       aim:{x:1200,y:500,active:false}, shake:0, sound:true, volley:0, lastSound:{}
     };
@@ -68,6 +63,10 @@
     ui.bar.style.width = `${Math.max(0,state.health)}%`;
     ui.wave.textContent = String(state.wave).padStart(2,"0");
     ui.army.textContent = armies[(state.wave-1)%armies.length].name.toUpperCase();
+    const flag = $("army-flag");
+    flag.setAttribute("aria-label", `${armies[(state.wave-1)%armies.length].name} flag`);
+    flag.getContext("2d").clearRect(0,0,flag.width,flag.height);
+    drawFlag(flag.getContext("2d"), (state.wave-1)%armies.length, 0, 4, flag.width, flag.height-8, 0);
     ui.type.textContent = `/ ${waveType().toUpperCase()}`;
     ui.phase.textContent = state.phase === "prep" ? "PREPARATION" : state.phase === "battle" ? "BATTLE IN PROGRESS" : "THE LAST STAND";
     ui.count.textContent = state.phase === "battle" ? `${state.spawned} / ${state.quota} ARRIVED  ·  ${state.enemies.length} REMAIN` : "THE FOREST IS QUIET";
@@ -182,20 +181,20 @@
     branch.reload+=w.reload; branch.flash=.1;
     sound(branch.weapon===2||branch.weapon===4?"machine":"fire");
   }
-  function damageEnemy(enemy,amount,knockback=0) {
+  function damageEnemy(enemy,amount,cause="bullet",direction=1) {
     if (enemy.hp<=0) return;
     enemy.hp-=amount*enemy.armor; enemy.hit=.12;
-    enemy.x+=knockback*(enemy.type==="armored"?.65:1);
     if (enemy.hp<=0) {
       state.gold+=stats[enemy.type].gold; state.defeated++; state.waveDefeated++;
-      state.bodies.push({x:enemy.x,y:enemy.y,type:enemy.type,life:rand(2,4),army:(state.wave-1)%5});
-      if (state.bodies.length>100) state.bodies.shift();
-      addEffect(enemy.x,enemy.y-20,"hit",2);
+      // Blasts throw the dead away from the burst; survivors are never shoved towards the tree.
+      reactions.kill(state.fx,enemy,cause,direction,{kind:enemy.type,army:(state.wave-1)%5,seed:enemy.seed,facing:-1});
+    } else {
+      reactions.hit(state.fx,enemy,cause);
     }
   }
   function explode(x,y,damage,radius) {
-    for (const e of state.enemies) if (e.hp>0 && Math.hypot(e.x-x,(e.y-20)-y)<radius) damageEnemy(e,damage,12);
-    addEffect(x,y,"explosion",12); state.shake=Math.max(state.shake,5); sound("explosion");
+    for (const e of state.enemies) if (e.hp>0 && Math.hypot(e.x-x,(e.y-20)-y)<radius) damageEnemy(e,damage,"blast",e.x<x?-1:1);
+    reactions.blast(state.fx,x,y,radius,true); state.shake=Math.max(state.shake,5); sound("explosion");
   }
   function updateProjectiles(dt) {
     for (const p of state.projectiles) {
@@ -205,7 +204,7 @@
         if (p.burst<=0) {
           const angle=Math.atan2(p.vy,p.vx);
           for(let i=0;i<11;i++) { const a=angle+(i-5)*.045; state.projectiles.push({x:p.x,y:p.y,px:p.x,py:p.y,vx:Math.cos(a)*720,vy:Math.sin(a)*720,kind:"shrapnel",damage:p.damage,life:1.2,travel:0,volley:p.volley}); }
-          addEffect(p.x,p.y,"explosion",5); sound("impact"); p.life=0; continue;
+          reactions.blast(state.fx,p.x,p.y,34,false); sound("impact"); p.life=0; continue;
         }
       }
       if (p.kind==="field" && (p.travel>=p.targetDistance || p.y>=650)) { explode(p.x,p.y,p.damage,56); p.life=0; continue; }
@@ -215,10 +214,10 @@
         const hitX=clamp(e.x,Math.min(p.px,p.x)-12,Math.max(p.px,p.x)+12);
         const t=Math.abs(p.x-p.px)>0.01?clamp((hitX-p.px)/(p.x-p.px),0,1):0;
         const hitY=p.py+(p.y-p.py)*t;
-        if (Math.abs(e.x-hitX)<15 && Math.abs((e.y-20)-hitY)<(e.type==="cavalry"?27:20)) {
+        if (Math.abs(e.x-hitX)<15 && Math.abs((e.y-20-(e.z||0))-hitY)<(e.type==="cavalry"?27:20)) {
           e.volleyHits.add(p.volley);
           const falloff=p.kind==="pellet"?Math.max(.35,1-p.travel/1200*.65):1;
-          damageEnemy(e,p.damage*falloff,p.kind==="round"?18:2); addEffect(e.x,e.y-20,"hit"); sound("impact"); p.life=0; break;
+          damageEnemy(e,p.damage*falloff,p.kind==="rifle"?"bullet":p.kind); sound("impact"); p.life=0; break;
         }
       }
     }
@@ -231,7 +230,7 @@
       const nearest=targets.reduce((best,e)=>!best||e.x<best.x?e:best,null);
       if (!nearest) continue;
       if (nearest.x-pos.x<28) {
-        if (s.melee<=0) { damageEnemy(nearest,20,3); s.melee=1.15; addEffect(nearest.x,nearest.y-20,"hit"); }
+        if (s.melee<=0) { damageEnemy(nearest,20,"melee"); s.melee=1.15; }
       } else if (s.reload<=0) {
         const targetX=nearest.x-nearest.speed*Math.max(0,(nearest.x-pos.x)/1000);
         const angle=Math.atan2(nearest.y-21-(pos.y-24),targetX-pos.x)+rand(-.012,.012);
@@ -244,7 +243,7 @@
     const buglers=state.enemies.filter(e=>e.type==="bugler"&&e.hp>0);
     for (const e of state.enemies) {
       if (e.hp<=0) continue;
-      e.attack-=dt; e.hit=Math.max(0,e.hit-dt);
+      e.attack-=dt; e.hit=Math.max(0,e.hit-dt); reactions.step(e,dt);
       if (e.type==="flag") {
         e.heal-=dt;
         if (e.heal<=0) { for(const ally of state.enemies) if(ally!==e&&ally.hp>0&&ally.hp<ally.maxHp&&distance(e,ally)<130) ally.hp=Math.min(ally.maxHp,ally.hp+6+.4*state.wave); e.heal=1; }
@@ -256,11 +255,13 @@
         const pos=soldierPosition(s);
         if (s.hp>0 && Math.abs(e.y-pos.y)<18 && e.x>=pos.x-8 && e.x-pos.x<28 && pos.x>soldierX) { soldier=s; soldierX=pos.x; }
       }
+      if (e.z>0) continue;
       if (obstacle || soldier) {
         const target=obstacle && (!soldier || obstacle.x>soldierX) ? obstacle : soldier;
         if(e.attack<=0) {
           target.hp-=e.type==="armored"?22:e.type==="cavalry"?18:14; e.attack=1.15;
-          addEffect(e.x-10,e.y-18,"hit");
+          if(target===soldier) { soldier.lean=-.25; reactions.spray(state.fx,soldierX,soldierPosition(soldier).y,27,-1,7); }
+          else addEffect(e.x-10,e.y-18,"hit");
           if(target.hp<=0 && target.type) { state.destroyed++; addEffect(target.x,target.y-10,"explosion",5); }
         }
       } else if (e.x>TREE+5) {
@@ -272,7 +273,7 @@
     }
     state.obstacles=state.obstacles.filter(o=>o.hp>0);
     const dead=state.soldiers.filter(s=>s.hp<=0);
-    for (const s of dead) { const p=soldierPosition(s); state.bodies.push({x:p.x,y:p.y,type:"friendly",army:0,life:3}); }
+    for (const s of dead) reactions.kill(state.fx,soldierPosition(s),"melee",-1,{kind:"friendly",seed:s.seed,facing:1});
     state.soldiers=state.soldiers.filter(s=>s.hp>0);
     const ranks=[0,0,0];
     for (const s of state.soldiers) s.rank=ranks[s.lane]++;
@@ -299,8 +300,8 @@
     }
     for(const e of state.effects) { e.life-=dt; e.x+=e.vx*dt; e.y+=e.vy*dt; e.vy+=80*dt; }
     state.effects=state.effects.filter(e=>e.life>0);
-    for(const b of state.bodies) b.life-=dt;
-    state.bodies=state.bodies.filter(b=>b.life>0);
+    for(const s of state.soldiers) reactions.step(s,dt);
+    reactions.update(state.fx,dt);
     state.shake=Math.max(0,state.shake-dt*10);
     if (Math.floor(state.time*4)!==Math.floor((state.time-dt)*4)) {
       ui.gold.textContent=Math.floor(state.gold).toLocaleString(); ui.health.textContent=Math.ceil(state.health); ui.bar.style.width=`${state.health}%`;
@@ -410,35 +411,18 @@
     if(o.hp<o.maxHp){ctx.fillStyle="#ecebd8";ctx.fillRect(-22,-38,44,4);ctx.fillStyle="#8da574";ctx.fillRect(-22,-38,44*o.hp/o.maxHp,4);}
     ctx.restore();
   }
-  function drawSoldier(x,y,army,kind,seed,hit=0,kneel=false,flash=0) {
-    const a=kind==="friendly"?{coat:"#60795a",pants:"#c9c4a8",hat:"#3d543c",trim:"#d0b77a"}:armies[army];
-    const walk=Math.sin(state.time*7+seed)*4;
-    ctx.save();ctx.translate(x,y);
-    ellipse(ctx,0,2,12,3,"#526e4d44");
-    if(kind==="cavalry") {
-      ellipse(ctx,-1,-14,20,10,"#755b45");ellipse(ctx,-20,-20,8,6,"#755b45");
-      line(ctx,-16,-11,-19,1,"#5a493a",3);line(ctx,-5,-9,-6+walk,1,"#5a493a",3);line(ctx,10,-10,13-walk,1,"#5a493a",3);line(ctx,17,-12,19,0,"#5a493a",3);
-      ctx.translate(1,-15);
-    }
-    const legY=kneel?-3:0;
-    line(ctx,-3,-12,-5+(kneel?-4:walk),legY,a.pants,4);
-    line(ctx,3,-12,5+(kneel?5:-walk),legY,a.pants,4);
-    ctx.fillStyle=hit>0?"#f6dfc3":a.coat;ctx.fillRect(-7,-27,14,16);
-    ctx.fillStyle="#877457";ctx.fillRect(6,-26,5,12);
-    line(ctx,-4,-25,4,-13,a.trim,1);
-    ctx.fillStyle="#d9b99a";ctx.fillRect(-5,-36,10,9);
-    ctx.fillStyle=a.hat;ctx.fillRect(-7,-41,14,6);ctx.fillRect(-8,-36,16,2);
-    if(kind==="armored"){ctx.fillStyle="#8b9185";ctx.fillRect(-7,-27,14,11);ctx.fillStyle="#adb0a0";ctx.fillRect(-5,-26,10,2);}
-    if(kind==="flag"){
-      line(ctx,6,-14,6,-65,"#645b46",2);
-      ctx.fillStyle=a.flag;ctx.beginPath();ctx.moveTo(7,-64);ctx.quadraticCurveTo(17,-68+Math.sin(state.time*4+seed)*4,27,-62);ctx.lineTo(27,-50);ctx.quadraticCurveTo(17,-55+Math.sin(state.time*4+seed)*4,7,-51);ctx.fill();
-      ctx.fillStyle=a.trim;ctx.fillRect(14,-60,5,5);
-    } else if(kind==="bugler") {
-      ctx.strokeStyle="#dec17a";ctx.lineWidth=2;ctx.beginPath();ctx.arc(10,-22,5,0,Math.PI*1.6);ctx.stroke();
-    } else {
-      line(ctx,0,-23,kind==="friendly"?22:-22,-26,"#504d3f",2);line(ctx,kind==="friendly"?20:-20,-26,kind==="friendly"?27:-27,-27,"#8c8266",1);
-    }
-    if(flash>0){ctx.fillStyle="#fbe8af";ctx.beginPath();ctx.arc(27,-27,5,0,Math.PI*2);ctx.fill();}
+  // Draws a living figure with its shadow, lifted and leaning according to the latest hit.
+  function drawUnit(unit,x,y,options) {
+    ellipse(ctx,x,y+2,options.kind==="cavalry"?26:13,4,"#526e4d44");
+    ctx.save();ctx.translate(x,y-(unit.z||0));ctx.rotate(unit.lean||0);
+    drawSoldier(ctx,0,0,{...options,time:state.time,seed:unit.seed});
+    ctx.restore();
+  }
+  function drawBody(body) {
+    const upright=Math.abs(Math.cos(body.rot)), pivot=body.part==="horse"?26:24;
+    ctx.save();ctx.globalAlpha=clamp(body.life,0,1);
+    ctx.translate(body.x,body.y-body.z-7-(pivot-7)*upright);ctx.rotate(body.rot);
+    drawSoldier(ctx,0,pivot,{army:body.army,kind:body.kind,seed:body.seed,facing:body.facing,part:body.part,moving:false});
     ctx.restore();
   }
   function drawHealthBar(x,y,hp,maxHp) {
@@ -450,15 +434,17 @@
     if(state.shake>0)ctx.translate(rand(-state.shake,state.shake),rand(-state.shake,state.shake));
     ctx.drawImage(landscape,0,0);
     drawTree();
+    reactions.drawStains(ctx,state.fx);
     const actors=[];
     for(const o of state.obstacles)actors.push({y:o.y,draw:()=>drawObstacle(o)});
-    for(const body of state.bodies)actors.push({y:body.y,draw:()=>{ctx.save();ctx.globalAlpha=Math.min(1,body.life);ctx.translate(body.x,body.y);ctx.rotate(-Math.PI/2);drawSoldier(0,0,body.army,body.type,0);ctx.restore();}});
+    for(const body of state.fx.bodies)actors.push({y:body.y-(body.airborne?0:8),draw:()=>drawBody(body)});
     for(const s of state.soldiers) {
       const p=soldierPosition(s), kneel=s.rank<6;
-      actors.push({y:p.y,draw:()=>{drawSoldier(p.x,p.y,0,"friendly",s.seed,0,kneel,s.flash);drawHealthBar(p.x,p.y-48,s.hp,s.maxHp);}});
+      actors.push({y:p.y,draw:()=>{drawUnit(s,p.x,p.y,{kind:"friendly",facing:1,moving:false,kneel,flash:s.flash});drawHealthBar(p.x,p.y-healthBarHeight("friendly"),s.hp,s.maxHp);}});
     }
-    for(const e of state.enemies)actors.push({y:e.y,draw:()=>{drawSoldier(e.x,e.y,(state.wave-1)%5,e.type,e.seed,e.hit);drawHealthBar(e.x,e.y-(e.type==="flag"?74:e.type==="cavalry"?64:48),e.hp,e.maxHp);}});
+    for(const e of state.enemies)actors.push({y:e.y,draw:()=>{drawUnit(e,e.x,e.y,{army:(state.wave-1)%5,kind:e.type,facing:-1,hit:e.hit});drawHealthBar(e.x,e.y-(e.z||0)-healthBarHeight(e.type),e.hp,e.maxHp);}});
     actors.sort((a,b)=>a.y-b.y);for(const actor of actors)actor.draw();
+    reactions.drawAirborne(ctx,state.fx);
     for(const p of state.projectiles) {
       ctx.strokeStyle=p.kind==="round"?"#4d5144":p.kind==="rifle"?"#eee6c6":"#f8e7ae";ctx.lineWidth=p.kind==="round"?5:p.kind==="shell"||p.kind==="field"?4:2;
       ctx.beginPath();ctx.moveTo(p.px,p.py);ctx.lineTo(p.x,p.y);ctx.stroke();
