@@ -31,7 +31,7 @@ From wave 5 the enemy brings its own artillery: one piece, then two from wave 9 
 |---|---|---|
 | Field gun | 5 | Flat direct fire; a barricade stops the shell |
 | Machine gun (Gatling, mitrailleuse, Maxim) | 6 | Sweeping bursts into the firing line; parapets help a lot |
-| Rockets | 7 | Salvos of three, very inaccurate |
+| Rockets | 7 | Salvos of four, very inaccurate |
 | Mortar | 8 | High lobbed bombs that clear barricades and partly defeat parapets |
 | Heavy gun or howitzer | 11 | Stands far back, marks its target, then a huge blast; twice as tough and worth more |
 
