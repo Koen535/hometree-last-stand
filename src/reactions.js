@@ -4,6 +4,7 @@ window.HometreeReactions = (() => {
 
   const GRAVITY = 1100, TAU = Math.PI * 2;
   const rand = (a, b) => a + Math.random() * (b - a);
+  const {horseFalls} = window.HometreeUniforms;
   // Survivors: horizontal shove (px/s, roughly 8x the distance moved), upward hop and backward lean.
   const shove = {
     bullet:{kx:16, vz:0, lean:.22}, pellet:{kx:16, vz:50, lean:.35}, shrapnel:{kx:16, vz:80, lean:.35},
@@ -89,6 +90,40 @@ window.HometreeReactions = (() => {
     spray(fx, body.x, body.y, 24 + body.z, body.direction, 24, 1.5);
   }
 
+  // A cavalryman can go down in several ways: with his horse, off it, or dragged behind it.
+  const falls = {
+    shot:["collapse", "buckle", "buckle", "rear", "pinned", "bolt", "bolt", "drag"],
+    heavy:["flip", "flip", "rear", "buckle", "collapse"]
+  };
+
+  function unhorse(fx, body, type) {
+    const list = falls[type === "blast" || type === "round" ? "heavy" : "shot"];
+    const fall = list[Math.floor(Math.random() * list.length)];
+    const forward = body.facing, {direction} = body;
+    const rider = {...body, part:"rider", z:body.z + 24, vx:body.vx + direction * 45, vz:body.vz + 130};
+    if (fall === "bolt" || fall === "drag") {
+      // The horse wheels about and gallops back the way it came.
+      addBody(fx, {...body, part:"bolt", drag:fall === "drag", airborne:false, facing:-forward, vx:-forward * rand(230, 310), vz:0, spin:0, age:0});
+      if (fall === "bolt") addBody(fx, rider);
+      return;
+    }
+    const horse = {...body, part:"horse", fall, age:0, airborne:false, spin:0, vz:0, z:0, vx:body.vx * .3};
+    if (fall === "buckle") {
+      // Nose into the ground; the rider sails on over its head.
+      horse.vx = forward * rand(60, 110);
+      Object.assign(rider, {vx:forward * rand(180, 320), vz:rand(230, 340), spin:forward * rand(7, 11)});
+    } else if (fall === "rear") {
+      Object.assign(rider, {vx:-forward * rand(60, 110), vz:rand(60, 120), spin:-forward * rand(1, 3)});
+    } else if (fall === "pinned") {
+      Object.assign(rider, {x:body.x - forward * 4, y:body.y - 3, z:0, vx:0, vz:0, spin:0, airborne:false, rot:-forward * Math.PI / 2});
+    } else if (fall === "flip") {
+      Object.assign(horse, {airborne:true, vx:body.vx * .55, vz:body.vz * .4 + 170, spin:direction * rand(5, 8)});
+      Object.assign(rider, {vx:body.vx * 1.2 + direction * rand(60, 160), vz:body.vz + rand(160, 260), spin:direction * rand(9, 14)});
+    }
+    addBody(fx, horse);
+    addBody(fx, rider);
+  }
+
   // A field gun knocked out: it stays on the field as wreckage.
   function wreck(fx, unit, army, direction) {
     blast(fx, unit.x, unit.y - 12, 42, true);
@@ -107,9 +142,7 @@ window.HometreeReactions = (() => {
       spin:direction * t.spin * rand(.7, 1.2) * weight
     };
     if (look.kind === "cavalry") {
-      // The horse drops where it is while the rider is thrown clear.
-      addBody(fx, {...body, part:"horse", vx:body.vx * .4, vz:body.vz * .45, spin:body.spin * .2});
-      addBody(fx, {...body, part:"rider", z:body.z + 24, vx:body.vx + direction * 45, vz:body.vz + 130});
+      unhorse(fx, body, type);
     } else if ((look.scale || 1) === 1 && Math.random() < (gore[type] || 0)) {
       dismember(fx, body);
     } else {
@@ -160,6 +193,16 @@ window.HometreeReactions = (() => {
   function update(fx, dt) {
     for (const b of fx.bodies) {
       b.life -= dt;
+      if (b.fall || b.part === "bolt") b.age += dt;
+      if (b.part === "bolt") {
+        b.x += b.vx * dt;
+        if (b.x > 1900 || b.x < -100) b.life = 0;
+        continue;
+      }
+      if (b.fall && b.age - dt < horseFalls[b.fall].time && b.age >= horseFalls[b.fall].time && !b.airborne) {
+        // The weight of the horse hitting the ground throws up dust.
+        impact(fx, b.x, b.y, 3, b.facing);
+      }
       if (b.airborne) {
         b.z += b.vz * dt; b.vz -= GRAVITY * dt; b.x += b.vx * dt;
         if (b.spin) b.rot += b.spin * dt;
@@ -179,8 +222,9 @@ window.HometreeReactions = (() => {
       } else {
         // Skid to a halt and settle flat on the nearer side.
         b.x += b.vx * dt; b.vx *= Math.exp(-7 * dt);
-        const flat = b.flat ? Math.round(b.rot / Math.PI) * Math.PI : (Math.round(b.rot / Math.PI - .5) + .5) * Math.PI;
-        b.rot += (flat - b.rot) * Math.min(1, dt * 14);
+        const turns = b.fall ? Math.round(b.rot / TAU) * TAU
+          : b.flat ? Math.round(b.rot / Math.PI) * Math.PI : (Math.round(b.rot / Math.PI - .5) + .5) * Math.PI;
+        b.rot += (turns - b.rot) * Math.min(1, dt * 14);
       }
     }
     fx.bodies = fx.bodies.filter(b => b.life > 0);

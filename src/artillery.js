@@ -143,14 +143,14 @@ window.HometreeArtillery = (() => {
     },
 
     cannon(c, g, {angle, p, kick, crew, paint}) {
-      const slide = kick * 9, look = crew || looks.cannon, metal = paint || bronze;
+      const slide = kick * 9, look = crew || looks.cannon, metal = {...bronze, ...paint}, wood = paint?.carriage || "#6e7a52";
       const ramming = there(span(p, .2, .62));
       const muzzleX = g.x + Math.cos(angle) * g.length - slide, muzzleY = g.y + Math.sin(angle) * g.length;
       gunner(c, -32 - slide * .4, look, -22, -15);
       c.save(); c.translate(-slide, 0);
-      shape(c, "#6e7a52", [-3, -18, 7, -15, -22, -1, -32, 0, -32, -4]);
+      shape(c, wood, [-3, -18, 7, -15, -22, -1, -32, 0, -32, -4]);
       stroke(c, "#3a352c", 2, -32, -1, -36, -2);
-      box(c, "#6e7a52", -8, -18, 18, 6);
+      box(c, wood, -8, -18, 18, 6);
       c.restore();
       barrelFrame(c, g, angle, slide, () => {
         // Cast bronze tube with its reinforce rings, muzzle swell and cascabel.
@@ -159,7 +159,7 @@ window.HometreeArtillery = (() => {
         for (const [x, h] of [[-13, 14], [-3, 13.5], [9, 11], [32, 11.5]]) box(c, metal.band, x, -h / 2, 2.5, h);
         oval(c, metal.barrel, -16, 0, 2.8); oval(c, metal.band, 35, 0, 1.6, 4);
       });
-      wheel(c, 1 - slide, -12, 12, "#6e7a52", "#2f2b26", slide / 12);
+      wheel(c, 1 - slide, -12, 12, wood, "#2f2b26", slide / 12);
       if (ramming > 0) {
         stroke(c, "#8a6a40", 2, muzzleX + 30 - ramming * 30, muzzleY, muzzleX + 4 - ramming * 20, muzzleY);
         box(c, "#e8e0c6", muzzleX + 1 - ramming * 20, muzzleY - 3, 7, 6);
@@ -190,13 +190,13 @@ window.HometreeArtillery = (() => {
       wheel(c, 3, -10, 10.5, "#8a6b40", "#2f2b26");
     },
 
-    krupp(c, g, {angle, p, since, kick, crew}) {
-      const slide = kick * 8;
+    krupp(c, g, {angle, p, since, kick, crew, paint}) {
+      const slide = kick * 8, wood = paint?.carriage || "#3f5470", rim = paint?.wheel || "#4b6182";
       const open = span(p, .12, .26) - span(p, .72, .86);
       const bring = span(p, .28, .68);
       gunner(c, -34 + bring * 6, crew || looks.krupp, bring > 0 && bring < 1 ? -26 + bring * 16 : -24, -17);
       c.save(); c.translate(-slide, 0);
-      shape(c, "#3f5470", [-4, -17, 6, -15, -24, -1, -32, 0, -31, -4]);
+      shape(c, wood, [-4, -17, 6, -15, -24, -1, -32, 0, -31, -4]);
       stroke(c, "#20272f", 1.8, -32, -1, -37, -4);
       stroke(c, "#20272f", 2.2, -5, -6, -5, -15); oval(c, "#8d9398", -5, -6, 2.4);
       c.restore();
@@ -211,7 +211,7 @@ window.HometreeArtillery = (() => {
         oval(c, "#111315", 39, 0, 1.4, 2.6);
       });
       if (bring > 0 && bring < 1) { const x = -26 + bring * 16; box(c, "#c9a34c", x - 4, -20, 8, 5); shape(c, "#3b4146", [x + 4, -20, x + 9, -17.5, x + 4, -15]); }
-      wheel(c, 1 - slide, -11.5, 11.5, "#4b6182", "#20272f", slide / 11);
+      wheel(c, 1 - slide, -11.5, 11.5, rim, "#20272f", slide / 11);
       if (since < .5) oval(c, `rgba(225,224,210,${.7 - since})`, -13 - since * 12, -22 - since * 20, 3 + since * 10);
     },
 
@@ -236,13 +236,13 @@ window.HometreeArtillery = (() => {
       }
     },
 
-    fieldgun(c, g, {angle, since, p, kick, crew}) {
-      const slide = kick * 12;
+    fieldgun(c, g, {angle, since, p, kick, crew, paint}) {
+      const slide = kick * 12, body = paint?.carriage, shine = paint?.shine;
       const open = span(p, .08, .2) - span(p, .7, .82);
       const bring = span(p, .24, .66);
       gunner(c, -30, crew || looks.fieldgun, bring > 0 && bring < 1 ? -24 + bring * 14 : -20, -15, 7);
       // Box trail with its spade dug in behind.
-      shape(c, "#5c6045", [-2, -15, 6, -12, -28, 0, -38, 0, -37, -4]);
+      shape(c, body || "#5c6045", [-2, -15, 6, -12, -28, 0, -38, 0, -37, -4]);
       shape(c, "#3f4230", [-38, -5, -42, 3, -34, 1]);
       barrelFrame(c, g, angle, 0, () => {
         box(c, "#454934", -12, 1, 34, 5.5); box(c, "#8b9070", -12, 1, 34, 1.4);
@@ -256,11 +256,11 @@ window.HometreeArtillery = (() => {
         c.restore();
       });
       // Curved, riveted steel shield in front of the crew.
-      shape(c, "#646b47", [3, -37, 13, -41, 19, -35, 16, -16, 19, -3, 7, 0, 4, -12, 6, -23]);
-      shape(c, "#8b9270", [3, -37, 11, -39, 13, -23, 11, -8, 4, -12, 6, -23]);
+      shape(c, body || "#646b47", [3, -37, 13, -41, 19, -35, 16, -16, 19, -3, 7, 0, 4, -12, 6, -23]);
+      shape(c, shine || "#8b9270", [3, -37, 11, -39, 13, -23, 11, -8, 4, -12, 6, -23]);
       stroke(c, "#3f432f", 1.2, 5, -23, 17, -23);
       for (const [x, y] of [[7, -35], [15, -35], [8, -27], [15, -27], [7, -13], [15, -11], [8, -4], [15, -4]]) oval(c, "#383c29", x, y, 1);
-      wheel(c, 1, -11, 12, "#73785a", "#2e3025");
+      wheel(c, 1, -11, 12, shine || "#73785a", "#2e3025");
       if (bring > 0 && bring < 1) { const x = -24 + bring * 14; box(c, "#d1aa52", x - 4, -19, 9, 3.6); shape(c, "#8a8d7a", [x + 5, -19, x + 10, -17.2, x + 5, -15.4]); }
       // The spent brass case flies out as the breech opens.
       const eject = span(p, .1, .34);
@@ -315,16 +315,16 @@ window.HometreeArtillery = (() => {
     },
 
     // Short light gun that came apart into mule loads.
-    mountain(c, g, {angle, p, kick, crew}) {
+    mountain(c, g, {angle, p, kick, crew, paint}) {
       const slide = kick * 9, bring = span(p, .25, .65);
       gunner(c, -27, crew || looks.krupp, bring > 0 && bring < 1 ? -22 + bring * 12 : -18, -12, 7);
-      shape(c, "#6b6f4d", [-2, -13, 6, -11, -18, 0, -27, 0, -27, -3]);
+      shape(c, paint?.carriage || "#6b6f4d",  [-2, -13, 6, -11, -18, 0, -27, 0, -27, -3]);
       barrelFrame(c, g, angle, slide, () => {
         shape(c, "#4a5058", [-11, -6.5, 4, -6, 24, -4.5, 24, 4.5, 4, 6, -11, 6.5]);
         stroke(c, "#9aa4ae", 1.4, -8, -3.5, 22, -2.5);
         box(c, "#22262b", -11, -7, 3, 14); box(c, "#22262b", 21, -5.5, 3, 11);
       });
-      wheel(c, 1 - slide * .6, -9, 9, "#7a7f58", "#2f2b26", slide / 9);
+      wheel(c, 1 - slide * .6, -9, 9, paint?.carriage || "#7a7f58", "#2f2b26", slide / 9);
       if (bring > 0 && bring < 1) oval(c, "#c9a34c", -22 + bring * 12, -13, 4, 2.6);
     },
 
@@ -481,5 +481,25 @@ window.HometreeArtillery = (() => {
     return {x:(g.x + Math.cos(angle) * g.length) * SCALE, y:1 + (g.y + Math.sin(angle) * g.length) * SCALE};
   }
 
-  return {draw, muzzle};
+  // The field artillery each attacking army really brought, by army key.
+  const steel = {barrel:"#3a3f44", light:"#8a949c", band:"#222529"};
+  const enemyGuns = {
+    prussian:{name:"Krupp C/64 six-pounder", art:"krupp"},
+    ottoman:{name:"Krupp mountain gun", art:"mountain", paint:{carriage:"#66704a"}},
+    french:{name:"4-pounder La Hitte", art:"cannon", paint:{carriage:"#6e7a52"}},
+    french55:{name:"12-pounder canon-obusier", art:"cannon", paint:{carriage:"#66724c"}},
+    british:{name:"9-pounder muzzle-loader", art:"cannon", paint:{...steel, carriage:"#7d858c"}},
+    russian:{name:"9-pounder field gun", art:"cannon", paint:{carriage:"#4f6b48"}},
+    russian55:{name:"12-pounder field gun", art:"cannon", paint:{carriage:"#4f6b48"}},
+    confederate:{name:"12-pounder Napoleon", art:"cannon", paint:{carriage:"#7d7458"}},
+    russian77:{name:"9-pounder M1867", art:"krupp", paint:{carriage:"#4a6645", wheel:"#5a7852"}},
+    mahdist:{name:"captured Krupp mountain gun", art:"mountain", paint:{carriage:"#86714a"}},
+    boxer:{name:"Imperial Krupp mountain gun", art:"mountain", crew:"kansu", paint:{carriage:"#7a4034"}},
+    japan04:{name:"Type 31 75 mm gun", art:"krupp", paint:{carriage:"#7d6f42", wheel:"#948452"}},
+    japan14:{name:"Type 38 75 mm field gun", art:"fieldgun", paint:{carriage:"#80713f", shine:"#a39256"}},
+    german_liege:{name:"7.7 cm FK 96 n.A.", art:"fieldgun", paint:{carriage:"#5f6a5e", shine:"#849082"}},
+    russian14:{name:"76 mm M1902 Putilov gun", art:"fieldgun", paint:{carriage:"#4e6340", shine:"#728a5c"}}
+  };
+
+  return {draw, muzzle, enemyGuns};
 })();

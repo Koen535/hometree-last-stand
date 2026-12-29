@@ -536,6 +536,55 @@ window.HometreeUniforms = (() => {
     c.restore();
   }
 
+  // Poses of a horse going down. c: barrel centre, r: its tilt, head: poll and muzzle, legs: knee and hoof.
+  const pose = (x, y, r, head, legs, tail) => [x, y, r, ...head, ...legs, ...tail];
+  const horsePoses = {
+    stand:pose(0,-21,0, [22,-44,33,-31], [-14,-9,-13,-1, -8,-8,-7,-1, 9,-8,9,-1, 15,-9,16,-1], [-25,-10]),
+    side:pose(0,-8,.04, [28,-9,40,-2], [-2,-1,10,3, -9,1,0,6, 20,-2,33,1, 14,3,25,7], [-31,-1]),
+    knees:pose(3,-17,.42, [27,-24,34,-7], [-16,-9,-14,-1, -9,-8,-8,-1, 19,-1,8,-1, 22,0,13,0], [-24,-16]),
+    belly:pose(0,-10,.08, [26,-15,37,-3], [-5,-1,-17,0, 1,0,-10,2, 19,-1,7,0, 24,0,13,2], [-28,-5]),
+    rear:pose(-4,-31,-.95, [6,-64,19,-57], [-18,-11,-13,-1, -10,-10,-6,-1, 17,-34,23,-23, 20,-44,30,-36], [-24,-6]),
+    back:pose(0,-9,-.06, [27,-6,39,-2], [-20,-22,-12,-30, -8,-26,-15,-34, 9,-26,18,-28, 17,-20,13,-34], [-29,-2])
+  };
+  // Each way of falling: the poses it passes through and how long it takes.
+  const horseFalls = {
+    collapse:{through:["stand", "side"], time:.45},
+    pinned:{through:["stand", "side"], time:.55},
+    buckle:{through:["stand", "knees", "belly"], time:.7},
+    rear:{through:["stand", "rear", "side"], time:1},
+    flip:{through:["rear", "back"], time:.5}
+  };
+
+  /** A falling or fallen horse; progress runs from 0 (hit) to 1 (at rest). */
+  function drawFallenHorse(c, x, y, {army, seed = 0, facing = -1, fall, progress, scale = 1}) {
+    const a = armies[army], {through} = horseFalls[fall];
+    const at = Math.min(.999, Math.max(0, progress)) * (through.length - 1), step = Math.floor(at);
+    const ease = (at - step) ** (step ? 2 : 1.4), from = horsePoses[through[step]], to = horsePoses[through[step + 1]];
+    const [bx, by, r, hx, hy, nx, ny, ...rest] = from.map((v, i) => v + (to[i] - v) * ease);
+    const legs = rest.slice(0, 16), [tx, ty] = rest.slice(16);
+    const on = (dx, dy) => [bx + dx * Math.cos(r) - dy * Math.sin(r), by + dx * Math.sin(r) + dy * Math.cos(r)];
+    const hide = a.horse, hips = [[-13,3], [-7,5], [9,5], [15,3]];
+    const leg = i => {
+      const [sx, sy] = on(...hips[i]), [kx, ky, fx, fy] = legs.slice(i * 4, i * 4 + 4);
+      stroke(c, hide, 4.2, sx, sy, kx, ky); stroke(c, hide, 3, kx, ky, fx, fy); stroke(c, "#211c18", 3.6, fx, fy, fx + 2, fy);
+    };
+    c.save(); c.translate(x, y); c.scale(facing * SCALE * scale, SCALE * scale); c.lineCap = "round";
+    stroke(c, "#2a211b", 4, ...on(-18,-3), tx, ty);
+    leg(0); leg(2);
+    c.fillStyle = hide; c.beginPath();     c.ellipse(bx, by, 19, 10, r, 0, TAU); c.fill();
+    if (a.pinto && !a.general && Math.floor(seed) % 3) for (const [dx, dy, size] of [[-9,-1,7], [7,3,5]]) oval(c, "#efe8d8", ...on(dx, dy), size, size * .75);
+    shape(c, hide, [...on(8,-7), hx, hy - 3, hx + 5, hy + 2, ...on(19,3)]);
+    stroke(c, "#2a211b", 3, ...on(12,-8), hx - 1, hy - 2);
+    stroke(c, hide, 8, hx + 1, hy, nx - (nx - hx) * .3, ny - (ny - hy) * .3); stroke(c, hide, 5.5, hx + 1, hy, nx, ny);
+    shape(c, hide, [hx - 2, hy - 2, hx - 1, hy - 8, hx + 3, hy - 3]);
+    stroke(c, "#1b1714", 1.4, hx + 4, hy + 1, hx + 6, hy + 2);
+    // Saddle cloth in the army's colour.
+    shape(c, a.cavalry, [...on(-9,-10), ...on(5,-10), ...on(7,0), ...on(-11,0)]);
+    stroke(c, "#3a2b1e", 2.4, ...on(-7,-10), ...on(3,-10));
+    leg(1); leg(3);
+    c.restore();
+  }
+
   // Where a shell parts a man: the box holding the piece, its middle, and where the wound shows.
   const cuts = {
     head:{box:[-12,-58,24,26.5], middle:[0,-39], wound:[.5,-31.5,3.8,2]},
@@ -623,5 +672,5 @@ window.HometreeUniforms = (() => {
     return (kind === "flag" ? (mounted ? 96 : 82) : mounted || kind === "cavalry" ? 72 : 56) * SCALE;
   }
 
-  return {armies, cycle, drawSoldier, drawFlag, healthBarHeight};
+  return {armies, cycle, drawSoldier, drawFallenHorse, horseFalls, drawFlag, healthBarHeight};
 })();

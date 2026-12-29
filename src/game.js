@@ -2,7 +2,7 @@
   "use strict";
 
   const W = 1800, H = 700, TREE = 385;
-  const {armies, cycle, drawSoldier, drawFlag, healthBarHeight} = window.HometreeUniforms;
+  const {armies, cycle, drawSoldier, drawFallenHorse, horseFalls, drawFlag, healthBarHeight} = window.HometreeUniforms;
   const reactions = window.HometreeReactions;
   const artillery = window.HometreeArtillery;
   const maps = window.HometreeMaps;
@@ -15,6 +15,10 @@
   // The "+" behind each company.
   const RECRUIT_SPOTS = LANES.map(y => ({x:496, y:y-8}));
   const RECRUIT_COST = 45, REPLACE_COST = 40;
+  // Each company's breastwork: how much shellfire it takes, and how much of a burst reaches the men behind it.
+  const COVER_HP = 700, SHELTER = .35, SHELL_SPEED = 800;
+  const COVER_STYLE = {hometree:"logs", gettysburg:"stones", bighorn:"stones", sevastopol:"gabions", pleven:"gabions",
+    portarthur:"earth", mons:"earth", liege:"earth", tsingtao:"earth", tannenberg:"earth"};
   // The drum band stands right behind the centre company. Larger bands fill more of these places.
   const BAND_PLACES = [["officer",582,548],["flag",556,532],["drummer",558,566],["drummer",546,510],["bugler",546,588],["drummer",522,522],["bugler",522,576]];
   const BAND_SIZE = [0,3,5,7], BAND_HP = {officer:130, flag:110, drummer:90, bugler:90};
@@ -61,7 +65,7 @@
   const audio = window.HometreeAudio;
   const enemyArmy = () => scenario.enemy || cycle[(state.wave-1)%cycle.length];
   // Mixed armies (Peking) give each man his own uniform.
-  const armyOf = e => e.type==="champion" ? scenario.champion.key : scenario.enemies?.[e.id%scenario.enemies.length] || enemyArmy();
+  const armyOf = e => e.crew ? e.crew : e.type==="champion" ? scenario.champion.key : scenario.enemies?.[e.id%scenario.enemies.length] || enemyArmy();
   const defenderOf = s => scenario.defenders?.[Math.floor(s.seed*7)%scenario.defenders.length] || scenario.defender;
   const spotName = () => scenario.spot.toLowerCase();
   const aSpot = () => `${/^[AEIOU]/.test(scenario.spot)?"AN":"A"} ${scenario.spot}`;
@@ -73,6 +77,7 @@
   const ui = {gold:$("gold"), health:$("health"), bar:$("health-bar"), wave:$("wave"), army:$("army"), type:$("wave-type"), phase:$("phase"), message:$("message"), count:$("battle-count"), hint:$("canvas-hint"), special:$("special")};
   const modifierOf = plan => plan.modifier && {...modifiers[plan.modifier], ...scenario.modifierText?.[plan.modifier]};
 
+  const newCover = () => LANES.map(()=>COVER_HP);
   function reset() {
     if (state) silenceBugle();
     state = {
@@ -80,10 +85,10 @@
       waveDefeated:0, spawned:0, quota:0, spawnClock:0, time:0,
       branches:scenario.spots.map(([x,y]) => ({x,y,weapon:null,reload:0,since:99})), plan:planAttack(1,null,scenario),
       soldiers:[], enemies:[], projectiles:[], effects:[], fx:reactions.create(), obstacles:[],
-      incoming:[], tracers:[], barrage:[], hazard:4, special:0, rapid:0,
+      incoming:[], tracers:[], barrage:[], hazard:4, special:0, rapid:0, cover:newCover(),
       built:0, destroyed:0, band:{level:0, tune:"march", men:[]}, hover:null, ghost:null,
       aim:{x:1200,y:500,active:false}, shake:0, sound:state?state.sound:true, volley:0, cryClock:0, callClock:5,
-      countdown:0, won:false
+      countdown:0, won:false, bugles:[]
     };
     if (!testMode) for (let lane=0;lane<3;lane++) for (let i=0;i<STARTING_MEN;i++) enlist(lane);
     $("defeat-overlay").classList.add("hidden");
@@ -104,7 +109,7 @@
   }
   function scoutReport() {
     const modifier=modifierOf(state.plan);
-    return `Scouts report: ${state.plan.name.toLowerCase()} ${state.plan.frontName}.${gunCount()?" They are bringing up field guns.":""}${state.plan.boss?` The ${scenario.commander} leads it!`:""}${state.plan.champion?` ${scenario.champion.name} takes the field in person!`:""}${modifier?` ${modifier.name}: ${modifier.note}`:""}`;
+    return `Scouts report: ${state.plan.name.toLowerCase()} ${state.plan.frontName}.${gunCount()?` Enemy artillery: ${gunCount()} × ${enemyGun().name}.`:""}${state.plan.boss?` The ${scenario.commander} leads it!`:""}${state.plan.champion?` ${scenario.champion.name} takes the field in person!`:""}${modifier?` ${modifier.name}: ${modifier.note}`:""}`;
   }
   function updateSpecial() {
     const wait=Math.ceil(state.special), ready=state.phase==="battle"&&wait<=0;
@@ -155,14 +160,17 @@
     const horn=army.zulu?"horn":army.plains||army.hat==="turban"?null:"bugle";
     const options={x:blower?blower.x:W, gain:state.phase==="battle"?1:.5};
     if (blower&&horn&&(bugler||Math.random()<.6)) {
-      const stop=sound(horn,{...options, length:1.8});
-      if (stop) state.bugle={from:blower, stop};
+      const stop=sound(horn,options);
+      if (stop) state.bugles.push({from:blower, stop});
     } else sound(army.zulu?"shields":"drum",options);
     state.callClock=state.phase==="battle"?rand(7,12):rand(16,26);
   }
+  // Cuts off every call a man is still blowing, or all of them.
   function silenceBugle(from) {
-    if (!state.bugle || from&&state.bugle.from!==from) return;
-    state.bugle.stop(); state.bugle=null;
+    state.bugles=state.bugles.filter(call=>{
+      if (from&&call.from!==from) return true;
+      call.stop(); return false;
+    });
   }
   // Marching, galloping and shouting follow how many attackers are on the field.
   function updateAmbience(dt) {
@@ -263,19 +271,20 @@
     message(`${attack.startsWith(adjective.toLowerCase())?"":`${adjective} `}${attack} ${state.plan.frontName}! Point into the field to fire!`.replace(/^./,c=>c.toUpperCase()));
     state.cryClock=.8; state.special=0; state.hazard=4; rollInGuns(); enemyCall(); sync();
   }
-  // Light field guns come up with some attacks. The Zulu and the Plains nations had none.
+  const enemyGun = () => artillery.enemyGuns[enemyArmy()];
+  // Field batteries grow with the campaign. The Zulu and the Plains nations had none.
   function gunCount() {
-    const army=armies[enemyArmy()];
-    if (army.zulu||army.plains) return 0;
-    if (state.plan.modifier==="bombardment") return state.wave<6 ? 1 : 2;
-    return state.wave===FINAL_WAVE || state.wave>=6&&state.wave%3===0 ? 1 : 0;
+    if (!enemyGun()) return 0;
+    const {wave, plan}=state;
+    const battery=wave<5 ? 0 : wave<9 ? 1 : wave<14 ? 2 : 3;
+    return Math.min(4, battery+(plan.modifier==="bombardment"||wave===FINAL_WAVE ? 1 : 0));
   }
   function rollInGuns() {
-    const first=Math.floor(Math.random()*3);
+    const first=Math.floor(Math.random()*3), spec=enemyGun();
     for (let i=0;i<gunCount();i++) {
       const lane=(first+i)%3;
-      addEnemy(90000+state.wave*10+i,"gun",lane,false,W+50+i*90,LANES[lane]+rand(-12,12));
-      Object.assign(state.enemies.at(-1),{stop:rand(1360,1580), reload:3+i*2, salvos:3, rounds:0, since:99, armor:.8});
+      addEnemy(90000+state.wave*10+i,"gun",lane,false,W+50+i*70,LANES[lane]+(i>2?-28:0)+rand(-10,10));
+      Object.assign(state.enemies.at(-1),{spec, crew:spec.crew||enemyArmy(), stop:rand(1300,1600), reload:1.5+i*1.3, salvos:3, rounds:0, since:99, armor:.8, speed:70});
     }
   }
   function updateGun(e,dt) {
@@ -288,9 +297,9 @@
     if (e.x>e.stop) { e.x=Math.max(e.stop,e.x-e.speed*dt); e.moving=true; return; }
     e.reload-=dt;
     if (e.reload>0) return;
-    if (!e.rounds) { e.rounds=3; e.salvos--; e.target=gunTarget(); }
+    if (!e.rounds) { e.rounds=2; e.salvos--; e.target=gunTarget(); }
     fireGun(e);
-    e.rounds--; e.reload=e.rounds?.45:9;
+    e.rounds--; e.reload=e.rounds?.8:8;
   }
   // The salvo is laid on some part of the firing line, or on the works if no one holds it.
   function gunTarget() {
@@ -299,19 +308,35 @@
     const at=positionOf(men[Math.floor(Math.random()*men.length)]);
     return {x:at.x, y:at.y};
   }
+  // Direct fire: the shell flies flat from the muzzle to its mark. x and y are its track on the ground, z its height.
   function fireGun(e) {
-    const from={x:e.x-44, y:e.y-18};
-    state.incoming.push({fromX:from.x, fromY:from.y, x:e.target.x+scatter()*26, y:e.target.y+scatter()*12, works:e.target.works, t:1.1, flight:1.1});
+    const offset=artillery.muzzle(e.spec.art,-.04);
+    const from={x:e.x-offset.x, y:e.y, z:-offset.y};
+    const to={x:e.target.x+scatter()*26, y:e.target.y+scatter()*12};
+    const flight=Math.max(.2,distance(from,to)/SHELL_SPEED);
+    state.incoming.push({from, to, x:from.x, y:from.y, z:from.z, works:e.target.works, t:flight, flight});
     e.since=0;
-    reactions.smoke(state.fx,from.x,from.y,Math.PI,.8);
+    reactions.smoke(state.fx,from.x,from.y-from.z,Math.PI,.8);
     sound("fieldgun",{x:e.x, rate:1.25, gain:.7});
   }
+  // Moves a shell along its flight; a barricade standing in the way stops it.
+  function flyShell(shell,dt) {
+    const {from,to}=shell, before=shell.x;
+    shell.t-=dt;
+    const p=clamp(1-shell.t/shell.flight,0,1);
+    shell.x=from.x+(to.x-from.x)*p; shell.y=from.y+(to.y-from.y)*p; shell.z=from.z*(1-p)+10*p+Math.sin(p*Math.PI)*12;
+    const block=state.obstacles.find(o=>o.type==="barricade"&&o.hp>0&&before>o.x&&shell.x<=o.x&&Math.abs(o.y-shell.y)<24);
+    if (block) { shell.x=block.x; shell.y=block.y; shell.works=false; shell.t=0; }
+    if (shell.t<=0) shellBurst(shell);
+  }
+  const shelter = d => !d.kind && !d.sortie && state.cover[d.lane]>0 ? SHELTER : 1;
   // A small shell kills the few men closest to where it bursts and wounds some more.
   function shellBurst(shell) {
     const near=defendersOnField().map(d=>({d, gap:distance(positionOf(d),shell)})).filter(n=>n.d.hp>0&&n.gap<52).sort((a,b)=>a.gap-b.gap).slice(0,9);
     near.forEach(({d,gap},i)=>{
-      d.hp-=(i<2&&gap<34?130:35)*harm(); d.cause="blast"; d.blastX=shell.x; d.lean=positionOf(d).x<shell.x?-.6:.6;
+      d.hp-=(i<2&&gap<34?130:35)*harm()*shelter(d); d.cause="blast"; d.blastX=shell.x; d.lean=positionOf(d).x<shell.x?-.6:.6;
     });
+    if (shell.x>570&&shell.x<725) LANES.forEach((y,lane)=>{ if (Math.abs(shell.y-y)<36) state.cover[lane]=Math.max(0,state.cover[lane]-100); });
     for (const o of state.obstacles) if (distance(o,shell)<o.width+16) { o.hp-=110; if (o.hp<=0) state.destroyed++; }
     if (shell.works) state.health=Math.max(0,state.health-soft());
     reactions.blast(state.fx,shell.x,shell.y,34,true); state.shake=Math.max(state.shake,4); sound("explosion",{x:shell.x, rate:1.25, gain:.7});
@@ -461,7 +486,8 @@
         const hitY=p.py+(p.y-p.py)*t;
         const big=e.type==="champion"?1.6:e.type==="boss"?1.45:1;
         const gun=e.type==="gun";
-        if (gun && p.kind==="rifle" && e.salvos>1) continue;
+        // Shots laid on a gun are fired over the heads of the infantry in front of it.
+        if (p.atGun && !gun) continue;
         if (Math.abs(e.x-hitX)<(gun?30:15*big) && Math.abs((e.y-20*big-(e.z||0))-hitY)<(e.mounted?27:20)*big) {
           e.volleyHits.add(p.volley);
           const falloff=p.kind==="pellet"?Math.max(.35,1-p.travel/1200*.65):1;
@@ -489,8 +515,13 @@
     for (const s of state.soldiers) {
       const pos=soldierPosition(s); s.reload-=dt*drill; s.melee-=dt;
       // Men turn about to fire on attackers who have got past them to the wall.
-      const targets=state.enemies.filter(e=>e.hp>0 && !(e.type==="gun"&&e.salvos>1) && (e.x>pos.x-15 || e.x<walls.at(e.y)+100) && Math.abs(e.y-pos.y)<40);
-      const nearest=targets.reduce((best,e)=>!best||e.x<best.x?e:best,null);
+      const targets=state.enemies.filter(e=>e.hp>0 && e.type!=="gun" && (e.x>pos.x-15 || e.x<walls.at(e.y)+100) && Math.abs(e.y-pos.y)<40);
+      let nearest=targets.reduce((best,e)=>!best||e.x<best.x?e:best,null);
+      // With no attacker close, the standing rank turns on the nearest unlimbered gun, whichever lane it is in.
+      if (!nearest || s.row===1&&nearest.x-pos.x>260) {
+        const gun=state.enemies.filter(e=>e.type==="gun"&&e.hp>0&&e.x<=e.stop+1).sort((a,b)=>distance(a,pos)-distance(b,pos))[0];
+        if (gun) nearest=gun;
+      }
       if (!nearest) continue;
       const gap=nearest.x-pos.x, side=gap<-28?-1:1;
       s.facing=side;
@@ -500,7 +531,7 @@
         const targetX=nearest.x-(nearest.moving?nearest.speed*Math.max(0,gap/1000):0);
         const muzzle={x:pos.x+38*side, y:pos.y-(s.row?33:20)};
         const angle=Math.atan2(nearest.y-21-muzzle.y,targetX-muzzle.x)+rand(-.012,.012);
-        state.projectiles.push({x:pos.x+12*side,y:muzzle.y,px:pos.x,py:muzzle.y,vx:Math.cos(angle)*1000,vy:Math.sin(angle)*1000,kind:"rifle",damage:24*power,life:1.4,travel:0,volley:++state.volley,floor:nearest.y+rand(0,12)});
+        state.projectiles.push({x:pos.x+12*side,y:muzzle.y,px:pos.x,py:muzzle.y,vx:Math.cos(angle)*1000,vy:Math.sin(angle)*1000,kind:"rifle",atGun:nearest.type==="gun",damage:24*power,life:1.4,travel:0,volley:++state.volley,floor:nearest.y+rand(0,12)});
         reactions.smoke(state.fx,muzzle.x,muzzle.y,angle,scenario.rifle.smoke);
         s.reload=rand(...scenario.rifle.reload); s.since=0; sound("rifle",{x:pos.x,rate:scenario.rifle.pitch});
       }
@@ -649,10 +680,7 @@
       victim.hp-=30*harm(); victim.cause=undefined; state.tracers.push({x1:1500, y1:330, x2:pos.x, y2:pos.y-24, life:.18});
       reactions.spray(state.fx,pos.x,pos.y,27,-1,6); sound("rifle",{x:1500}); state.hazard=rand(2.5,4);
     }
-    for (const shell of state.incoming) {
-      shell.t-=dt;
-      if (shell.t<=0) shellBurst(shell);
-    }
+    for (const shell of state.incoming) flyShell(shell,dt);
     state.incoming=state.incoming.filter(shell=>shell.t>0);
   }
   function record(key,value) {
@@ -665,7 +693,7 @@
       record(key,Math.max(state.wave,Number(localStorage.getItem(key))||0));
     } catch (_) {}
     const bonus=80+12*Math.min(state.wave,FINAL_WAVE), final=state.wave===FINAL_WAVE;
-    state.gold+=bonus; state.health=Math.min(100,state.health+10); state.wave++; state.phase="prep"; state.projectiles=[]; state.incoming=[]; state.barrage=[]; state.rapid=0; sound("clear");
+    state.gold+=bonus; state.health=Math.min(100,state.health+10); state.wave++; state.phase="prep"; state.projectiles=[]; state.incoming=[]; state.barrage=[]; state.rapid=0; state.cover=newCover(); sound("clear");
     state.plan=planAttack(state.wave,state.plan,scenario);
     if (final) return win();
     state.countdown=COUNTDOWN;
@@ -807,10 +835,22 @@
     ctx.restore();
   }
   function paintBody(c,body,x,y) {
-    const upright=Math.abs(Math.cos(body.rot)), pivot=body.part==="horse"?26:24;
+    const upright=Math.abs(Math.cos(body.rot)), pivot=24;
     const look={army:body.army,kind:body.kind,seed:body.seed,facing:body.facing,part:body.part,scale:body.scale,sever:body.sever,piece:body.piece,moving:false};
     c.save();
-    if(body.part==="wreck") {
+    if(body.part==="horse") {
+      const middle=14*(body.scale||1);
+      c.translate(x,y-body.z-middle);c.rotate(body.rot);c.translate(0,middle);
+      drawFallenHorse(c,0,0,{...look,fall:body.fall,progress:body.age/horseFalls[body.fall].time});
+    } else if(body.part==="bolt") {
+      // The riderless horse gallops off, sometimes with its rider still caught in the stirrup.
+      c.translate(x,y);
+      if(body.drag) {
+        c.save();c.translate(-body.facing*6,-6+Math.abs(Math.sin(body.age*17))*-3);c.rotate(-body.facing*(Math.PI/2+Math.sin(body.age*13)*.12));
+        drawSoldier(c,0,0,{...look,part:"rider"});c.restore();
+      }
+      drawSoldier(c,0,0,{...look,part:"horse",moving:true,charging:true,time:body.age});
+    } else if(body.part==="wreck") {
       // Broken wheels and the barrel lying where it fell.
       c.translate(x,y);
       line(c,-30,2,14,-9,"#5b5f45",7); line(c,-8,-14,30,-4,"#3c4046",9); line(c,30,-4,35,-3,"#1f2226",11);
@@ -828,7 +868,8 @@
   // Once a body has come to rest it is painted once and reused, so the field can stay littered.
   function drawBody(body) {
     ctx.globalAlpha=clamp(body.life,0,1);
-    if(!body.sprite&&!body.airborne&&Math.abs(body.vx)<1) {
+    const settled=!body.airborne&&Math.abs(body.vx)<1&&(!body.fall||body.age>=horseFalls[body.fall].time);
+    if(!body.sprite&&settled) {
       const size=180*(body.scale||1);
       body.sprite=document.createElement("canvas");body.sprite.width=size;body.sprite.height=size*.75;
       paintBody(body.sprite.getContext("2d"),body,size/2,size*.55);
@@ -850,7 +891,8 @@
     reactions.drawStains(ctx,state.fx);
     const actors=[];
     for(const slice of walls.slices(scenario.theme,maps.material(scenario.theme),state.health))actors.push({y:slice.y,draw:()=>slice.draw(ctx)});
-    actors.push(...bandActors());
+    drawTrenches();
+    actors.push(...bandActors(), ...coverActors());
     for(const o of state.obstacles)actors.push({y:o.y,draw:()=>drawObstacle(o)});
     for(const body of state.fx.bodies)actors.push({y:body.y-(body.airborne?0:8),draw:()=>drawBody(body)});
     for(const s of state.soldiers) {
@@ -872,12 +914,11 @@
     for(const t of state.tracers) line(ctx,t.x1,t.y1,t.x2,t.y2,"#f8e7aecc",1.5);
     for(const e of state.effects){ctx.globalAlpha=clamp(e.life/e.max,0,1);ellipse(ctx,e.x,e.y,e.size,e.size,e.kind==="explosion"?"#e0b66f":e.kind==="rubble"?maps.material(scenario.theme).dark:"#e9dcc0");}ctx.globalAlpha=1;
     drawWeather();
-    // Enemy shells in flight, with a mark where each is about to fall.
+    // Enemy shells skimming in, each with its shadow.
     for(const shell of state.incoming) {
-      ctx.strokeStyle="#c0392b99";ctx.lineWidth=1.5;ctx.setLineDash([4,4]);ctx.beginPath();ctx.ellipse(shell.x,shell.y,26,9,0,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
-      const at=p=>({x:shell.fromX+(shell.x-shell.fromX)*p, y:shell.fromY+(shell.y-shell.fromY)*p-Math.sin(p*Math.PI)*170});
-      const p=clamp(1-shell.t/shell.flight,0,1), here=at(p), back=at(Math.max(0,p-.05));
-      line(ctx,back.x,back.y,here.x,here.y,"#8a877a88",3); ellipse(ctx,here.x,here.y,4.5,4.5,"#2f3134");
+      const x=shell.x, y=shell.y-shell.z, length=Math.min(46,shell.from.x-x), slope=(shell.to.y-shell.from.y)/(shell.to.x-shell.from.x);
+      ellipse(ctx,x,shell.y,7,2,"#2f3a2455");
+      line(ctx,x+length,y+length*slope,x,y,"#f4e3b0aa",2.5); ellipse(ctx,x,y,5,3.5,"#2f3134");
     }
     drawControls();
     drawChampionBar();
@@ -890,6 +931,39 @@
       const {x,y}=state.aim;ctx.strokeStyle="#f4f1d8";ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,y,10,0,Math.PI*2);ctx.stroke();line(ctx,x-16,y,x-6,y,"#f4f1d8",1);line(ctx,x+6,y,x+16,y,"#f4f1d8",1);line(ctx,x,y-16,x,y-6,"#f4f1d8",1);line(ctx,x,y+6,x,y+16,"#f4f1d8",1);
     }
     ctx.restore();
+  }
+  // The dug floor each company stands in, just behind its breastwork.
+  function drawTrenches() {
+    for (const lane of LANES) {
+      ctx.fillStyle="#4a3a2866";ctx.beginPath();ctx.moveTo(580,lane-32);ctx.lineTo(646,lane-32);ctx.lineTo(680,lane+31);ctx.lineTo(614,lane+31);ctx.closePath();ctx.fill();
+      line(ctx,580,lane-32,614,lane+31,"#c2ab7d99",3);
+    }
+  }
+  // The breastwork in front of each company, in pieces that are knocked out as it is shelled.
+  function coverActors() {
+    const style=COVER_STYLE[scenario.id]||"sacks";
+    return LANES.flatMap((lane,index)=>Array.from({length:9},(_,i)=>{
+      const across=-6+i*1.5, x=661+across*3.4, y=lane+across*4.8;
+      const standing=(i*5%9+.5)/9<state.cover[index]/COVER_HP;
+      return {y:y+2, draw:()=>drawCoverPiece(x,y+3,style,standing,i)};
+    }));
+  }
+  function drawCoverPiece(x,y,style,standing,i) {
+    if (!standing) { ellipse(ctx,x-3,y,7,2.5,"#6d5a3c"); ellipse(ctx,x+5,y+2,4,2,"#8a7650"); return; }
+    ellipse(ctx,x+2,y+1,10,3,"#2f3a2444");
+    if (style==="earth") {
+      ellipse(ctx,x,y-4,11,8,"#7d6541"); ellipse(ctx,x-1,y-7,8,4,"#9c8256");
+      if (i%3===0) line(ctx,x-6,y-9,x+5,y-6,"#5d4a30",2);
+    } else if (style==="stones") {
+      ellipse(ctx,x,y-4,9,6,"#77766c"); ellipse(ctx,x-2,y-9+i%2*2,6,4,"#9b998c");
+    } else if (style==="logs") {
+      line(ctx,x-4,y-4,x+5,y+2,"#5f4a2e",8); line(ctx,x-4,y-11,x+5,y-5,"#8a6b42",7); ellipse(ctx,x-4,y-11,3,3.5,"#c2a06a");
+    } else if (style==="gabions") {
+      ctx.fillStyle="#8d7246";ctx.fillRect(x-6,y-16,12,17); ellipse(ctx,x,y-16,6,3,"#6d5636");
+      for (let j=0;j<4;j++) line(ctx,x-6,y-13+j*4,x+6,y-12+j*4,"#5f4a2a",1.2);
+    } else {
+      for (const [dx,dy] of [[-1,-3],[2,0],[0,-10]]) { ellipse(ctx,x+dx,y+dy,9,5,"#8f8058"); ellipse(ctx,x+dx-1,y+dy-1,7,3.5,"#c3b283"); }
+    }
   }
   function bandActors() {
     const sounding=state.band.tune!=="rest"&&state.phase!=="defeat";
@@ -943,12 +1017,11 @@
     const marker=bandMarker();
     drawPlus(marker.x,marker.y,level?`BAND ${"★".repeat(level)}`:"DRUM BAND",{hot:hover?.kind==="band"});
   }
-  // The enemy's light field gun, facing the defenders: a mountain gun, or a quick-firer after 1900.
+  // An enemy field gun and its crew, laid on the defenders.
   function drawGun(e) {
-    const art=["japan04","japan14","german_liege","russian14"].includes(armyOf(e))?"fieldgun":"mountain";
     ellipse(ctx,e.x,e.y+2,36,6,"#2f3a2444");
     ctx.save();ctx.translate(e.x,e.y);ctx.scale(-1,1);
-    artillery.draw(ctx,art,{x:0,y:0,angle:-.12,since:e.since,period:9,progress:clamp(e.since/3,0,1),time:state.time,crew:uniformOf(armyOf(e))});
+    artillery.draw(ctx,e.spec.art,{x:0,y:0,angle:-.04,since:e.since,period:9,progress:clamp(e.since/3,0,1),time:state.time,crew:uniformOf(e.crew),paint:e.spec.paint});
     ctx.restore();
     drawHealthBar(e.x,e.y-62,e.hp,e.maxHp,44);
   }

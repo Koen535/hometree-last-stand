@@ -65,8 +65,8 @@ window.HometreeAudio = (() => {
     }
   }
 
-  // length cuts a clip short with a fade. The returned function silences it at once.
-  function play(name, {x = 900, gain = 1, rate = 1, delay = 0, length} = {}) {
+  // The returned function silences the clip at once.
+  function play(name, {x = 900, gain = 1, rate = 1, delay = 0} = {}) {
     if (!enabled || !context || context.state !== "running") return;
     const list = clips[name];
     if (!list || !list.length) return;
@@ -88,14 +88,8 @@ window.HometreeAudio = (() => {
     }
     source.onended = () => { voices[name]--; };
     source.start(now + delay);
-    if (length) {
-      level.gain.setValueAtTime(volume * gain, now + delay + length - .25);
-      level.gain.linearRampToValueAtTime(0, now + delay + length);
-      source.stop(now + delay + length);
-    }
     return () => {
-      level.gain.cancelScheduledValues(context.currentTime);
-      level.gain.setValueAtTime(0, context.currentTime);
+      level.gain.value = 0;
       source.stop();
     };
   }
