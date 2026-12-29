@@ -9,6 +9,7 @@ The game opens on a war map. Pick a battle, choose Campaign or Field test, and t
 | Battle | You defend with | Against | Arsenal | Special order (Space) |
 | --- | --- | --- | --- | --- |
 | The Hometree | Forest riflemen | Five armies of the 1870s | Bombard to 1914 field gun | Rapid fire |
+| The Alamo, 1836 | Texian volunteers | Mexicans | Gonzales cannon, Tennessee long rifles, 18-pounder, loaded muskets | Bowie knives! |
 | Sevastopol, 1855 | Russians | French | Carronade, 36-pounder, mortar, Konstantinov rocket | Ship broadside |
 | Little Round Top, 1863 | 20th Maine | Confederates | Napoleon, Parrott, coffee mill gun, 3-inch rifle | Bayonets! |
 | Little Bighorn, 1876 | 7th Cavalry | Lakota and Cheyenne | Carbine section, Winchester scout, Sharps hunter, twin Colts, howitzer, Gatling | Garryowen charge |

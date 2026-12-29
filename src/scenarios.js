@@ -21,6 +21,7 @@ window.HometreeScenarios = (() => {
     mauser:rifle("Mauser M1889", 1.8, 2.1, .08, 1.08),
     springfield:rifle("Springfield rifle-musket", 2.7, 3.2, .5, .72),
     trapdoor:rifle("Springfield 1873 carbine", 1.9, 2.3, .26, .92),
+    longrifle:rifle("Kentucky long rifle", 2.6, 3.1, .42, .8),
     musket:rifle("rifled musket", 2.8, 3.3, .5, .75),
     enfield:rifle("Lee-Enfield SMLE", 1.3, 1.6, .08, 1.12),
     remington:rifle("Remington rolling-block", 2.3, 2.7, .34, .88),
@@ -37,6 +38,7 @@ window.HometreeScenarios = (() => {
     germany:{anthem:tune("germany-anthem", "Heil dir im Siegerkranz"), march:tune("germany-march", "Preußens Gloria")},
     belgium:{anthem:tune("belgium-anthem", "La Brabançonne"), march:tune("france-march", "Sambre et Meuse")},
     union:{anthem:tune("usa-anthem", "The Star-Spangled Banner"), march:tune("usa-march", "a Union march")},
+    texas:{anthem:tune("usa-anthem", "The Star-Spangled Banner"), march:tune("usa-march", "a frontier march")},
     coalition:{anthem:tune("usa-anthem", "The Star-Spangled Banner"), march:tune("britain-march", "Rule, Britannia!")},
     khartoum:{anthem:tune("britain-anthem", "God Save the Queen"), march:tune("ottoman-march", "a Khedival march")},
     forest:{anthem:tune("france-march", "Sambre et Meuse"), march:tune("forest-march", "Alte Kameraden")}
@@ -63,6 +65,26 @@ window.HometreeScenarios = (() => {
       commander:"enemy colonel",
       champion:{name:"The Iron Marshal", title:"He has felled a hundred forests", army:"prussian", hp:9000, mounted:true,
         look:{coat:"#3b3f45", trim:"#d8b35a", horse:"#1d1a19", cavalry:"#3b3f45", beard:"#c9c6bd"}}
+    },
+    {
+      id:"alamo", title:"The Alamo", place:"San Antonio de Béxar, Texas", year:"March 1836", at:[-101,22],
+      blurb:"Thirteen days under the red flag of no quarter. Crockett, Bowie and Travis hold the old mission walls with long rifles and cannon full of horseshoes while Santa Anna's columns form for the final assault.",
+      hold:"The Alamo", fallen:"The walls are taken. Remember the Alamo!", spot:"GUN PLATFORM", troops:"Volunteers",
+      theme:"alamo", defender:"texian", defenders:["texian", "tennessee", "texian", "greys"], enemy:"mexican", cavalry:true, gold:320, rifle:rifles.longrifle, tunes:tunes.texas, flagAt:[206,196],
+      deck:["line", "grenadier", "bayonet", "cavalry", "great", "combined"],
+      names:{line:"Soldado columns", grenadier:"Grenadier companies", bayonet:"El Degüello", cavalry:"Dolores lancers", great:"The final dawn assault", combined:"Four-column assault"},
+      modifiers:["night", "fog", "bombardment", "march", "veterans"],
+      arms:[
+        arm("canister", "cannon", 120, 3.2, 56, 780, {name:"The Gonzales cannon", sub:"\"COME AND TAKE IT\" · SCRAP SHOT", scatter:75, pellets:12, sound:["canister"], smoke:1.6}),
+        arm("volley", "squad", 190, 2.6, 42, 1200, {name:"Crockett's Tennesseans", sub:"LONG RIFLES · VOLLEY", spread:.025, pellets:4, sound:["rifle",.8], smoke:.8}),
+        arm("round", "cannon", 330, 3.4, 150, 750, {name:"The 18-pounder", sub:"SOUTHWEST CORNER · SOLID SHOT", scatter:55, sound:["bombard",1.15], smoke:2, paint:{barrel:"#34373a", light:"#6e7377", band:"#222427"}}),
+        arm("bullets", "scout", 420, .3, 18, 1100, {name:"Marksman with loaded muskets", sub:"HANDED UP READY TO FIRE", spread:.022, sound:["rifle",1.1], smoke:.55})
+      ],
+      spots:[[396,540,"wall",80],[262,522,"mud",100],[108,514,"mud",90],[382,430,"deck",72],[226,420,"deck",80],[70,412,"deck",80],[322,338,"deck",74],[110,300,"deck",74],[388,262,"deck",62]],
+      special:{name:"Bowie knives!", kind:"charge"},
+      commander:"Mexican colonel",
+      champion:{name:"General Santa Anna", title:"The Napoleon of the West", army:"mexican", hp:9000, mounted:true,
+        look:{coat:"#1c2648", trim:"#e2c064", horse:"#d9d4c8", cavalry:"#1c2648", mounted:"bicorne"}}
     },
     {
       id:"sevastopol", title:"Sevastopol", place:"Crimea", year:"September 1855", at:[50,53],

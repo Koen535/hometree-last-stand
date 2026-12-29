@@ -18,6 +18,7 @@ window.HometreeWorks = (() => {
   // For each scenario: the plain breastwork, the raised one and the belt, each [drawing, name].
   const plans = {
     hometree:["logs", ["palisade", "Timber palisade"], ["stakes", "Sharpened stakes"]],
+    alamo:["logs", ["palisade", "Crockett's palisade"], ["abatis", "Abatis of felled cottonwoods"]],
     sevastopol:["gabions", ["gabions2", "Double gabion parapet"], ["abatis", "Abatis of felled trees"]],
     gettysburg:["stones", ["wall", "High stone wall"], ["rails", "Fence-rail abatis"]],
     bighorn:["stones", ["horses", "Dead-horse barricade"], ["lariats", "Staked lariat lines"]],

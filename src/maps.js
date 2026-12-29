@@ -7,6 +7,7 @@ window.HometreeMaps = (() => {
 
   const themes = {
     forest:{sky:["#c6d9c4","#e2e5ca"], sun:"#f3edcf", halo:"#eee9c7", far:"#aabfa5", mid:"#94ad93", ground:["#b4c6a3","#c7d0ac","#b4c39d"], tuft:"#8fa881", trees:["#789779","#829f81"], tree:"pine", note:"the old woods"},
+    alamo:{sky:["#a9c2d8","#f6ddb6"], sun:"#fdeab0", halo:"#f9dc9c", far:"#bda98c", mid:"#a99670", ground:["#cdb27c","#d8c08a","#bfa36e"], tuft:"#8f8448", trees:["#687a44","#7c8a50"], tree:"thorn", note:"the road to Béxar"},
     crimea:{sky:["#b9c2cc","#ead9c2"], sun:"#f4dfb4", halo:"#efd3a4", far:"#a8a49c", mid:"#97907a", ground:["#b2a983","#c2b78e","#a49a75"], tuft:"#837b55", trees:["#7b7a4e","#8d8150"], tree:"autumn", note:"the Malakoff road", sea:"#7c98a8"},
     pennsylvania:{sky:["#b5d0e0","#ecead4"], sun:"#f8f1cc", halo:"#f3ecbf", far:"#93aab2", mid:"#7f9a78", ground:["#a9b97c","#bec687","#9aab70"], tuft:"#738a4a", trees:["#4f7350","#66824f"], tree:"pine", note:"the Devil's Den"},
     lorraine:{sky:["#bfd0da","#e9e5cf"], sun:"#f4efd4", halo:"#eeeacb", far:"#a9b9a4", mid:"#8ea482", ground:["#b9bd82","#d2c585","#aeb476"], tuft:"#8f9455", trees:["#5f7f58","#6d8b60"], tree:"poplar", note:"the Mance ravine"},
@@ -24,6 +25,7 @@ window.HometreeMaps = (() => {
 
   // Stone, earth or concrete of each position, and the outline of the mass behind the guns.
   const materials = {
+    alamo:{face:"#cbb58c", dark:"#a08a64", light:"#e3d2ac", mass:[0,452, 190,452, 300,490, 420,548, 444,H]},
     crimea:{face:"#a8906a", dark:"#80694a", light:"#c7b189", mass:[0,330, 90,292, 250,318, 330,372, 420,500, 452,H]},
     pennsylvania:{face:"#8f918a", dark:"#676a65", light:"#b6b8ad", mass:[0,330, 70,300, 150,322, 214,268, 300,330, 372,318, 420,470, 450,H]},
     lorraine:{face:"#b7ab92", dark:"#8c806a", light:"#d3c9b0", mass:[0,430, 360,430, 420,520, 436,H]},
@@ -115,6 +117,12 @@ window.HometreeMaps = (() => {
 
   // Distant features that make each theatre recognisable.
   const features = {
+    // Béxar across the river, with the red flag of no quarter on the church tower.
+    alamo(c) {
+      for (let i = 0; i < 9; i++) house(c, 960 + i * 52 + (i > 3 ? 46 : 0), 402 - i % 3 * 4, 42, 22 + i % 4 * 5, i % 2 ? "#e6d3ac" : "#d3b98c", "#a9694a");
+      spire(c, 1190, 398, 70);
+      line(c, 1190, 280, 1190, 244, "#5f4a2f", 3); shape(c, "#b8261f", [1191,244, 1232,250, 1222,258, 1234,266, 1191,268]);
+    },
     crimea(c, theme) {
       box(c, theme.sea, 760, 330, 1040, 62); warship(c, 980, 368, .7); warship(c, 1220, 378, .9);
       for (let i = 0; i < 9; i++) house(c, 1390 + i * 42, 400 - i % 3 * 5, 34, 24 + i % 4 * 7, "#e6dcc4", "#8c7b66");
@@ -314,6 +322,20 @@ window.HometreeMaps = (() => {
 
   // Buildings and walls crowning the position, behind the guns.
   const crowns = {
+    // The mission church: the curved parapet, arched door, niches and twin windows.
+    alamo(c, m) {
+      c.fillStyle = m.face; c.beginPath(); c.moveTo(8, 460); c.lineTo(8, 262); c.lineTo(66, 262);
+      c.bezierCurveTo(92, 262, 90, 236, 108, 232); c.bezierCurveTo(116, 204, 176, 204, 184, 232);
+      c.bezierCurveTo(202, 236, 200, 262, 226, 262); c.lineTo(286, 262); c.lineTo(286, 460); c.fill();
+      c.strokeStyle = m.light; c.lineWidth = 7; c.stroke();
+      for (let i = 0; i < 60; i++) box(c, i % 2 ? m.dark + "66" : m.light + "99", 14 + (i * 47) % 252, 268 + (i * 29) % 180, 16, 8);
+      box(c, m.light, 8, 328, 278, 7);
+      const arch = (x, y, w, h) => { box(c, "#4a3b2a", x - w / 2, y, w, h); oval(c, "#4a3b2a", x, y, w / 2); };
+      c.strokeStyle = m.dark; c.lineWidth = 9; c.beginPath(); c.arc(146, 386, 34, Math.PI, TAU); c.stroke();
+      arch(146, 386, 50, 74);
+      for (const x of [62, 230]) { arch(x, 290, 22, 26); arch(x, 372, 18, 34); }
+      arch(146, 290, 24, 28);
+    },
     pennsylvania(c, m) { for (const [x, y, rx] of [[20,344,48], [150,326,38], [234,296,30], [360,330,34]]) { oval(c, m.dark, x, y, rx, rx * .7); oval(c, m.face, x - 4, y - 4, rx * .8, rx * .52); } },
     lorraine(c) { house(c, 16, 432, 150, 150, "#d5c8ab", "#a4503b"); house(c, 182, 432, 96, 96, "#c8bb9d", "#8f4636"); spire(c, 64, 282, 40); },
     balkan(c, m) { gabions(c, 4, 282, 116, 26); },
@@ -395,7 +417,7 @@ window.HometreeMaps = (() => {
   }
 
   // Where smoke rises in the distance, per theatre.
-  const smoke = {crimea:[1500,370], pennsylvania:[960,370], lorraine:[1530,372], balkan:[1410,370], natal:[196,350], sudan:[1400,360], peking:[900,380], liaodong:[895,270], mons:[1226,252], liege:[960,374], shandong:[842,372], bighorn:[1290,352], tannenberg:[1100,366]};
+  const smoke = {crimea:[1500,370], pennsylvania:[960,370], lorraine:[1530,372], balkan:[1410,370], natal:[196,350], sudan:[1400,360], peking:[900,380], liaodong:[895,270], mons:[1226,252], liege:[960,374], shandong:[842,372], bighorn:[1290,352], tannenberg:[1100,366], alamo:[1080,378]};
 
   // Small signs of life drawn over the still landscape every frame.
   function ambient(c, scenario, time) {
@@ -411,7 +433,7 @@ window.HometreeMaps = (() => {
       line(c, x - 7, y - wing, x, y, "#59665a", 1.5); line(c, x, y, x + 7, y - wing, "#59665a", 1.5);
     }
     // Drifting dust, petals or leaves.
-    const fleck = {balkan:"#b0763c", pennsylvania:"#c9d59a", forest:"#8faf6f", sudan:"#e9d29a", natal:"#d9c486", bighorn:"#d8c58a"}[scenario.theme];
+    const fleck = {balkan:"#b0763c", pennsylvania:"#c9d59a", forest:"#8faf6f", sudan:"#e9d29a", natal:"#d9c486", bighorn:"#d8c58a", alamo:"#d9c08a"}[scenario.theme];
     if (fleck) for (let i = 0; i < 18; i++) {
       const x = W - (time * (22 + i % 5 * 7) + i * 211) % (W + 40), y = 300 + (i * 73) % 340 + Math.sin(time * 1.3 + i) * 14;
       oval(c, fleck, x, y, 3, 1.7);

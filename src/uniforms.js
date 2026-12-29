@@ -59,7 +59,16 @@ window.HometreeUniforms = (() => {
     belgian:{name:"Belgian", style:"greatcoat", hat:"shako", flag:"Belgian", gaiters:"#3b332a",
       coat:"#27304a", trim:"#b8382c", pants:"#596277", boots:"#1f1a16", strap:"#2a2017", pack:"#5a4a33"},
     german_liege:{name:"German", style:"plain", hat:"covered", capColor:"#77775c", number:true, mounted:"czapka_covered", flag:"German", highBoots:true,
-      pennon:["#1c1b19","#f5f2e8"], coat:"#6f7a6b", trim:"#b23a32", pants:"#687264", boots:"#5a3f27", strap:"#6d5130", pack:"#8a6a44", horse:"#5d4532"}
+      pennon:["#1c1b19","#f5f2e8"], coat:"#6f7a6b", trim:"#b23a32", pants:"#687264", boots:"#5a3f27", strap:"#6d5130", pack:"#8a6a44", horse:"#5d4532"},
+    // The Alamo garrison had no uniform: settlers, Tennesseans in fur caps and the grey-jacketed New Orleans Greys.
+    texian:{name:"Texian", style:"forest", hat:"campaign", capColor:"#6a4f34", flag:"Texas1824",
+      coat:"#8a6240", trim:"#c9ab78", pants:"#6f6049", boots:"#3a2a1b", strap:"#4a3523", pack:"#9b8c68"},
+    tennessee:{name:"Texian", style:"forest", hat:"coonskin", flag:"Texas1824",
+      coat:"#b08c58", trim:"#7a5a38", pants:"#8d7048", boots:"#6b4a2c", strap:"#4a3523", pack:"#7c6645"},
+    greys:{name:"Texian", style:"plain", hat:"forage", flag:"Texas1824",
+      coat:"#7f858a", trim:"#3d4248", pants:"#666b70", boots:"#2a241f", strap:"#3b2f22", pack:"#8d7a55"},
+    mexican:{name:"Mexican", style:"british", hat:"shako36", mounted:"cuirassier", flag:"Mexican", sabre:true, pennon:["#c8332d","#f5f2e8"],
+      coat:"#27396b", trim:"#c5352d", pants:"#d9d4c2", boots:"#2a211b", strap:"#f1eddc", pack:"#4a3b2a", horse:"#4f382a", cavalry:"#27396b"}
   };
   for (const a of Object.values(armies)) {
     a.horse = a.horse || "#6f4c33"; a.cavalry = a.cavalry || a.coat;
@@ -149,6 +158,14 @@ window.HometreeUniforms = (() => {
       box(c, "#3f6238", 0, 0, 60, 40); box(c, "#d9b354", 0, 0, 60, 3); box(c, "#d9b354", 0, 37, 60, 3);
       box(c, "#e6c36a", 27.5, 20, 5, 14);
       for (const [x, y, r] of [[30, 13, 8], [22, 18, 6], [38, 18, 6]]) oval(c, "#e6c36a", x, y, r, r);
+    } else if (name === "Texas1824") { // the Mexican tricolour with the year of the lost constitution
+      box(c, "#2f7a4a", 0, 0, 20, 40); box(c, "#f5f2e8", 20, 0, 20, 40); box(c, "#c8332d", 40, 0, 20, 40);
+      c.fillStyle = "#1c1b19"; c.font = "bold 11px Georgia"; c.textAlign = "center"; c.fillText("1824", 30, 24);
+    } else if (name === "Mexican") { // eagle on the cactus inside a laurel
+      box(c, "#2f7a4a", 0, 0, 20, 40); box(c, "#f5f2e8", 20, 0, 20, 40); box(c, "#c8332d", 40, 0, 20, 40);
+      c.strokeStyle = "#4f7a3a"; c.lineWidth = 2; c.beginPath(); c.arc(30, 20, 8, .15 * Math.PI, .85 * Math.PI); c.stroke();
+      oval(c, "#6b4a2a", 30, 19, 3.5, 4.5); oval(c, "#6b4a2a", 31, 14, 2, 2.2);
+      shape(c, "#6b4a2a", [28,18, 22,13, 24,19, 28,22]); shape(c, "#6b4a2a", [32,18, 38,13, 36,19, 32,22]);
     } else if (name === "German") {
       box(c, "#1c1b19", 0, 0, 60, 14); box(c, "#f5f2e8", 0, 14, 60, 13); box(c, "#c22f2b", 0, 27, 60, 13);
     } else if (name === "Japanese") { // army colour: rising sun
@@ -192,6 +209,15 @@ window.HometreeUniforms = (() => {
     } else if (hat === "peaked") { // 1914 service dress cap
       shape(c, a.capColor, [-7,-38, -5.5,-43, 6,-43.5, 7,-39, 5.5,-36, -5,-36]);
       box(c, "#6f6340", -5, -37.5, 11, 2); shape(c, "#3a2a1b", [4,-36, 11,-33.5, 4,-33.5]); oval(c, "#d4ad51", 1.5, -40, 1.2, 1.2);
+    } else if (hat === "shako36") { // tall leather shako with cords and pompom
+      shape(c, "#1b1a19", [-4,-37, -5.5,-49, 6.5,-49, 5.5,-37]); box(c, "#d4ad51", -5, -47, 11, 1.5);
+      shape(c, "#161514", [4,-37, 11,-35, 4,-35]); oval(c, "#d4ad51", 2, -42, 1.6, 2); oval(c, "#c5352d", .5, -52, 2.6, 3.4);
+    } else if (hat === "coonskin") { // fur cap with the tail hanging behind
+      oval(c, "#8a6a47", .5, -38.5, 6.5, 5); box(c, "#6d5136", -6, -38, 13, 3);
+      stroke(c, "#8a6a47", 3.6, -5, -37, -10, -27); stroke(c, "#3f2e22", 3.6, -7, -33.5, -7.8, -32); stroke(c, "#3f2e22", 3.6, -9, -29.5, -10, -27.5);
+    } else if (hat === "bicorne") { // a general's cocked hat
+      shape(c, "#161514", [-10,-37, -5,-45, 1,-43, 7,-45, 11,-37]); box(c, "#d4ad51", -9, -38.5, 19, 1.4);
+      oval(c, "#f5f2e8", -1, -45, 4, 2); oval(c, "#c5352d", 2, -46, 2, 1.6);
     } else if (hat === "campaign") {
       oval(c, a.capColor, .5, -36.5, 9.5, 2.4); oval(c, a.capColor, 0, -39.5, 5.5, 4.2); box(c, "#3a2f22", -5, -39, 10, 1.6);
     } else if (hat === "czapka_covered") {

@@ -10,7 +10,7 @@ window.HometreeWalls = (() => {
   const kinds = {
     forest:{kind:"stakes"}, natal:{kind:"sacks"}, bighorn:{kind:"sacks", saddles:true},
     liaodong:{kind:"sacks"}, shandong:{kind:"sacks"}, liege:{kind:"blocks", bags:true},
-    crimea:{kind:"gabions"}, balkan:{kind:"gabions"},
+    alamo:{kind:"blocks"}, crimea:{kind:"gabions"}, balkan:{kind:"gabions"},
     pennsylvania:{kind:"rubble"}, lorraine:{kind:"blocks"}, peking:{kind:"blocks", merlons:true},
     sudan:{kind:"blocks", merlons:true}, mons:{kind:"blocks", bags:true}, tannenberg:{kind:"sacks"}
   };
