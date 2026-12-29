@@ -101,6 +101,16 @@ window.HometreeReactions = (() => {
     if (fx.stains.length > 450) fx.stains.shift();
   }
 
+  // Powder smoke drifting from a muzzle. size 1 is a field gun.
+  function smoke(fx, x, y, angle, size) {
+    const count = Math.ceil(size * 4);
+    for (let i = 0; i < count && fx.puffs.length < 220; i++) {
+      const push = rand(10, 70) * size;
+      fx.puffs.push({x:x + Math.cos(angle) * push * .3, y:y + Math.sin(angle) * push * .3, r:2 + size * rand(2, 5), grow:8 + size * 12,
+        vx:Math.cos(angle) * push, life:rand(.35, .55 + size * .5), max:.7 + size * .5, color:i % 2 ? "#e6e3d3" : "#c9c7b8", rise:rand(4, 18)});
+    }
+  }
+
   function blast(fx, x, y, radius, onGround) {
     fx.puffs.push({x, y, r:radius * .45, grow:radius * 2.2, life:.14, max:.14, color:"#fff2b8", rise:0});
     fx.puffs.push({x, y, r:10, grow:radius * 3, life:.3, max:.3, ring:true, color:"#f6dfa4", rise:0});
@@ -149,7 +159,7 @@ window.HometreeReactions = (() => {
     fx.drops = fx.drops.filter(d => !d.dead);
     for (const s of fx.stains) { s.life -= dt; if (s.r < s.target) s.r = Math.min(s.target, s.r + dt * 9); }
     fx.stains = fx.stains.filter(s => s.life > 0);
-    for (const p of fx.puffs) { p.life -= dt; p.r += p.grow * dt; p.y -= p.rise * dt; }
+    for (const p of fx.puffs) { p.life -= dt; p.r += p.grow * dt; p.y -= p.rise * dt; if (p.vx) { p.x += p.vx * dt; p.vx *= Math.exp(-4 * dt); } }
     fx.puffs = fx.puffs.filter(p => p.life > 0);
   }
 
@@ -173,5 +183,5 @@ window.HometreeReactions = (() => {
     c.globalAlpha = 1;
   }
 
-  return {create, hit, step, kill, blast, impact, spray, update, drawStains, drawAirborne};
+  return {create, hit, step, kill, blast, impact, smoke, spray, update, drawStains, drawAirborne};
 })();

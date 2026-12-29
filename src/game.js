@@ -4,15 +4,21 @@
   const W = 1800, H = 700, TREE = 385;
   const branches = [[340,530],[430,480],[305,460],[382,410],[275,385],[455,350],[342,335],[435,270],[295,260],[365,205]];
   const weapons = [
-    {name:"Medieval bombard", sub:"THE ORIGINAL THUNDER", price:40, wave:1, reload:4, damage:60, speed:390, spread:.045, detail:"60 damage · heavy shot", icon:"◒"},
-    {name:"Smoothbore", sub:"CLOSE-RANGE CANISTER", price:90, wave:2, reload:3.2, damage:58, speed:1000, spread:.035, detail:"11 pellets · 58 damage, falls to 35%", icon:"◓"},
-    {name:"Gatling gun", sub:"HAND-CRANKED HAIL", price:110, wave:3, reload:.18, damage:5, speed:700, spread:.024, detail:"5 damage · automatic", icon:"▥"},
-    {name:"Breech-loader", sub:"SHRAPNEL SHELL", price:160, wave:4, reload:2.4, damage:32, speed:490, spread:.018, detail:"11 shrapnel · 32 damage", icon:"◉"},
-    {name:"Maxim gun", sub:"THE RAPID REPEATER", price:200, wave:5, reload:.085, damage:5, speed:1700, spread:.011, detail:"5 damage · very rapid", icon:"▤"},
-    {name:"Field gun", sub:"ARTILLERY OF THE AGE", price:260, wave:6, reload:1.8, damage:55, speed:1400, spread:.008, detail:"55 damage · splash radius 56", icon:"◔"}
+    // spread: random angle for automatic fire. scatter: how far artillery lands from the aim point, in pixels.
+    {name:"Medieval bombard", sub:"C. 1450 · STONE SHOT", price:40, wave:1, reload:4, damage:60, speed:390, scatter:110, detail:"60 damage · very inaccurate", icon:"◒"},
+    {name:"Napoleonic 9-pounder", sub:"C. 1805 · CANISTER", price:90, wave:2, reload:3.2, damage:58, speed:800, scatter:70, detail:"11 pellets · 58 damage, falls to 35%", icon:"◓"},
+    {name:"Gatling gun", sub:"1862 · HAND-CRANKED", price:110, wave:3, reload:.18, damage:5, speed:900, spread:.024, detail:"5 damage · automatic", icon:"▥"},
+    {name:"Krupp breech-loader", sub:"1873 · SHRAPNEL SHELL", price:160, wave:4, reload:2.4, damage:32, speed:950, scatter:42, detail:"11 shrapnel · 32 damage", icon:"◉"},
+    {name:"Maxim gun", sub:"1884 · RAPID REPEATER", price:200, wave:5, reload:.085, damage:5, speed:1700, spread:.011, detail:"5 damage · very rapid", icon:"▤"},
+    {name:"1914 field gun", sub:"QUICK-FIRING, SHIELDED", price:260, wave:6, reload:1.8, damage:55, speed:2400, scatter:11, detail:"55 damage · splash 56 · precise", icon:"◔"}
   ];
   const {armies, drawSoldier, drawFlag, healthBarHeight} = window.HometreeUniforms;
   const reactions = window.HometreeReactions;
+  const artillery = window.HometreeArtillery;
+  const {plan:planAttack, lanes:LANES, laneNames} = window.HometreeAttacks;
+  // Order in which the files of a company fill, from the centre outwards.
+  const FILES = [5,6,4,7,3,8,2,9,1,10,0,11];
+  const STEP_UP = .4;
   const stats = {
     infantry:{hp:75,speed:38,damage:2,gold:12},
     armored:{hp:145,speed:27,damage:4,gold:24},
@@ -38,7 +44,7 @@
     state = {
       gold:testMode?10000:120, health:100, wave:1, phase:"prep", defeated:0,
       waveDefeated:0, spawned:0, quota:0, spawnClock:0, time:0,
-      branches:branches.map(([x,y]) => ({x,y,weapon:null,reload:0,flash:0})),
+      branches:branches.map(([x,y]) => ({x,y,weapon:null,reload:0,since:99})), plan:planAttack(1),
       soldiers:[], enemies:[], projectiles:[], effects:[], fx:reactions.create(), obstacles:[],
       built:0, destroyed:0, selectedWeapon:0, selectedBranch:null, placement:null,
       aim:{x:1200,y:500,active:false}, shake:0, sound:state?state.sound:true, volley:0, cryClock:0
@@ -49,12 +55,15 @@
     document.querySelector(".arsenal-wrap").classList.remove("open");
     updateSound();
     $("mode-label").textContent = testMode ? "FIELD TEST MODE" : "NORMAL MODE";
-    message("Make your preparations. The forest is counting on you.");
+    message(scoutReport());
     sync();
   }
-  function waveType() {
-    if (state.wave % 6 === 0) return "infantry charge";
-    return state.wave % 3 === 2 ? "cavalry" : "mixed";
+  function scoutReport() {
+    return `Scouts report: ${state.plan.name.toLowerCase()} ${state.plan.frontName}. Man your lanes.`;
+  }
+  function updateCompanies() {
+    ui.rifle.textContent = `${state.soldiers.length} / 72`;
+    for (let lane=0; lane<3; lane++) $(`lane-count-${lane}`).textContent = `${state.soldiers.filter(s=>s.lane===lane).length}/24`;
   }
   function message(text) {
     ui.message.textContent = text;
@@ -70,10 +79,10 @@
     flag.setAttribute("aria-label", `${armies[(state.wave-1)%armies.length].name} flag`);
     flag.getContext("2d").clearRect(0,0,flag.width,flag.height);
     drawFlag(flag.getContext("2d"), (state.wave-1)%armies.length, 0, 4, flag.width, flag.height-8, 0);
-    ui.type.textContent = `/ ${waveType().toUpperCase()}`;
+    ui.type.textContent = `/ ${state.plan.name.toUpperCase()}`;
     ui.phase.textContent = state.phase === "prep" ? "PREPARATION" : state.phase === "battle" ? "BATTLE IN PROGRESS" : "THE LAST STAND";
     ui.count.textContent = state.phase === "battle" ? `${state.spawned} / ${state.quota} ARRIVED  ·  ${state.enemies.length} REMAIN` : "THE FOREST IS QUIET";
-    ui.rifle.textContent = `${state.soldiers.length} / 72`;
+    updateCompanies();
     ui.branch.textContent = state.selectedBranch === null ? "SELECT A WEAPON TO BUILD" : `BRANCH ${String(state.selectedBranch+1).padStart(2,"0")} SELECTED`;
     ui.hint.textContent = state.placement ? "CLICK OPEN GROUND TO PLACE · ESC TO CANCEL" : state.phase === "battle" ? "POINT INTO THE FIELD TO AIM · HOVER A BRANCH TO BUILD" : "HOVER OR TAP A BRANCH TO CHOOSE A WEAPON";
     $("start-wave").disabled = state.phase !== "prep";
@@ -97,9 +106,9 @@
     if (state.phase==="battle") for (const e of state.enemies) {
       if (e.x>W+60) continue;
       total++; cryX+=e.x;
-      if (e.moving) e.type==="cavalry" ? horse++ : foot++;
+      if (e.moving) e.mounted ? horse++ : foot++;
     }
-    const charging=state.phase==="battle"&&waveType()==="infantry charge";
+    const charging=state.phase==="battle"&&!!state.plan.shout;
     const level=(count,full)=>count?Math.min(1,.3+.7*count/full):0;
     audio.ambience({march:level(foot,50),gallop:level(horse,18),crowd:level(total,90)*(charging?1:.7)},charging?1.45:1.1);
     state.cryClock-=dt;
@@ -116,19 +125,23 @@
     if (!testMode && state.wave<w.wave) { message(`${w.name} unlocks at wave ${w.wave}.`); sync(); return; }
     if (branch.weapon===state.selectedWeapon) { message(`${w.name} is already equipped on this branch.`); sync(); return; }
     if (!spend(w.price)) { sync(); return; }
-    branch.weapon=state.selectedWeapon; branch.reload=0;
+    branch.weapon=state.selectedWeapon; branch.reload=0; branch.since=99;
     message(`${w.name} ready on branch ${index+1}. Stand tall.`);
     sound("build"); sync();
   }
-  function recruit() {
+  function recruit(lane) {
     if (state.phase==="defeat") return;
-    const counts=[0,1,2].map(l => state.soldiers.filter(s=>s.lane===l).length);
-    const min=Math.min(...counts);
-    if (min>=24) { message("All three rifle companies are at full strength."); return; }
+    const company=state.soldiers.filter(s=>s.lane===lane);
+    if (company.length>=24) { message(`The ${laneNames[lane]} company is at full strength.`); return; }
     if (!spend(45)) return;
-    const lane=counts.indexOf(min);
-    state.soldiers.push({lane, rank:counts[lane], hp:90, maxHp:90, reload:rand(.3,1.8), melee:rand(0,1), flash:0, seed:Math.random()*10});
-    message(`A rifleman joins company ${lane+1}. ${state.soldiers.length} brave souls enlisted.`);
+    // The first free place: each file gets a kneeling man, then one standing behind him.
+    let file, row;
+    for (let i=0;i<24;i++) {
+      file=FILES[i>>1]; row=i%2;
+      if (!company.some(s=>s.file===file&&s.row===row)) break;
+    }
+    state.soldiers.push({lane, file, row, hp:90, maxHp:90, reload:rand(.3,1.8), melee:rand(0,1), since:99, advance:0, seed:Math.random()*10});
+    message(`A rifleman joins the ${laneNames[lane]} company. ${state.soldiers.length} brave souls enlisted.`);
     sound("recruit"); sync();
   }
   function place(x,y) {
@@ -141,44 +154,63 @@
   }
   function startWave() {
     if (state.phase!=="prep") return;
-    state.phase="battle"; state.quota=200+20*state.wave; state.spawned=0; state.waveDefeated=0; state.spawnClock=0; state.placement=null;
-    message(`${armies[(state.wave-1)%5].name} ${waveType()} approaching. Point into the field to fire!`);
+    state.phase="battle"; state.quota=state.plan.roster.length; state.spawned=0; state.waveDefeated=0; state.spawnClock=0; state.placement=null;
+    message(`${armies[(state.wave-1)%5].name} ${state.plan.name.toLowerCase()} ${state.plan.frontName}! Point into the field to fire!`);
     state.cryClock=.8; sync();
   }
   function spawnEnemy() {
-    let type="infantry", r=Math.random(), mode=waveType();
-    if (mode==="cavalry") type="cavalry";
-    else if (mode==="mixed") {
-      if (state.spawned%33===10) type="flag";
-      else if (state.spawned%43===20) type="bugler";
-      else if (state.wave>=3 && r<.16) type="armored";
-      else if (state.wave>=2 && r<.25) type="cavalry";
-    } else if (state.spawned%43===20) type="bugler";
+    const {type,lane,mounted}=state.plan.roster[state.spawned];
     const base=stats[type], hp=base.hp+18*(state.wave-1);
-    state.enemies.push({id:state.spawned,x:W+rand(20,180),y:rand(455,650),type,hp,maxHp:hp,
-      speed:(base.speed+Math.min(20,1.3*state.wave))*rand(.92,1.08)*(mode==="infantry charge"?1.65:1),
+    // Mounted leaders keep pace with the horsemen around them.
+    const pace=mounted?stats.cavalry.speed:base.speed;
+    state.enemies.push({id:state.spawned,x:W+rand(20,state.plan.dense?150:260),y:LANES[lane]+rand(-16,16),lane,type,mounted,hp,maxHp:hp,
+      speed:(pace+Math.min(20,1.3*state.wave))*rand(.92,1.08),charging:false,
       attack:rand(.2,1.5),heal:rand(0,1), hit:0, seed:rand(0,10), armor:type==="armored"?.6:1, volleyHits:new Set()});
     state.spawned++;
   }
+  // Releases up to 20 attackers at a time, pausing between surges.
+  function spawnAttackers(dt) {
+    const roster=state.plan.roster;
+    if (!state.enemies.length) state.spawnClock=Math.min(state.spawnClock,1);
+    state.spawnClock-=dt;
+    if (state.spawnClock>0 || state.spawned>=state.quota) return;
+    const surge=roster[state.spawned].surge;
+    if (state.plan.shout && surge!==roster[state.spawned-1]?.surge) sound("charge",{x:W});
+    for(let i=0;i<20 && state.spawned<state.quota && roster[state.spawned].surge===surge;i++) spawnEnemy();
+    state.spawnClock+=state.spawned<state.quota && roster[state.spawned].surge!==surge ? state.plan.gap : .5;
+  }
+  // Two ranks in each lane: the front one kneels, the second stands and fires over it.
   function soldierPosition(s) {
-    const row=Math.floor(s.rank/6), col=s.rank%6;
-    return {x:450+row*17, y:[480,545,615][s.lane]+(col-2.5)*5};
+    const across=s.file-5.5;
+    return {x:525+across*3-s.row*22, y:LANES[s.lane]+across*4.8-s.row*3};
   }
   function addEffect(x,y,kind,amount=1) {
     if (state.effects.length>300) return;
     for (let i=0;i<amount;i++) state.effects.push({x,y,kind,life:rand(.25,.55),max:.55,vx:rand(-45,45),vy:rand(-70,-5),size:rand(2,5)});
   }
+  // Roughly normally distributed, limited to two deviations.
+  const scatter = () => clamp((Math.random()+Math.random()+Math.random()-1.5)*2,-2,2);
+  const barrelAngle = b => clamp(Math.atan2(state.aim.y-(b.y-15),state.aim.x-b.x),-.8,.8);
   function shoot(branch) {
-    const w=weapons[branch.weapon], angle=Math.atan2(state.aim.y-branch.y,state.aim.x-branch.x)+rand(-w.spread,w.spread);
+    const w=weapons[branch.weapon], offset=artillery.muzzle(branch.weapon,barrelAngle(branch));
+    const from={x:branch.x+offset.x, y:branch.y+offset.y};
+    // Older pieces drop their shot further from where they are pointed, more so at long range.
+    const reach=(w.scatter||0)*clamp((state.aim.x-from.x)/900,.35,1.4);
+    const target={x:state.aim.x+scatter()*reach, y:state.aim.y+scatter()*reach*.22};
+    const angle=Math.atan2(target.y-from.y,target.x-from.x)+rand(-1,1)*(w.spread||0);
+    const range=Math.hypot(target.x-from.x,target.y-from.y);
     const volley=++state.volley;
-    // Shots that pass the aim point bury themselves in the ground just beyond it.
-    const floor=()=>Math.max(clamp(state.aim.y+30,500,662)+rand(-10,14),branch.y+15);
-    const add=(a,kind,damage,speed,extra={})=>state.projectiles.push({x:branch.x+18,y:branch.y-8,px:branch.x,py:branch.y-8,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,kind,damage,life:3,travel:0,volley,floor:floor(),...extra});
+    // Shots that pass the target bury themselves in the ground just beyond it.
+    const floor=()=>Math.max(clamp(target.y+28,500,662)+rand(-8,10),branch.y+15);
+    const add=(a,kind,damage,speed,extra={})=>state.projectiles.push({x:from.x,y:from.y,px:from.x,py:from.y,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,kind,damage,life:3,travel:0,volley,floor:floor(),...extra});
     if (branch.weapon===1) for(let i=0;i<11;i++) add(angle+rand(-.065,.065),"pellet",w.damage,w.speed);
-    else if (branch.weapon===3) add(angle,"shell",w.damage,w.speed,{burst:1.1});
-    else if (branch.weapon===5) add(angle,"field",w.damage,w.speed,{targetDistance:Math.hypot(state.aim.x-branch.x,state.aim.y-branch.y)});
+    else if (branch.weapon===3) add(angle,"shell",w.damage,w.speed,{burst:Math.min(1.1,Math.max(.12,(range-90)/w.speed))});
+    else if (branch.weapon===5) add(angle,"field",w.damage,w.speed,{range,target});
     else add(angle,branch.weapon===0?"round":"bullet",w.damage,w.speed);
-    branch.reload+=w.reload; branch.flash=.1;
+    branch.reload+=w.reload; branch.since=0;
+    // Black powder smokes heavily; the later cordite guns barely do.
+    reactions.smoke(state.fx,from.x,from.y,angle,[1.8,1.5,.3,.9,.12,.55][branch.weapon]);
+    if (branch.weapon!==2&&branch.weapon!==4) state.shake=Math.max(state.shake,1.5);
     const [name,rate]=gunSounds[branch.weapon];
     sound(name,{x:branch.x,rate});
   }
@@ -188,7 +220,7 @@
     if (enemy.hp<=0) {
       state.gold+=stats[enemy.type].gold; state.defeated++; state.waveDefeated++;
       // Blasts throw the dead away from the burst; survivors are never shoved towards the tree.
-      reactions.kill(state.fx,enemy,cause,direction,{kind:enemy.type,army:(state.wave-1)%5,seed:enemy.seed,facing:-1});
+      reactions.kill(state.fx,enemy,cause,direction,{kind:enemy.mounted?"cavalry":enemy.type,army:(state.wave-1)%5,seed:enemy.seed,facing:-1});
       sound("death",{x:enemy.x});
     } else {
       reactions.hit(state.fx,enemy,cause);
@@ -218,14 +250,18 @@
           reactions.blast(state.fx,p.x,p.y,34,false); sound("airburst",{x:p.x}); p.life=0; continue;
         }
       }
-      if (p.kind==="field" && (p.travel>=p.targetDistance || p.y>=650)) { explode(p.x,p.y,p.damage,56); p.life=0; continue; }
+      if (p.kind==="field" && (p.travel>=p.range || p.y>=650)) {
+        // A fast shell covers a long way in one frame, so burst exactly on the target.
+        const at=p.travel>=p.range?p.target:p;
+        explode(at.x,Math.min(at.y,650),p.damage,56); p.life=0; continue;
+      }
       if (p.kind==="field" || p.kind==="shell") continue;
       for (const e of state.enemies) {
         if (e.hp<=0 || e.volleyHits.has(p.volley)) continue;
         const hitX=clamp(e.x,Math.min(p.px,p.x)-12,Math.max(p.px,p.x)+12);
         const t=Math.abs(p.x-p.px)>0.01?clamp((hitX-p.px)/(p.x-p.px),0,1):0;
         const hitY=p.py+(p.y-p.py)*t;
-        if (Math.abs(e.x-hitX)<15 && Math.abs((e.y-20-(e.z||0))-hitY)<(e.type==="cavalry"?27:20)) {
+        if (Math.abs(e.x-hitX)<15 && Math.abs((e.y-20-(e.z||0))-hitY)<(e.mounted?27:20)) {
           e.volleyHits.add(p.volley);
           const falloff=p.kind==="pellet"?Math.max(.35,1-p.travel/1200*.65):1;
           damageEnemy(e,p.damage*falloff,p.kind==="rifle"?"bullet":p.kind); sound("flesh",{x:e.x}); p.life=0; break;
@@ -237,7 +273,7 @@
   }
   function updateSoldiers(dt) {
     for (const s of state.soldiers) {
-      const pos=soldierPosition(s); s.reload-=dt; s.melee-=dt; s.flash=Math.max(0,s.flash-dt);
+      const pos=soldierPosition(s); s.reload-=dt; s.melee-=dt;
       const targets=state.enemies.filter(e=>e.hp>0 && e.x>pos.x-15 && Math.abs(e.y-pos.y)<40);
       const nearest=targets.reduce((best,e)=>!best||e.x<best.x?e:best,null);
       if (!nearest) continue;
@@ -245,9 +281,11 @@
         if (s.melee<=0) { damageEnemy(nearest,20,"melee"); sound("melee",{x:pos.x}); s.melee=1.15; }
       } else if (s.reload<=0) {
         const targetX=nearest.x-nearest.speed*Math.max(0,(nearest.x-pos.x)/1000);
-        const angle=Math.atan2(nearest.y-21-(pos.y-24),targetX-pos.x)+rand(-.012,.012);
-        state.projectiles.push({x:pos.x+12,y:pos.y-24,px:pos.x,py:pos.y-24,vx:Math.cos(angle)*1000,vy:Math.sin(angle)*1000,        kind:"rifle",damage:24,life:1.4,travel:0,volley:++state.volley,floor:nearest.y+rand(0,12)});
-                s.reload=rand(2.2,2.6); s.flash=.1; sound("rifle",{x:pos.x});
+        const muzzle={x:pos.x+38, y:pos.y-(s.row?33:20)};
+        const angle=Math.atan2(nearest.y-21-muzzle.y,targetX-muzzle.x)+rand(-.012,.012);
+        state.projectiles.push({x:pos.x+12,y:muzzle.y,px:pos.x,py:muzzle.y,vx:Math.cos(angle)*1000,vy:Math.sin(angle)*1000,kind:"rifle",damage:24,life:1.4,travel:0,volley:++state.volley,floor:nearest.y+rand(0,12)});
+        reactions.smoke(state.fx,muzzle.x,muzzle.y,angle,.18);
+        s.reload=rand(2.2,2.6); s.since=0; sound("rifle",{x:pos.x});
       }
     }
   }
@@ -272,7 +310,7 @@
       if (obstacle || soldier) {
         const target=obstacle && (!soldier || obstacle.x>soldierX) ? obstacle : soldier;
         if(e.attack<=0) {
-          target.hp-=e.type==="armored"?22:e.type==="cavalry"?18:14; e.attack=1.15;
+          target.hp-=e.type==="armored"?22:e.mounted?18:14; e.attack=1.15;
           sound("melee",{x:e.x});
           if(target===soldier) { soldier.lean=-.25; reactions.spray(state.fx,soldierX,soldierPosition(soldier).y,27,-1,7); if(Math.random()<.5) sound("pain",{x:soldierX,rate:1.05}); }
           else addEffect(e.x-10,e.y-18,"hit");
@@ -280,7 +318,9 @@
         }
       } else if (e.x>TREE+5) {
         const boosted=buglers.some(b=>b!==e && Math.abs(b.x-e.x)<140 && distance(b,e)<140);
-        e.x-=e.speed*(boosted?1.35:1)*dt; e.moving=true;
+        const gait=state.plan.gait, rushing=e.x<gait.at;
+        e.charging=rushing?gait.rush>1:gait.base>1.4;
+        e.x-=e.speed*(rushing?gait.rush:gait.base)*(boosted?1.35:1)*dt; e.moving=true;
       } else if(e.attack<=0) {
         state.health=Math.max(0,state.health-stats[e.type].damage); e.attack=1.5; state.shake=Math.max(state.shake,3); sound("tree",{x:TREE}); addEffect(TREE,e.y-15,"hit",3);
       }
@@ -289,8 +329,8 @@
     const dead=state.soldiers.filter(s=>s.hp<=0);
     for (const s of dead) { const pos=soldierPosition(s); reactions.kill(state.fx,pos,"melee",-1,{kind:"friendly",seed:s.seed,facing:1}); sound("death",{x:pos.x}); }
     state.soldiers=state.soldiers.filter(s=>s.hp>0);
-    const ranks=[0,0,0];
-    for (const s of state.soldiers) s.rank=ranks[s.lane]++;
+    // When a front-rank man falls, the man behind steps up and kneels in his place.
+    for (const s of state.soldiers) if (s.row===1 && !state.soldiers.some(o=>o.lane===s.lane&&o.file===s.file&&o.row===0)) { s.row=0; s.advance=STEP_UP; }
     state.enemies=state.enemies.filter(e=>e.hp>0);
     if(state.health<=0) {
       state.phase="defeat"; state.aim.active=false; $("final-wave").textContent=state.wave; $("final-defeats").textContent=state.defeated.toLocaleString(); $("defeat-overlay").classList.remove("hidden"); message("The Hometree has fallen. Your courage will be remembered."); sync();
@@ -301,14 +341,15 @@
     let saved=true;
     try { localStorage.setItem("hometree-last-battle",JSON.stringify(record)); } catch (_) { saved=false; }
     state.gold+=25; state.wave++; state.phase="prep"; state.projectiles=[]; sound("clear");
-    message(saved?`Wave cleared! The forest stands. +25 gold; prepare for wave ${state.wave}.`:`Wave cleared, but the battle record could not be saved. +25 gold; prepare for wave ${state.wave}.`); sync();
+    state.plan=planAttack(state.wave,state.plan.front);
+    message(`${saved?"Wave cleared!":"Wave cleared, but the battle record could not be saved."} +25 gold. ${scoutReport()}`); sync();
   }
   function update(dt) {
     state.time+=dt; messageTimer-=dt;
-    for (const b of state.branches) { b.reload=Math.max(state.phase==="battle"&&state.aim.active?-dt:0,b.reload-dt); b.flash=Math.max(0,b.flash-dt); if(state.phase==="battle"&&state.aim.active&&b.weapon!==null&&b.reload<=0) shoot(b); }
+    for (const b of state.branches) { b.reload=Math.max(state.phase==="battle"&&state.aim.active?-dt:0,b.reload-dt); b.since+=dt; if(state.phase==="battle"&&state.aim.active&&b.weapon!==null&&b.reload<=0) shoot(b); }
+    for (const s of state.soldiers) { s.since+=dt; s.advance=Math.max(0,s.advance-dt); }
     if(state.phase==="battle") {
-      state.spawnClock-=dt;
-      if(state.spawnClock<=0 && state.spawned<state.quota) { for(let i=0;i<20&&state.spawned<state.quota;i++) spawnEnemy(); state.spawnClock+=.5; }
+      spawnAttackers(dt);
       updateSoldiers(dt); updateProjectiles(dt); updateEnemies(dt);
       if(state.phase==="battle"&&state.spawned===state.quota&&state.enemies.length===0) clearWave();
     }
@@ -320,7 +361,7 @@
     state.shake=Math.max(0,state.shake-dt*10);
     if (Math.floor(state.time*4)!==Math.floor((state.time-dt)*4)) {
       ui.gold.textContent=Math.floor(state.gold).toLocaleString(); ui.health.textContent=Math.ceil(state.health); ui.bar.style.width=`${state.health}%`;
-      ui.rifle.textContent=`${state.soldiers.length} / 72`;
+      updateCompanies();
       if(state.phase==="battle") ui.count.textContent=`${state.spawned} / ${state.quota} ARRIVED  ·  ${state.enemies.length} REMAIN`;
     }
   }
@@ -387,7 +428,8 @@
       line(ctx,x,y,x-4+(i%3)*4,y+18+(i%4)*7,"#6e593e",2);
     }
     ellipse(ctx,242,478,12,23,"#6c573d"); ellipse(ctx,242,478,7,15,"#896b46"); ellipse(ctx,242,479,3,7,"#68533b");
-    for(const b of state.branches) {
+    // Higher branches first, so the guns below sit in front of them.
+    for(const b of [...state.branches].sort((a,z)=>a.y-z.y)) {
       ellipse(ctx,b.x,b.y+5,28,8,"#68563c"); ellipse(ctx,b.x,b.y+1,28,7,"#a38351");
       if(b.weapon===null) { ctx.strokeStyle="#efe7c5"; ctx.lineWidth=2; ctx.setLineDash([4,4]); ctx.beginPath(); ctx.arc(b.x,b.y-10,15,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]); line(ctx,b.x-5,b.y-10,b.x+5,b.y-10,"#f8f2d9",2);line(ctx,b.x,b.y-15,b.x,b.y-5,"#f8f2d9",2); }
       else drawWeapon(b);
@@ -395,20 +437,8 @@
     }
   }
   function drawWeapon(b) {
-    const w=weapons[b.weapon], angle=clamp(Math.atan2(state.aim.y-b.y,state.aim.x-b.x),-.8,.6);
-    ctx.save();ctx.translate(b.x,b.y-12);
-    // Crew and carriage.
-    ellipse(ctx,-16,11,8,7,"#394a37"); ellipse(ctx,-16,0,5,6,"#d1b894");
-    ctx.fillStyle="#4a6047";ctx.fillRect(-21,4,10,12);ctx.fillStyle="#344634";ctx.fillRect(-22,-6,12,3);
-    ctx.save();ctx.rotate(angle);
-    ctx.fillStyle="#544c3c";ctx.fillRect(-5,0,28,8);
-    ctx.fillStyle=b.weapon===2||b.weapon===4?"#3b463c":"#696553";
-    if(b.weapon===2||b.weapon===4) {ctx.fillRect(0,-7,26,8);for(let i=0;i<3;i++)line(ctx,20,-7+i*3,36,-7+i*3,"#354039",2);}
-    else {ctx.beginPath();ctx.moveTo(-2,-8);ctx.lineTo(31,-6);ctx.lineTo(33,2);ctx.lineTo(-2,4);ctx.closePath();ctx.fill();ctx.fillStyle="#a9a077";ctx.fillRect(27,-7,3,9);}
-    if(b.flash>0) {ctx.fillStyle="#f8dfa0";ctx.beginPath();ctx.moveTo(35,-7);ctx.lineTo(52,-14);ctx.lineTo(46,-6);ctx.lineTo(56,0);ctx.lineTo(36,1);ctx.fill();}
-    ctx.restore();
-    ellipse(ctx,1,7,7,7,"#443e31");ellipse(ctx,1,7,3,3,"#ad9568");
-    ctx.restore();
+    const w=weapons[b.weapon];
+    artillery.draw(ctx,b.weapon,{x:b.x,y:b.y,angle:barrelAngle(b),since:b.since,period:w.reload,progress:1-clamp(b.reload/w.reload,0,1),time:state.time});
     if(b.reload>0) {ctx.fillStyle="#e9e9d3";ctx.fillRect(b.x-13,b.y+12,26,3);ctx.fillStyle="#a4b181";ctx.fillRect(b.x-13,b.y+12,26*(1-clamp(b.reload/w.reload,0,1)),3);}
   }
   function drawObstacle(o) {
@@ -428,7 +458,7 @@
   }
   // Draws a living figure with its shadow, lifted and leaning according to the latest hit.
   function drawUnit(unit,x,y,options) {
-    ellipse(ctx,x,y+2,options.kind==="cavalry"?26:13,4,"#526e4d44");
+    ellipse(ctx,x,y+2,options.kind==="cavalry"||options.mounted?26:13,4,"#526e4d44");
     ctx.save();ctx.translate(x,y-(unit.z||0));ctx.rotate(unit.lean||0);
     drawSoldier(ctx,0,0,{...options,time:state.time,seed:unit.seed});
     ctx.restore();
@@ -440,9 +470,9 @@
     drawSoldier(ctx,0,pivot,{army:body.army,kind:body.kind,seed:body.seed,facing:body.facing,part:body.part,moving:false});
     ctx.restore();
   }
-  function drawHealthBar(x,y,hp,maxHp) {
-    ctx.fillStyle="#f1efdb";ctx.fillRect(x-11,y,22,4);
-    ctx.fillStyle=hp/maxHp<.3?"#b76b55":"#789867";ctx.fillRect(x-10,y+1,20*clamp(hp/maxHp,0,1),2);
+  function drawHealthBar(x,y,hp,maxHp,width=22) {
+    ctx.fillStyle="#f1efdb";ctx.fillRect(x-width/2,y,width,4);
+    ctx.fillStyle=hp/maxHp<.3?"#b76b55":"#789867";ctx.fillRect(x-width/2+1,y+1,(width-2)*clamp(hp/maxHp,0,1),2);
   }
   function draw() {
     ctx.save();
@@ -454,10 +484,11 @@
     for(const o of state.obstacles)actors.push({y:o.y,draw:()=>drawObstacle(o)});
     for(const body of state.fx.bodies)actors.push({y:body.y-(body.airborne?0:8),draw:()=>drawBody(body)});
     for(const s of state.soldiers) {
-      const p=soldierPosition(s), kneel=s.rank<6;
-      actors.push({y:p.y,draw:()=>{drawUnit(s,p.x,p.y,{kind:"friendly",facing:1,moving:false,kneel,flash:s.flash});drawHealthBar(p.x,p.y-healthBarHeight("friendly"),s.hp,s.maxHp);}});
+      const p=soldierPosition(s), stepping=s.advance/STEP_UP, x=p.x-22*stepping, kneel=s.row===0&&stepping<.5;
+      // Rear-rank bars sit higher so the two ranks stay readable.
+      actors.push({y:p.y,draw:()=>{drawUnit(s,x,p.y,{kind:"friendly",facing:1,moving:stepping>0,kneel,since:s.since});drawHealthBar(x,p.y-healthBarHeight("friendly")+(kneel?10:-3),s.hp,s.maxHp,10);}});
     }
-    for(const e of state.enemies)actors.push({y:e.y,draw:()=>{drawUnit(e,e.x,e.y,{army:(state.wave-1)%5,kind:e.type,facing:-1,hit:e.hit});drawHealthBar(e.x,e.y-(e.z||0)-healthBarHeight(e.type),e.hp,e.maxHp);}});
+    for(const e of state.enemies)actors.push({y:e.y,draw:()=>{drawUnit(e,e.x,e.y,{army:(state.wave-1)%5,kind:e.type,mounted:e.mounted,charging:e.charging&&e.moving,facing:-1,hit:e.hit});drawHealthBar(e.x,e.y-(e.z||0)-healthBarHeight(e.type,e.mounted),e.hp,e.maxHp);}});
     actors.sort((a,b)=>a.y-b.y);for(const actor of actors)actor.draw();
     reactions.drawAirborne(ctx,state.fx);
     for(const p of state.projectiles) {
@@ -539,7 +570,7 @@
     const open=document.querySelector(".arsenal-wrap").classList.toggle("open");
     $("armory-toggle").setAttribute("aria-expanded",String(open));closeBranchMenu();
   });
-  $("recruit").addEventListener("click",recruit);
+  document.querySelectorAll("[data-lane]").forEach(button=>button.addEventListener("click",()=>recruit(Number(button.dataset.lane))));
   for(const id of ["wire","barricade"]) $(id).addEventListener("click",()=>{if(state.phase==="defeat")return;closeBranchMenu();state.placement=state.placement===id?null:id;message(state.placement?`Choose open ground for your ${id==="wire"?"barbed wire":"barricade"}.`:"Placement cancelled.");sync();});
   $("cancel").addEventListener("click",()=>{state.placement=null;message("Placement cancelled.");sync();});
   $("start-wave").addEventListener("click",startWave);

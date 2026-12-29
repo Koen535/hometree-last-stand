@@ -1,0 +1,266 @@
+// The six branch weapons and their crews, with recoil, reload and muzzle flash animation.
+// Guns are drawn facing right; (0,0) is the top of the branch platform.
+window.HometreeArtillery = (() => {
+  "use strict";
+
+  const TAU = Math.PI * 2, SCALE = 1.1;
+  // Barrel pivot, distance from pivot to muzzle, and muzzle flash size.
+  const guns = [
+    {x:2, y:-12, length:30, flash:1.5},   // medieval bombard
+    {x:0, y:-16, length:35, flash:1.25},  // Napoleonic 9-pounder
+    {x:2, y:-17, length:33, flash:.55},   // Gatling
+    {x:0, y:-16, length:39, flash:1.15},  // Krupp breech-loader
+    {x:2, y:-15, length:34, flash:.6},    // Maxim
+    {x:0, y:-15, length:43, flash:1}      // 1914 field gun
+  ];
+  const clamp01 = n => Math.max(0, Math.min(1, n));
+  // 0 to 1 while p runs through [from, to].
+  const span = (p, from, to) => clamp01((p - from) / (to - from));
+  const there = t => Math.sin(t * Math.PI);
+
+  function box(c, color, x, y, w, h) { c.fillStyle = color; c.fillRect(x, y, w, h); }
+  function oval(c, color, x, y, rx, ry = rx) { c.fillStyle = color; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, TAU); c.fill(); }
+  function shape(c, color, points) {
+    c.fillStyle = color; c.beginPath(); c.moveTo(points[0], points[1]);
+    for (let i = 2; i < points.length; i += 2) c.lineTo(points[i], points[i+1]);
+    c.closePath(); c.fill();
+  }
+  function stroke(c, color, width, x1, y1, x2, y2) {
+    c.strokeStyle = color; c.lineWidth = width; c.lineCap = "round"; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke();
+  }
+
+  function wheel(c, x, y, r, wood, iron, turn = 0) {
+    c.lineWidth = 2.4; c.strokeStyle = iron; c.beginPath(); c.arc(x, y, r, 0, TAU); c.stroke();
+    c.lineWidth = 1.6; c.strokeStyle = wood; c.beginPath(); c.arc(x, y, r - 1.8, 0, TAU); c.stroke();
+    for (let i = 0; i < 12; i++) {
+      const a = i * TAU / 12 + turn;
+      stroke(c, wood, 1.4, x, y, x + Math.cos(a) * (r - 2), y + Math.sin(a) * (r - 2));
+    }
+    oval(c, iron, x, y, 3); oval(c, "#c2a368", x, y, 1.2);
+  }
+
+  // A gunner standing at (x,0) with his leading hand at (hx,hy).
+  function gunner(c, x, look, hx, hy, crouch = 0) {
+    const top = -25 + crouch;
+    stroke(c, look.pants, 3.6, x - 1, top + 13, x - 4, 0); stroke(c, look.pants, 3.6, x + 1, top + 13, x + 3, 0);
+    stroke(c, "#201c18", 3, x - 5, 0, x - 2, 0); stroke(c, "#201c18", 3, x + 2, 0, x + 5, 0);
+    box(c, look.coat, x - 4.5, top, 9, 15);
+    box(c, look.belt, x - 4.5, top + 9, 9, 2);
+    box(c, "#dcb592", x - 3, top - 6, 7, 6); oval(c, "#2a241e", x + 2, top - 4, .7);
+    stroke(c, look.coat, 3, x + 1, top + 3, hx, hy); oval(c, "#dcb592", hx, hy, 1.8);
+    if (look.hat === "hood") {
+      shape(c, "#8a3f2c", [x - 5, top, x - 4, top - 9, x + 2, top - 10, x + 5, top - 5, x + 2, top - 6]);
+    } else if (look.hat === "shako") {
+      box(c, "#1c1b1a", x - 3.5, top - 15, 8, 9); box(c, "#d4ad51", x, top - 12, 3, 3);
+      box(c, "#1c1b1a", x + 3, top - 7, 4, 1.5); oval(c, "#c0392f", x + .5, top - 16, 2);
+    } else if (look.hat === "helmet") {
+      oval(c, "#62664a", x + .5, top - 6, 5.5, 4); box(c, "#62664a", x - 7, top - 6, 15, 1.8);
+    } else {
+      box(c, look.coat, x - 4, top - 10, 9, 4); box(c, "#1c1b1a", x + 3, top - 7, 4, 1.5); box(c, "#b8382c", x - 4, top - 7.5, 9, 1.5);
+    }
+  }
+
+  const looks = [
+    {coat:"#7a6a3f", pants:"#5d4632", belt:"#3a2c1e", hat:"hood"},
+    {coat:"#31466b", pants:"#c9c2a8", belt:"#f0ead6", hat:"shako"},
+    {coat:"#3d4c62", pants:"#8b9096", belt:"#2a241f", hat:"cap"},
+    {coat:"#2c3a4c", pants:"#33373d", belt:"#1d1c1a", hat:"cap"},
+    {coat:"#8d7a50", pants:"#7b6b47", belt:"#4a3a28", hat:"cap"},
+    {coat:"#6d704e", pants:"#5f6246", belt:"#4a3a28", hat:"helmet"}
+  ];
+
+  function barrelFrame(c, gun, angle, back, draw) {
+    c.save(); c.translate(gun.x, gun.y); c.rotate(angle); c.translate(-back, 0); draw(); c.restore();
+  }
+
+  // Each painter receives: angle, since (seconds since firing), p (reload progress 0..1), kick (1 just after firing).
+  const painters = [
+    function bombard(c, g, {angle, p, kick}) {
+      const slide = kick * 6;
+      const ramming = there(span(p, .12, .45)), loading = span(p, .48, .68), lighting = span(p, .86, 1);
+      const muzzleX = g.x + Math.cos(angle) * g.length - slide, muzzleY = g.y + Math.sin(angle) * g.length;
+      gunner(c, -30, looks[0], -20 + lighting * 4, -16);
+      stroke(c, "#5b452c", 1.6, -24, -10, -12 + lighting * 6, -21); oval(c, p > .8 ? "#ffb23e" : "#7a3b22", -12 + lighting * 6, -21, 1.8);
+      // Oak bed with a chock holding the chamber; no wheels.
+      shape(c, "#5f4327", [-24 - slide, -6, 24 - slide, -8, 26 - slide, 0, -26 - slide, 0]);
+      box(c, "#86653c", -22 - slide, -6, 45, 2.4);
+      shape(c, "#4b341f", [-24 - slide, -6, -16 - slide, -17, -12 - slide, -6]);
+      for (const x of [-18, 0, 17]) box(c, "#2f2b26", x - slide, -8, 3, 8);
+      barrelFrame(c, g, angle, slide, () => {
+        box(c, "#3d3a36", -15, -5.5, 14, 11);
+        shape(c, "#4c4842", [-2, -8, 27, -10, 30, -11, 30, 11, 27, 10, -2, 8]);
+        stroke(c, "#6d675d", 2, 0, -5, 27, -7);
+        for (const x of [-1, 7, 15, 23]) { box(c, "#2b2825", x, -10, 3, 20); box(c, "#777064", x, -10, 3, 3); }
+        oval(c, "#171512", 30, 0, 3, 8);
+      });
+      for (const [x, y] of [[28, -4], [36, -4], [32, -10]]) { oval(c, "#8f8d82", x, y, 4); oval(c, "#b3b0a3", x - 1, y - 1, 1.4); }
+      if (loading > 0 && loading < 1) oval(c, "#9a988c", muzzleX + (1 - loading) * 4, muzzleY + (1 - loading) * 18, 6);
+      if (ramming > 0) {
+        stroke(c, "#8a6a40", 2.2, muzzleX + 20 - ramming * 22, muzzleY, muzzleX + 2 - ramming * 12, muzzleY);
+        oval(c, "#4a3a28", muzzleX + 2 - ramming * 12, muzzleY, 3);
+      }
+    },
+
+    function ninePounder(c, g, {angle, p, kick}) {
+      const slide = kick * 9;
+      const ramming = there(span(p, .2, .62));
+      const muzzleX = g.x + Math.cos(angle) * g.length - slide, muzzleY = g.y + Math.sin(angle) * g.length;
+      gunner(c, -32 - slide * .4, looks[1], -22, -15);
+      c.save(); c.translate(-slide, 0);
+      shape(c, "#6e7a52", [-3, -18, 7, -15, -22, -1, -32, 0, -32, -4]);
+      stroke(c, "#3a352c", 2, -32, -1, -36, -2);
+      box(c, "#6e7a52", -8, -18, 18, 6);
+      c.restore();
+      barrelFrame(c, g, angle, slide, () => {
+        // Cast bronze tube with its reinforce rings, muzzle swell and cascabel.
+        shape(c, "#a9813d", [-13, -6.5, 2, -6, 30, -4, 35, -5.5, 35, 5.5, 30, 4, 2, 6, -13, 6.5]);
+        stroke(c, "#e0bf6e", 1.6, -10, -3.5, 31, -2);
+        for (const [x, h] of [[-13, 14], [-3, 13.5], [9, 11], [32, 11.5]]) box(c, "#7d5d28", x, -h / 2, 2.5, h);
+        oval(c, "#a9813d", -16, 0, 2.8); oval(c, "#5d451d", 35, 0, 1.6, 4);
+      });
+      wheel(c, 1 - slide, -12, 12, "#6e7a52", "#2f2b26", slide / 12);
+      if (ramming > 0) {
+        stroke(c, "#8a6a40", 2, muzzleX + 30 - ramming * 30, muzzleY, muzzleX + 4 - ramming * 20, muzzleY);
+        box(c, "#e8e0c6", muzzleX + 1 - ramming * 20, muzzleY - 3, 7, 6);
+        gunner(c, 36, {...looks[1], hat:"shako"}, muzzleX + 26 - ramming * 30, muzzleY);
+      } else if (p >= .62) {
+        stroke(c, "#8a6a40", 2, 30, -1, 40, -30); box(c, "#e8e0c6", 38, -35, 5, 7);
+      }
+    },
+
+    function gatling(c, g, {angle, firing, time, kick}) {
+      const spin = firing ? time * 26 : 0;
+      const crank = {x:-12 + Math.cos(spin * .6) * 4, y:-15 + Math.sin(spin * .6) * 4};
+      gunner(c, -27, looks[2], crank.x, crank.y);
+      shape(c, "#6d5636", [-2, -13, 5, -11, -20, 0, -27, 0]);
+      barrelFrame(c, g, angle, kick * 1.2, () => {
+        box(c, "#3c3b37", -2, -5.5, 31, 11);
+        for (let i = 0; i < 6; i++) {
+          const a = spin + i * TAU / 6, y = Math.sin(a) * 4.6;
+          stroke(c, Math.cos(a) > 0 ? "#8d918c" : "#4d524e", 2, 4, y, 33, y);
+        }
+        for (const x of [5, 21, 30]) { box(c, "#c99d45", x, -6.5, 3, 13); box(c, "#ecd083", x, -6.5, 3, 3); }
+        oval(c, "#c99d45", -4, 0, 7, 7.5); oval(c, "#8a6a2c", -4, 0, 3, 3.5);
+        // Gravity-fed magazine standing on the breech.
+        box(c, "#4f4a3d", -3, -20, 7, 14); box(c, "#c99d45", -4, -21, 9, 2.5);
+        for (let i = 0; i < 4; i++) box(c, "#d8b866", -1, -17 + i * 3 + (firing ? (time * 20) % 3 : 0), 3, 1.4);
+      });
+      stroke(c, "#c99d45", 2, -6, -15, crank.x, crank.y); oval(c, "#5d451d", crank.x, crank.y, 1.8);
+      wheel(c, 3, -10, 10.5, "#8a6b40", "#2f2b26");
+    },
+
+    function krupp(c, g, {angle, p, since, kick}) {
+      const slide = kick * 8;
+      const open = span(p, .12, .26) - span(p, .72, .86);
+      const bring = span(p, .28, .68);
+      gunner(c, -34 + bring * 6, looks[3], bring > 0 && bring < 1 ? -26 + bring * 16 : -24, -17);
+      c.save(); c.translate(-slide, 0);
+      shape(c, "#3f5470", [-4, -17, 6, -15, -24, -1, -32, 0, -31, -4]);
+      stroke(c, "#20272f", 1.8, -32, -1, -37, -4);
+      stroke(c, "#20272f", 2.2, -5, -6, -5, -15); oval(c, "#8d9398", -5, -6, 2.4);
+      c.restore();
+      barrelFrame(c, g, angle, slide, () => {
+        // Built-up steel tube: heavy hooped breech with a sliding wedge block.
+        box(c, "#2b3137", -14, -7, 17, 14);
+        shape(c, "#384048", [3, -6, 16, -5.5, 16, -4.5, 39, -3.5, 39, 3.5, 16, 4.5, 16, 5.5, 3, 6]);
+        stroke(c, "#8794a0", 1.5, -12, -4.5, 37, -2);
+        for (const x of [2, 14, 36]) box(c, "#1b1f23", x, x === 36 ? -4.5 : -6.5, 2.5, x === 36 ? 9 : 13);
+        const wedge = open * 8;
+        box(c, "#9aa2a8", -10, -8 - wedge, 6, 16); stroke(c, "#d0d4d6", 1.8, -7, -8 - wedge, -11, -13 - wedge);
+        oval(c, "#111315", 39, 0, 1.4, 2.6);
+      });
+      if (bring > 0 && bring < 1) { const x = -26 + bring * 16; box(c, "#c9a34c", x - 4, -20, 8, 5); shape(c, "#3b4146", [x + 4, -20, x + 9, -17.5, x + 4, -15]); }
+      wheel(c, 1 - slide, -11.5, 11.5, "#4b6182", "#20272f", slide / 11);
+      if (since < .5) oval(c, `rgba(225,224,210,${.7 - since})`, -13 - since * 12, -22 - since * 20, 3 + since * 10);
+    },
+
+    function maxim(c, g, {angle, firing, time, kick}) {
+      const shake = firing ? Math.sin(time * 90) * 1.1 : 0;
+      gunner(c, -25, looks[4], -13 - shake, -17, 7);
+      for (const [x, y] of [[-20, 0], [6, 0], [18, 0]]) stroke(c, "#3a3b30", 2.4, 2, -11, x, y);
+      box(c, "#5d5a35", -8, -8, 11, 8); box(c, "#3f3d25", -8, -8, 11, 2);
+      barrelFrame(c, g, angle, shake + kick, () => {
+        // Brass-capped water jacket, boxy receiver and spade grips.
+        box(c, "#565b45", 4, -5.5, 25, 11); stroke(c, "#8f9575", 1.6, 5, -3, 28, -3);
+        box(c, "#b99448", 3, -6, 3, 12); box(c, "#b99448", 27, -6, 3, 12);
+        box(c, "#2f302b", 29, -2, 5, 4);
+        box(c, "#3c3d36", -10, -6, 14, 11); box(c, "#b99448", -10, -6, 14, 2);
+        stroke(c, "#2c2a22", 2, -10, -3, -15, -6); stroke(c, "#2c2a22", 2, -10, 2, -15, 4);
+        stroke(c, "#c9b98a", 3.4, -2, 1, -4, 10);
+        for (let i = 0; i < 4; i++) box(c, "#d8b866", -5.5, 2 + ((i * 2.6 + (firing ? time * 30 : 0)) % 10), 4.5, 1.3);
+      });
+      if (firing) for (let i = 0; i < 2; i++) {
+        const rise = (time * 1.3 + i * .5) % 1;
+        oval(c, `rgba(240,240,230,${.5 * (1 - rise)})`, 18 - rise * 6, -22 - rise * 16, 2 + rise * 4);
+      }
+    },
+
+    function fieldGun(c, g, {angle, since, p, kick}) {
+      const slide = kick * 12;
+      const open = span(p, .08, .2) - span(p, .7, .82);
+      const bring = span(p, .24, .66);
+      gunner(c, -30, looks[5], bring > 0 && bring < 1 ? -24 + bring * 14 : -20, -15, 7);
+      // Box trail with its spade dug in behind.
+      shape(c, "#5c6045", [-2, -15, 6, -12, -28, 0, -38, 0, -37, -4]);
+      shape(c, "#3f4230", [-38, -5, -42, 3, -34, 1]);
+      barrelFrame(c, g, angle, 0, () => {
+        box(c, "#454934", -12, 1, 34, 5.5); box(c, "#8b9070", -12, 1, 34, 1.4);
+        c.save(); c.translate(-slide, 0);
+        box(c, "#525741", -15, -5.5, 15, 8.5);
+        shape(c, "#6a7052", [0, -4, 43, -2.6, 43, 2, 0, 3]);
+        stroke(c, "#a3a988", 1.2, 0, -2.5, 41, -1.5);
+        box(c, "#3b3e2d", 40, -3.6, 3, 6.6);
+        if (open > .2) box(c, "#17180f", -16, -4, 3, 6);
+        else box(c, "#c2a368", -16, -3, 2.5, 4);
+        c.restore();
+      });
+      // Curved, riveted steel shield in front of the crew.
+      shape(c, "#646b47", [3, -37, 13, -41, 19, -35, 16, -16, 19, -3, 7, 0, 4, -12, 6, -23]);
+      shape(c, "#8b9270", [3, -37, 11, -39, 13, -23, 11, -8, 4, -12, 6, -23]);
+      stroke(c, "#3f432f", 1.2, 5, -23, 17, -23);
+      for (const [x, y] of [[7, -35], [15, -35], [8, -27], [15, -27], [7, -13], [15, -11], [8, -4], [15, -4]]) oval(c, "#383c29", x, y, 1);
+      wheel(c, 1, -11, 12, "#73785a", "#2e3025");
+      if (bring > 0 && bring < 1) { const x = -24 + bring * 14; box(c, "#d1aa52", x - 4, -19, 9, 3.6); shape(c, "#8a8d7a", [x + 5, -19, x + 10, -17.2, x + 5, -15.4]); }
+      // The spent brass case flies out as the breech opens.
+      const eject = span(p, .1, .34);
+      if (eject > 0 && eject < 1 && since < 2) {
+        c.save(); c.translate(-18 - eject * 16, -17 - there(eject) * 12 + eject * 15); c.rotate(-eject * 8);
+        box(c, "#e0bb62", -4, -1.6, 8, 3.2); c.restore();
+      }
+    }
+  ];
+
+  function flash(c, g, angle, strength, size) {
+    barrelFrame(c, g, angle, 0, () => {
+      c.translate(g.length, 0);
+      const s = size * (.6 + strength * .6);
+      c.globalAlpha = .35 + strength * .65;
+      shape(c, "#f4a23a", [0, -3 * s, 14 * s, -10 * s, 12 * s, -3 * s, 28 * s, 0, 12 * s, 3 * s, 15 * s, 11 * s, 0, 3 * s]);
+      shape(c, "#ffe58c", [0, -2 * s, 9 * s, -5 * s, 18 * s, 0, 9 * s, 5 * s, 0, 2 * s]);
+      oval(c, "#fffbe8", 3 * s, 0, 4 * s, 3 * s);
+      c.globalAlpha = 1;
+    });
+  }
+
+  /** view: x, y (branch), angle, since (seconds since the last shot), period, progress (0..1), time. */
+  function draw(c, type, view) {
+    const g = guns[type], automatic = view.period < 1;
+    const firing = automatic && view.since < view.period * 1.6;
+    const kick = view.since < .5 ? (view.since < .05 ? view.since / .05 : (1 - (view.since - .05) / .45) ** 2) : 0;
+    c.save();
+    c.translate(view.x, view.y + 1);
+    c.scale(SCALE, SCALE);
+    painters[type](c, g, {...view, p:view.progress, firing, kick:automatic ? 0 : kick});
+    const lifetime = automatic ? .045 : .13;
+    if (view.since < lifetime) flash(c, g, view.angle, 1 - view.since / lifetime, g.flash);
+    c.restore();
+  }
+
+  // Muzzle position relative to the branch, used to launch projectiles and smoke.
+  function muzzle(type, angle) {
+    const g = guns[type];
+    return {x:(g.x + Math.cos(angle) * g.length) * SCALE, y:1 + (g.y + Math.sin(angle) * g.length) * SCALE};
+  }
+
+  return {draw, muzzle};
+})();

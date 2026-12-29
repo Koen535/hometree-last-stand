@@ -24,6 +24,10 @@ html,body{width:100%;height:100%;overflow:hidden}
 .support-title>span{display:none}
 .support-row{border:0;padding:0;gap:15px}
 .support-row button{min-width:105px}
+.support-row strong b{color:#9e8247;margin-left:5px}
+.lane-buttons{display:flex;gap:4px}
+.lane-buttons button{min-width:68px;line-height:1.6}
+.lane-buttons button b{display:block;margin:0}
 .arsenal-wrap{display:none;position:absolute;right:3%;bottom:calc(100% + 10px);width:min(850px,94vw);max-height:calc(100dvh - 160px);overflow:auto;box-shadow:0 8px 30px #263b2b50}
 .arsenal-wrap.open{display:block}
 .armory-toggle{white-space:nowrap}
@@ -37,4 +41,4 @@ html,body{width:100%;height:100%;overflow:hidden}
 .branch-option strong{font:400 13px "DM Serif Display",Georgia,serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .branch-option small{margin-top:4px;font-size:8px;color:#987b43;letter-spacing:.06em;font-weight:700}
 @media(max-width:850px){.support-content{gap:16px}.support-title{display:none}.support-row{gap:8px}.support-row small{font-size:8px}.canvas-hud{transform:scale(.8)}}
-@media(max-width:550px){.topbar{height:56px;padding:0 8px}.top-actions{gap:4px}.armory-toggle span{display:inline;font-size:8px}.armory-toggle{font-size:12px}.canvas-hud{top:64px;transform:scale(.7)}.canvas-bottom{bottom:105px}.battle-caption{bottom:76px;padding:0 8px;min-height:28px;height:28px}.support-content{min-height:76px;gap:4px;padding:5px 8px;align-items:stretch}.support-row{flex:1;min-width:0;flex-direction:column;justify-content:center;align-items:stretch;gap:3px;text-align:center}.support-row strong{font-size:9px}.support-row small{display:none}.support-row button{min-width:0;width:100%;padding:6px 2px;font-size:7px}.support-row button b{margin-left:2px}.branch-menu{width:220px;padding:7px}.branch-option{padding:6px}.branch-option strong{font-size:11px}.arsenal-wrap{right:3vw;max-height:calc(100dvh - 150px)}}
+@media(max-width:550px){.topbar{height:56px;padding:0 8px}.top-actions{gap:4px}.armory-toggle span{display:inline;font-size:8px}.armory-toggle{font-size:12px}.canvas-hud{top:64px;transform:scale(.7)}.canvas-bottom{bottom:105px}.battle-caption{bottom:76px;padding:0 8px;min-height:28px;height:28px}.support-content{min-height:76px;gap:4px;padding:5px 8px;align-items:stretch}.support-row{flex:1;min-width:0;flex-direction:column;justify-content:center;align-items:stretch;gap:3px;text-align:center}.support-row strong{font-size:9px}.support-row small{display:none}.support-row button{min-width:0;width:100%;padding:6px 2px;font-size:7px}.support-row button b{margin-left:2px}.lane-row{flex:2.4}.lane-buttons{gap:2px}.lane-buttons button{flex:1;padding:2px}.lane-buttons button b{margin:0}.branch-menu{width:220px;padding:7px}.branch-option{padding:6px}.branch-option strong{font-size:11px}.arsenal-wrap{right:3vw;max-height:calc(100dvh - 150px)}}

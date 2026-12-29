@@ -2,7 +2,7 @@
 window.HometreeUniforms = (() => {
   "use strict";
 
-  const SCALE = 1.2, TAU = Math.PI * 2;
+  const SCALE = 1.2, TAU = Math.PI * 2, KNEEL_DROP = 11;
   const armies = [
     {name:"Prussian", coat:"#263650", trim:"#b23a32", pants:"#33373d", boots:"#1d1c1a", strap:"#22211f", pack:"#8a6a48", horse:"#6f4c33", cavalry:"#2b4265"},
     {name:"Ottoman", coat:"#2b3f63", trim:"#b8382c", pants:"#34486a", boots:"#2a241f", gaiters:"#e8e2cf", strap:"#4a3829", pack:"#7d6b4c", horse:"#8a5533", cavalry:"#2b3f63"},
@@ -107,15 +107,15 @@ window.HometreeUniforms = (() => {
   }
 
   function legs(c, a, walk, kneel) {
-    const hips = [-2.5, 2.5];
-    const feet = kneel ? [-10, 8] : [-4 + walk, 4 - walk];
+    const hips = [-2.5, 2.5], hipY = kneel ? -14 + KNEEL_DROP : -14;
+    const feet = kneel ? [-11, 9] : [-4 + walk, 4 - walk];
     for (let i = 0; i < 2; i++) {
       const kneeX = kneel ? (i ? 9 : -1) : (hips[i] + feet[i]) / 2 + 1;
-      const kneeY = kneel ? (i ? -10 : -1) : -7;
-      stroke(c, a.pants, 4.6, hips[i], -14, kneeX, kneeY);
+      const kneeY = kneel ? (i ? -9 : -1) : -7;
+      stroke(c, a.pants, 4.6, hips[i], hipY, kneeX, kneeY);
       stroke(c, a.pants, 4, kneeX, kneeY, feet[i], -1);
-      if (a.name === "British") stroke(c, "#b8382c", 1, hips[i], -14, kneeX, kneeY);
-      if (a.name === "Prussian") stroke(c, "#b23a32", 1, hips[i], -14, kneeX, kneeY);
+      if (a.name === "British") stroke(c, "#b8382c", 1, hips[i], hipY, kneeX, kneeY);
+      if (a.name === "Prussian") stroke(c, "#b23a32", 1, hips[i], hipY, kneeX, kneeY);
       if (a.gaiters) stroke(c, a.gaiters, 4.4, (kneeX + feet[i]) / 2, (kneeY - 1) / 2, feet[i], -2);
       else if (a.name === "Prussian" || a.name === "Russian") stroke(c, a.boots, 4.6, kneeX, kneeY, feet[i], -1);
       stroke(c, a.boots, 3.4, feet[i] - 1, 0, feet[i] + 3, 0);
@@ -173,9 +173,55 @@ window.HometreeUniforms = (() => {
     }
   }
 
-  function figure(c, a, kind, walk, kneel, hit, flash) {
+  // Levelled for the charge.
+  function bayonet(c, a) {
+    stroke(c, "#6b4a2d", 3, -7, -18, 8, -19);
+    stroke(c, "#35332e", 2, 7, -19.5, 23, -20);
+    stroke(c, "#eef0e8", 1.6, 23, -20.5, 36, -21);
+    stroke(c, a.coat, 3.6, -2, -27, -2, -19); stroke(c, a.coat, 3.2, -2, -19, 8, -19);
+    oval(c, "#dcb592", 8, -19, 2, 2); oval(c, "#dcb592", -3, -18, 2, 2);
+  }
+
+  // A defender's rifle: aim, recoil, then work the bolt. since = seconds after the shot.
+  function boltRifle(c, a, since) {
+    const kick = since < .28 ? (1 - since / .28) ** 2 : 0;
+    const cycle = since > .35 && since < 1.35 ? (since - .35) : -1;
+    const lowered = cycle < 0 ? 0 : Math.min(1, cycle / .15, (1 - cycle) / .15);
+    // Handle up, back, forward and down again.
+    const lift = cycle < 0 ? 0 : Math.min(1, Math.max(0, (cycle - .1) / .12), Math.max(0, (.9 - cycle) / .12));
+    const draw = cycle < .25 ? 0 : cycle < .45 ? (cycle - .25) / .2 : cycle < .7 ? 1 - (cycle - .5) / .2 : 0;
+    const pull = Math.max(0, Math.min(1, draw));
+    c.save();
+    c.translate(-2 - kick * 4, -26);
+    c.rotate(-kick * .2 + lowered * .16);
+    shape(c, "#6b4a2d", [-7,-1, 3,-2, 14,0, 14,2.5, 2,2.5, -5,5]);
+    stroke(c, "#35332e", 2, 8, -.8, 25, -1.2);
+    stroke(c, "#d8dad2", 1.2, 25, -1.4, 34, -1.8);
+    const boltX = 6 - pull * 6;
+    stroke(c, "#b9bcb5", 2, boltX - 3, -2, boltX + 3, -2);
+    stroke(c, "#e4e6de", 1.6, boltX, -2, boltX, -2 - lift * 4); oval(c, "#e4e6de", boltX, -2.5 - lift * 4, 1.3, 1.3);
+    stroke(c, a.coat, 3.2, 1, 3, 14, 2); oval(c, "#dcb592", 14, 1.5, 2, 2);
+    const handX = cycle < 0 ? 3 : boltX, handY = cycle < 0 ? 3 : -2 - lift * 3;
+    stroke(c, a.coat, 3.6, 0, -1, -5, 6); stroke(c, a.coat, 3.2, -5, 6, handX, handY);
+    oval(c, "#dcb592", handX, handY, 2, 2);
+    if (since < .09) {
+      shape(c, "#f4a23a", [34,-4, 47,-9, 43,-3, 55,-2, 43,0, 47,5, 34,1]);
+      shape(c, "#ffe58c", [34,-3, 44,-4, 49,-2, 44,0, 34,0]);
+      oval(c, "#fff9e0", 36, -2, 3, 2.5);
+    }
+    c.restore();
+    // Spent cartridge thrown clear as the bolt comes back.
+    if (cycle > .42 && cycle < .8) {
+      const t = (cycle - .42) / .38;
+      box(c, "#e0bb62", 2 - t * 13, -30 - Math.sin(t * Math.PI) * 9 + t * 16, 3, 1.6);
+    }
+  }
+
+  function figure(c, a, kind, walk, kneel, hit, flash, since, charging) {
     const armored = kind === "armored";
     if (kind !== "cavalry") legs(c, a, walk, kneel);
+    c.save();
+    if (kneel) c.translate(0, KNEEL_DROP);
     if (kind !== "cavalry") backpack(c, a);
     torso(c, a, hit > 0 ? "#f1d3bd" : kind === "cavalry" ? a.cavalry : a.coat, kind);
     if (armored || kind === "cavalry" && a.name === "French") {
@@ -191,8 +237,11 @@ window.HometreeUniforms = (() => {
       shape(c, "#e6c36a", [12,-32, 17,-35, 17,-27, 12,-30]);
       c.strokeStyle = "#d9b354"; c.lineWidth = 1.4; c.beginPath(); c.arc(8, -28.5, 2.8, 0, TAU); c.stroke();
     } else if (kind !== "cavalry") {
-      rifle(c, a, flash);
+      if (a === defender) boltRifle(c, a, since);
+      else if (charging) bayonet(c, a);
+      else rifle(c, a, flash);
     }
+    c.restore();
   }
 
   function horse(c, color, walk) {
@@ -210,7 +259,7 @@ window.HometreeUniforms = (() => {
 
   function rider(c, a, seated, hit) {
     c.save(); c.translate(-2, seated ? -14 : 0);
-    figure(c, a, "cavalry", 0, false, hit, 0);
+    figure(c, a, "cavalry", 0, false, hit, 0, Infinity, false);
     if (seated) {
       stroke(c, a.pants, 4.6, 0, -15, 8, -11); stroke(c, a.boots, 4, 8, -11, 7, -1);
     } else {
@@ -222,23 +271,29 @@ window.HometreeUniforms = (() => {
 
   /**
    * options: army (index), kind, time, seed, facing (1 right, -1 left), moving, kneel, hit, flash,
-   * part ("horse" or "rider" for a fallen cavalryman).
+   * part ("horse" or "rider" for a fallen cavalryman), mounted (a standard bearer or bugler on horseback),
+   * charging (bayonet levelled, running), since (seconds after a defender last fired).
    */
   function drawSoldier(c, x, y, options) {
-    const {army = 0, kind = "infantry", time = 0, seed = 0, facing = -1, moving = true, kneel = false, hit = 0, flash = 0, part} = options;
+    const {army = 0, kind = "infantry", time = 0, seed = 0, facing = -1, moving = true, kneel = false, hit = 0, flash = 0, part,
+      mounted = false, charging = false, since = Infinity} = options;
     const a = kind === "friendly" ? defender : armies[army];
-    const walk = moving ? Math.sin(time * 7 + seed) * 4 : 0;
+    const onHorse = mounted || kind === "cavalry";
+    const walk = moving ? Math.sin(time * (charging ? 12 : 7) + seed) * (charging ? 6 : 4) : 0;
     c.save();
     c.translate(x, y);
     c.scale(SCALE, SCALE);
     c.lineCap = "round";
     c.save();
     c.scale(facing, 1);
-    if (kind === "cavalry") {
+    if (charging && !onHorse) c.rotate(.2);
+    if (onHorse) {
       if (part !== "rider") horse(c, a.horse, walk * 1.6);
       if (part !== "horse") {
         rider(c, a, part !== "rider", hit);
-        if (!part) {
+        if (!part && kind === "bugler") {
+          stroke(c, "#d9b354", 2.2, 3, -45, 13, -45); shape(c, "#e6c36a", [12,-46, 17,-49, 17,-41, 12,-44]);
+        } else if (!part && kind !== "flag") {
           if (a.name === "French" || a.name === "British") {
             stroke(c, "#d9dcd4", 1.8, 6, -34, 19, -50); stroke(c, "#d4ad51", 2.6, 3, -32, 7, -35);
           } else {
@@ -250,20 +305,20 @@ window.HometreeUniforms = (() => {
         }
       }
     } else {
-      figure(c, a, kind, walk, kneel, hit, flash);
+      figure(c, a, kind, walk, kneel, hit, flash, since, charging);
     }
     c.restore();
-    if (kind === "flag") {
-      const pole = facing * 8;
-      stroke(c, "#5e4a32", 2, pole, -8, pole, -72);
-      oval(c, "#d9b354", pole, -73, 2.4, 2.4);
-      drawFlag(c, army, pole + 1, -71, 33, 22, time * 5 + seed);
+    if (kind === "flag" && part !== "horse") {
+      const pole = facing * 8, lift = mounted && !part ? 14 : 0;
+      stroke(c, "#5e4a32", 2, pole, -8 - lift, pole, -72 - lift);
+      oval(c, "#d9b354", pole, -73 - lift, 2.4, 2.4);
+      drawFlag(c, army, pole + 1, -71 - lift, 33, 22, time * (charging ? 11 : 5) + seed);
     }
     c.restore();
   }
 
-  function healthBarHeight(kind) {
-    return (kind === "flag" ? 82 : kind === "cavalry" ? 72 : 56) * SCALE;
+  function healthBarHeight(kind, mounted = false) {
+    return (kind === "flag" ? (mounted ? 96 : 82) : mounted || kind === "cavalry" ? 72 : 56) * SCALE;
   }
 
   return {armies, drawSoldier, drawFlag, healthBarHeight};

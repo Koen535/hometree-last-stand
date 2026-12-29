@@ -1,0 +1,64 @@
+// Plans each wave's assault: who comes, down which lane, in which surge and at what pace.
+window.HometreeAttacks = (() => {
+  "use strict";
+
+  const lanes = [480, 545, 615], laneNames = ["upper", "middle", "lower"];
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const pick = list => list[Math.floor(Math.random() * list.length)];
+
+  // gait: speed multiplier on approach, and after reaching x = at.
+  const styles = {
+    line:{name:"Line advance", surges:4, gap:6, gait:{base:1, rush:1, at:0}},
+    cavalry:{name:"Cavalry charge", surges:3, gap:7, gait:{base:.9, rush:1.55, at:1350}, mounted:true},
+    banzai:{name:"Banzai charge", surges:5, gap:5, gait:{base:1.8, rush:1.8, at:0}, shout:true},
+    bayonet:{name:"Bayonet charge", surges:2, gap:11, gait:{base:.85, rush:1.9, at:1250}, shout:true, dense:true},
+    grenadier:{name:"Grenadier column", surges:3, gap:8, gait:{base:1, rush:1.35, at:850}, dense:true},
+    great:{name:"Great infantry charge", surges:4, gap:5, gait:{base:1.65, rush:1.65, at:0}, shout:true},
+    combined:{name:"Combined assault", surges:4, gap:7, gait:{base:1, rush:1.5, at:1000}}
+  };
+
+  // Which lanes surge number i strikes.
+  const fronts = [
+    {name:"along the whole line", lanes:() => [0, 1, 2]},
+    {name:"on the upper flank", lanes:i => i % 3 === 2 ? [1] : [0]},
+    {name:"on the lower flank", lanes:i => i % 3 === 2 ? [1] : [2]},
+    {name:"through the centre", lanes:i => i % 3 === 2 ? [0, 2] : [1]},
+    {name:"in a pincer on both flanks", lanes:() => [0, 2]},
+    {name:"rolling from lane to lane", lanes:(i, start) => [(start + i) % 3]}
+  ];
+
+  function styleFor(wave) {
+    if (wave % 6 === 0) return "great";
+    if (wave % 6 === 1) return wave === 1 ? "line" : "combined";
+    return ["cavalry", "banzai", "bayonet", "grenadier"][wave % 6 - 2];
+  }
+
+  function plan(wave, previousFront = -1) {
+    const key = styleFor(wave), style = styles[key], quota = 200 + 20 * wave;
+    // The opening wave covers every lane; later ones never repeat the previous front.
+    const front = wave === 1 ? 0 : pick(fronts.map((_, i) => i).filter(i => i !== previousFront));
+    const start = Math.floor(rand(0, 3)), roster = [];
+    for (let surge = 0; surge < style.surges; surge++) {
+      const size = Math.floor(quota * (surge + 1) / style.surges) - Math.floor(quota * surge / style.surges);
+      const struck = fronts[front].lanes(surge, start);
+      for (let i = 0; i < size; i++) {
+        // A few stragglers wander into other lanes.
+        const lane = Math.random() < .08 ? Math.floor(rand(0, 3)) : struck[i % struck.length];
+        let type = "infantry", mounted = !!style.mounted;
+        if (mounted) type = "cavalry";
+        else if (key === "grenadier" && wave >= 3 && Math.random() < .45) type = "armored";
+        else if ((key === "line" || key === "combined") && wave >= 3 && Math.random() < .16) type = "armored";
+        if (key === "combined" && lane !== 1 && Math.random() < .5) { type = "cavalry"; mounted = true; }
+        else if (key === "line" && wave >= 2 && Math.random() < .1) { type = "cavalry"; mounted = true; }
+        // Every surge is led by standard bearers (healing) and buglers (speed).
+        if (i % 35 === 4) type = "flag";
+        else if (i % 35 === 14) type = "bugler";
+        roster.push({surge, lane, type, mounted});
+      }
+    }
+    const share = [0, 1, 2].map(l => roster.filter(e => e.lane === l).length / roster.length);
+    return {key, ...style, front, frontName:fronts[front].name, roster, share};
+  }
+
+  return {plan, lanes, laneNames};
+})();

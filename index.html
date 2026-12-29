@@ -41,7 +41,7 @@
         <div class="section-heading"><div><span class="eyebrow">YOUR DEFENSES &nbsp; / &nbsp; CHOOSE WISELY</span><h2>The armory<span>.</span></h2></div><p>Good things grow with a little firepower.</p></div>
         <div class="command-grid">
           <div class="arsenal-wrap"><div class="panel-top"><span>01 &nbsp; BRANCH ARSENAL</span><span id="selected-branch">SELECT A WEAPON TO BUILD</span></div><div class="arsenal" id="arsenal"></div></div>
-          <aside class="support-panel"><div class="panel-top"><span>02 &nbsp; FIELD SUPPORT</span><span>THE BRAVE & THE BOLD</span></div><div class="support-content"><div class="support-title"><div><h3>Hold the line</h3><p>Reinforcements for the forest floor.</p></div><span>✳</span></div><div class="support-row"><div><strong>Riflemen</strong><small>3 companies · <span id="rifle-count">0 / 72</span> enlisted</small></div><button id="recruit">RECRUIT <b>✦ 45</b></button></div><div class="support-row"><div><strong>Barbed wire</strong><small>300 durability · slows their advance</small></div><button id="wire">PLACE <b>✦ 80</b></button></div><div class="support-row"><div><strong>Barricade</strong><small>650 durability · a sturdier stand</small></div><button id="barricade">PLACE <b>✦ 120</b></button></div><div class="support-foot"><span>✦ &nbsp; CLICK OPEN GROUND TO PLACE DEFENSES</span><button id="cancel" class="cancel-button">CANCEL</button></div></div></aside>
+          <aside class="support-panel"><div class="panel-top"><span>02 &nbsp; FIELD SUPPORT</span><span>THE BRAVE & THE BOLD</span></div><div class="support-content"><div class="support-title"><div><h3>Hold the line</h3><p>Reinforcements for the forest floor.</p></div><span>✳</span></div><div class="support-row lane-row"><div><strong>Riflemen <b>✦ 45</b></strong><small><span id="rifle-count">0 / 72</span> enlisted · pick a lane</small></div><div class="lane-buttons"><button data-lane="0" aria-label="Recruit a rifleman to the upper lane">UPPER <b id="lane-count-0">0/24</b></button><button data-lane="1" aria-label="Recruit a rifleman to the middle lane">MIDDLE <b id="lane-count-1">0/24</b></button><button data-lane="2" aria-label="Recruit a rifleman to the lower lane">LOWER <b id="lane-count-2">0/24</b></button></div></div><div class="support-row"><div><strong>Barbed wire</strong><small>300 durability · slows their advance</small></div><button id="wire">PLACE <b>✦ 80</b></button></div><div class="support-row"><div><strong>Barricade</strong><small>650 durability · a sturdier stand</small></div><button id="barricade">PLACE <b>✦ 120</b></button></div><div class="support-foot"><span>✦ &nbsp; CLICK OPEN GROUND TO PLACE DEFENSES</span><button id="cancel" class="cancel-button">CANCEL</button></div></div></aside>
         </div>
       </section>
     </main>
@@ -51,6 +51,8 @@
   <script src="src/reactions.js"></script>
   <script src="src/sound-bank.js"></script>
   <script src="src/audio.js"></script>
+  <script src="src/artillery.js"></script>
+  <script src="src/attacks.js"></script>
   <script src="src/game.js"></script>
 </body>
 </html>
