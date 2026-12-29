@@ -64,6 +64,9 @@
   const aSpot = () => `${/^[AEIOU]/.test(scenario.spot)?"AN":"A"} ${scenario.spot}`;
   let state, last = 0, popup = null, menuTimer, restTimer;
   const branchMenu = $("branch-menu");
+  // Must match the media queries for the phone layout in style.css.
+  const phone = matchMedia("(max-height:500px) and (pointer:coarse)");
+  const upright = matchMedia("(orientation:portrait) and (max-width:600px) and (pointer:coarse)");
   const ui = {gold:$("gold"), health:$("health"), bar:$("health-bar"), wave:$("wave"), army:$("army"), type:$("wave-type"), phase:$("phase"), message:$("message"), count:$("battle-count"), hint:$("canvas-hint"), special:$("special")};
   const modifierOf = plan => plan.modifier && {...modifiers[plan.modifier], ...scenario.modifierText?.[plan.modifier]};
 
@@ -102,7 +105,7 @@
   function updateSpecial() {
     const wait=Math.ceil(state.special), ready=state.phase==="battle"&&wait<=0;
     ui.special.disabled=!ready;
-    ui.special.textContent=`✦ ${scenario.special.name.toUpperCase()}${wait>0?` · ${wait}s`:" · SPACE"}`;
+    ui.special.textContent=`✦ ${scenario.special.name.toUpperCase()}${wait>0?` · ${wait}s`:phone.matches?"":" · SPACE"}`;
     ui.special.classList.toggle("hidden",state.phase!=="battle");
   }
   function message(text) {
@@ -853,7 +856,7 @@
   }
   function frame(timestamp) {
     const dt=last?Math.min((timestamp-last)/1000,.05):0;last=timestamp;
-    if(!paused)update(dt);
+    if(!paused&&!upright.matches)update(dt);
     draw();requestAnimationFrame(frame);
   }
   function pointerPosition(event) {
@@ -916,13 +919,16 @@
     const field=canvas.getBoundingClientRect(), frame=canvas.parentElement.getBoundingClientRect();
     const scale=field.width/W, left=field.left-frame.left+anchor.x*scale, top=field.top-frame.top+anchor.y*scale;
     const width=branchMenu.offsetWidth, height=branchMenu.offsetHeight;
-    // Ground menus sit above the spot so the preview stays in view.
-    const x=popup.kind==="ground"?left-width/2:left+18*scale+6;
-    const y=popup.kind==="ground"?top-height-45*scale-8:top-height/2;
+    // Ground menus sit above the spot so the preview stays in view; on a phone they open beside the finger.
+    const beside=popup.kind==="ground"&&phone.matches;
+    const x=beside?(left<frame.width/2?left+40:left-width-40):popup.kind==="ground"?left-width/2:left+18*scale+6;
+    const y=popup.kind==="ground"&&!beside?top-height-45*scale-8:top-height/2;
     branchMenu.style.left=`${clamp(x,4,Math.max(4,frame.width-width-4))}px`;
     branchMenu.style.top=`${clamp(y,4,Math.max(4,frame.height-height-4))}px`;
   }
   const reachFor = event => event.pointerType==="touch" ? Math.max(30,20*W/canvas.getBoundingClientRect().width) : 30;
+  // A held finger aims, so on open ground only a tap asks for defences: one between waves, two in battle.
+  let press = null, lastTap = null;
   canvas.addEventListener("pointermove",e=>{
     const p=pointerPosition(e);state.aim={...p,active:true};
     if(e.pointerType==="touch"||state.phase==="defeat")return;
@@ -936,18 +942,35 @@
     // Resting the pointer on open ground between waves offers the defences.
     if(target?.kind==="ground"&&state.phase==="prep") restTimer=setTimeout(()=>openPopup(target),350);
   });
-  canvas.addEventListener("pointerleave",()=>{state.aim.active=false;state.hover=null;clearTimeout(restTimer);if(popup)scheduleClose();});
+  canvas.addEventListener("pointerleave",e=>{
+    state.aim.active=false;
+    // Lifting a finger also "leaves", and must not close the menu it has just opened.
+    if(e.pointerType==="touch")return;
+    state.hover=null;clearTimeout(restTimer);if(popup)scheduleClose();
+  });
   canvas.addEventListener("pointerdown",e=>{
     e.preventDefault(); const p=pointerPosition(e);state.aim={...p,active:true};
+    press=null;
     if(state.phase==="defeat")return;
     const target=targetAt(p,reachFor(e));
     if(target?.kind==="lane") { closePopup(); recruit(target.index); }
+    else if(target?.kind==="ground"&&e.pointerType==="touch") { if(popup) closePopup(); else press={target,x:e.clientX,y:e.clientY,time:e.timeStamp}; }
     else if(target) openPopup(target);
     else closePopup();
   });
-  canvas.addEventListener("pointerup",e=>{if(e.pointerType==="touch")state.aim.active=false;});
+  canvas.addEventListener("pointerup",e=>{
+    if(e.pointerType!=="touch")return;
+    state.aim.active=false;
+    const tap=press&&e.timeStamp-press.time<300&&Math.hypot(e.clientX-press.x,e.clientY-press.y)<12?press:null;
+    press=null;
+    if(!tap){lastTap=null;return;}
+    const double=lastTap&&tap.time-lastTap.time<450&&Math.hypot(tap.x-lastTap.x,tap.y-lastTap.y)<40;
+    lastTap=tap;
+    if(state.phase==="prep"||double){lastTap=null;openPopup(tap.target);}
+  });
+  canvas.addEventListener("pointercancel",()=>{press=null;state.aim.active=false;});
   branchMenu.addEventListener("pointerenter",()=>clearTimeout(menuTimer));
-  branchMenu.addEventListener("pointerleave",()=>{state.ghost=null;scheduleClose();});
+  branchMenu.addEventListener("pointerleave",e=>{if(e.pointerType==="touch")return;state.ghost=null;scheduleClose();});
   branchMenu.addEventListener("pointerover",e=>{state.ghost=e.target.closest("[data-defence]")?.dataset.defence||null;});
   branchMenu.addEventListener("click",e=>{
     const button=e.target.closest("button");

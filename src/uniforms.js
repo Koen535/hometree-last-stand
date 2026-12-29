@@ -19,6 +19,9 @@ window.HometreeUniforms = (() => {
       coat:"#2f4f3b", trim:"#b8382c", pants:"#283a2e", boots:"#1d1b18", strap:"#3b2f22", pack:"#d8ceb0", horse:"#5b4a3c", cavalry:"#283652"},
     russian04:{name:"Russian", style:"russian", hat:"cap", capColor:"#f1eee0", band:"#2f4432", flag:"RussianTricolour", highBoots:true,
       coat:"#e4e0cd", trim:"#b8382c", pants:"#33433a", boots:"#1d1b18", strap:"#4a3829", pack:"#c4b795"},
+    // 1914: khaki-olive field shirt, peaked cap and the greatcoat rolled across the chest.
+    russian14:{name:"Russian", style:"russian", hat:"peaked", capColor:"#7b7648", mounted:"papakha", flag:"RussianTricolour", highBoots:true,
+      pennon:["#f5f2e8","#2b4a9a"], coat:"#878048", trim:"#5f5a34", pants:"#6d683f", boots:"#1d1b18", strap:"#4a3829", pack:"#a39673", horse:"#5b4a3c", cavalry:"#878048"},
     german14:{name:"German", style:"plain", hat:"covered", capColor:"#8c8a68", flag:"German", highBoots:true,
       coat:"#77795f", trim:"#b23a32", pants:"#696b54", boots:"#2e261d", strap:"#4a3823", pack:"#7c6645"},
     japan04:{name:"Japanese", style:"plain", hat:"cap", capColor:"#1f2740", band:"#d9a93a", flag:"Japanese", gaiters:"#ece9dc", officer:true,

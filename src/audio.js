@@ -59,7 +59,7 @@ window.HometreeAudio = (() => {
         master.connect(limiter); limiter.connect(context.destination);
         load();
       }
-      if (context.state === "suspended" && !document.hidden) context.resume().catch(fail);
+      if (context.state !== "running" && !document.hidden) context.resume().catch(fail);
     } catch (_) {
       fail();
     }
@@ -99,12 +99,19 @@ window.HometreeAudio = (() => {
   }
 
   // The drum band's tune. A plain media element, so that it also plays when the game is opened from disk.
-  let player, track = null;
+  let player, track = null, level = null;
   function music(url, volume = 0) {
     if (!url) { player?.pause(); return; }
     if (!player) { player = new Audio(); player.loop = true; }
     if (track !== url) { track = url; player.src = url; }
-    player.volume = volume;
+    // iPhones ignore an element's volume, so a hosted game routes the tune through the mixer.
+    if (!level && context && !failed && location.protocol !== "file:") {
+      level = context.createGain();
+      context.createMediaElementSource(player).connect(level);
+      level.connect(master);
+    }
+    if (level) level.gain.value = volume;
+    else player.volume = volume;
     // Refused until the first click, and a missing file only means silence.
     if (!document.hidden) player.play().catch(() => {});
   }
@@ -123,7 +130,8 @@ window.HometreeAudio = (() => {
     if (!context || failed) return;
     (document.hidden ? context.suspend() : context.resume()).catch(() => {});
   });
-  for (const type of ["pointerdown", "keydown"]) window.addEventListener(type, unlock, true);
+  // iOS only starts sound when a touch ends, not when it begins.
+  for (const type of ["pointerdown", "pointerup", "keydown"]) window.addEventListener(type, unlock, true);
 
   return {play, ambience, music, setEnabled, unlock, onFail:handler => { onFail = handler; }};
 })();

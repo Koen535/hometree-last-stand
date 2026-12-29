@@ -21,6 +21,7 @@ The game opens on a war map. Pick a battle, choose Campaign or Field test, and t
 | Mons, 1914 | British Expeditionary Force | Germans | Vickers, 18-pounder, 4.5-inch howitzer, 60-pounder | Mad minute |
 | Liège, 1914 | Belgians | Germans | 5.7 cm fortress gun, dog-drawn Maxim, 75 mm, cupola howitzer | Fortress salvo |
 | Tsingtao, 1914 | Germans | Japanese | 8.8 cm naval gun, MG 08, FK 96, 15 cm howitzer | Coastal battery |
+| Tannenberg, 1914 | Germans | Russians and Cossacks | FK 96, MG 08, 10.5 cm howitzer, 10 cm K 04 | Artillery by rail |
 
 Weapon sets are representative of each war rather than an exact order of battle; the real garrison at Rorke's Drift had no artillery, and Custer left his Gatling guns and artillery behind.
 
@@ -41,5 +42,6 @@ Sound effects are CC0 recordings and the music is public domain, listed in [CRED
 - **Defences:** hover over or tap open ground to place barbed wire or a barricade.
 - **Drum band:** use the `+` at the foot of the works to hire and upgrade it. A march speeds up the riflemen's fire, an anthem heals them.
 - **Fighting:** point into the field to aim and fire (on a touchscreen, hold and move a finger). Space gives the battle's special order.
+- **On a phone:** hold it sideways. Tap open ground between waves for defences; during a battle, double-tap. In Safari, Share → Add to Home Screen starts the game without the browser bars.
 
 Campaign is the default: a limited war chest, two riflemen already posted in each lane, gentler opening waves, and weapons that unlock as the waves go by. Field test (or `?test=1` in the URL) gives 10,000 gold and every weapon. Sound can be toggled in the top bar.

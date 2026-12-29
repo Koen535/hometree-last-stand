@@ -65,7 +65,7 @@ window.HometreeScenarios = (() => {
         look:{coat:"#3b3f45", trim:"#d8b35a", horse:"#1d1a19", cavalry:"#3b3f45", beard:"#c9c6bd"}}
     },
     {
-      id:"sevastopol", title:"Sevastopol", place:"Crimea", year:"September 1855", at:[45,57],
+      id:"sevastopol", title:"Sevastopol", place:"Crimea", year:"September 1855", at:[50,53],
       blurb:"The Malakoff is the key to the harbour. Russian gunners and grey-coated infantry man its earthworks as the French columns storm up the glacis at noon.",
       hold:"The Malakoff redoubt", fallen:"The tricolour is planted on the Malakoff and the city is lost.", spot:"EMBRASURE", troops:"Infantrymen",
       theme:"crimea", defender:"russian55", enemy:"french", cavalry:false, gold:320, rifle:rifles.musket, tunes:tunes.russia, flagAt:[96,232],
@@ -308,6 +308,26 @@ window.HometreeScenarios = (() => {
       commander:"Japanese colonel",
       champion:{name:"General Kamio Mitsuomi", title:"Commander of the siege army", army:"japan14", hp:10000, mounted:true,
         look:{coat:"#8d7c4d", trim:"#e2c064", horse:"#2b2522", cavalry:"#8d7c4d", beard:"#cfccc2"}}
+    },
+    {
+      id:"tannenberg", title:"Tannenberg", place:"East Prussia", year:"August 1914", at:[37,64],
+      blurb:"Two Russian armies pour into East Prussia. Among the Masurian lakes and pine forests the German Eighth Army must hold its line until the trap can close on the Second Army.",
+      hold:"The Tannenberg line", fallen:"The line breaks and the road to Königsberg lies open.", spot:"BATTERY", troops:"Landsers",
+      theme:"tannenberg", defender:"german_liege", enemy:"russian14", cavalry:true, gold:340, rifle:rifles.gewehr, tunes:tunes.germany, flagAt:[48,190], heavyShells:true,
+      deck:["line", "banzai", "cavalry", "grenadier", "combined", "bayonet"],
+      names:{line:"Brown-green lines", banzai:"The \"Urrah!\" charge", cavalry:"Cossack charge", grenadier:"Dense columns", bayonet:"Bayonet storm", combined:"Corps assault", great:"The steamroller"},
+      modifiers:["night", "fog", "bombardment", "march", "veterans"],
+      arms:[
+        arm("shell", "fieldgun", 180, 1.8, 65, 2100, {name:"7.7 cm FK 96 n.A.", sub:"FIELD GUN", scatter:18, splash:52, sound:["fieldgun"], smoke:.55}),
+        arm("bullets", "maxim", 270, .09, 6, 1700, {name:"MG 08", sub:"1908 · SLED MOUNT", spread:.011, sound:["machinegun",1.14], smoke:.12}),
+        arm("mortar", "howitzer", 430, 3.3, 130, 0, {name:"10.5 cm leFH 98/09", sub:"LIGHT FIELD HOWITZER", scatter:32, splash:92, sound:["fieldgun",.82], smoke:1.05}),
+        arm("shell", "naval", 600, 4, 190, 2200, {name:"10 cm K 04", sub:"HEAVY CORPS ARTILLERY", scatter:18, splash:102, sound:["fieldgun",.7], smoke:1.2, paint:{barrel:"#6d766a"}})
+      ],
+      spots:[[392,540,"sacks",90],[252,530,"mound",110],[104,508,"sacks",100],[396,434,"mound",70],[216,418,"brick",100],[74,384,"roof",110],[318,316,"tower",60],[176,264,"brick",80],[390,250,"deck",60]],
+      special:{name:"Artillery by rail", kind:"barrage"},
+      commander:"Russian colonel",
+      champion:{name:"General Samsonov", title:"Commander of the Russian Second Army", army:"russian14", hp:10000, mounted:true,
+        look:{coat:"#77713f", trim:"#e2c064", horse:"#d9d4c8", cavalry:"#77713f", beard:"#6b6259", mounted:"peaked"}}
     }
   ];
 

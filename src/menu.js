@@ -15,7 +15,8 @@
   const sites = {
     bighorn:[-107.4,45.6],
     sevastopol:[33.5,44.6], gettysburg:[-77.2,39.8], gravelotte:[6,49.1], pleven:[24.6,43.4], rorke:[30.5,-28.4], khartoum:[32.5,15.6],
-    peking:[116.4,39.9], portarthur:[121.3,38.8], mons:[4,50.5], liege:[5.6,50.6], tsingtao:[120.3,36.1]
+    peking:[116.4,39.9], portarthur:[121.3,38.8], mons:[4,50.5], liege:[5.6,50.6], tsingtao:[120.3,36.1],
+    tannenberg:[20.1,53.5]
   };
 
   // Coarse hand-drawn coastlines as lon, lat pairs.
