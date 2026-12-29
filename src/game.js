@@ -91,6 +91,9 @@
   const phone = matchMedia("(max-height:500px) and (pointer:coarse)");
   const upright = matchMedia("(orientation:portrait) and (max-width:600px) and (pointer:coarse)");
   const ui = {gold:$("gold"), health:$("health"), bar:$("health-bar"), wave:$("wave"), army:$("army"), type:$("wave-type"), phase:$("phase"), message:$("message"), count:$("battle-count"), hint:$("canvas-hint"), special:$("special")};
+  // Phones show less of the field, so men and guns are drawn larger and the enemy enters at the screen's edge.
+  const figureSize = () => phone.matches ? 1.55 : 1, gunSize = () => phone.matches ? 1.4 : 1;
+  const fieldEdge = () => phone.matches ? Number(canvas.dataset.edge)||1200 : W;
   const modifierOf = plan => plan.modifier && {...modifiers[plan.modifier], ...scenario.modifierText?.[plan.modifier]};
 
   const newCover = levels => levels.map(level=>works.levels[level].hp);
@@ -302,9 +305,9 @@
     const first=Math.floor(Math.random()*3), park=enemyPark();
     battery().forEach((kind,i)=>{
       const lane=(first+i)%3, spec=park[kind], role=PIECES[kind];
-      addEnemy(90000+state.wave*10+i,"gun",lane,false,W+50+i*70,LANES[lane]+(i>2?-28:0)+rand(-10,10));
+      addEnemy(90000+state.wave*10+i,"gun",lane,false,fieldEdge()+50+i*70,LANES[lane]+(i>2?-28:0)+rand(-10,10));
       const gun=state.enemies.at(-1), hp=gun.hp*role.hp;
-      Object.assign(gun,{kind, spec, crew:spec.crew||enemyArmy(), hp, maxHp:hp, stop:phone.matches?Math.min(1360,rand(...role.stop)):rand(...role.stop), reload:(kind==="heavy"?4:1.5)+i*1.3, salvos:role.salvos, rounds:0, since:99, armor:.8, speed:role.speed});
+      Object.assign(gun,{kind, spec, crew:spec.crew||enemyArmy(), hp, maxHp:hp, stop:phone.matches?fieldEdge()-rand(150,260):rand(...role.stop), reload:(kind==="heavy"?4:1.5)+i*1.3, salvos:role.salvos, rounds:0, since:99, armor:.8, speed:role.speed});
     });
   }
   function updateGun(e,dt) {
@@ -323,7 +326,7 @@
     e.rounds--; e.reload=e.rounds?role.gap:role.rest;
   }
   const muzzleOf = e => {
-    const offset=artillery.muzzle(e.spec.art,-.04), size=PIECES[e.kind].size;
+    const offset=artillery.muzzle(e.spec.art,-.04), size=PIECES[e.kind].size*gunSize();
     return {x:e.x-offset.x*size, y:e.y, z:-offset.y*size};
   };
   // One bullet of a burst that walks across the chosen part of the line.
@@ -416,12 +419,12 @@
     // Mounted officers keep pace with the horsemen around them; the general takes his time.
     const pace=type==="champion"?base.speed:mounted?stats.cavalry.speed:base.speed;
     state.enemies.push({id,x,y,lane,type,mounted,hp,maxHp:hp,
-      speed:(pace+(type==="champion"?0:Math.min(20,1.3*state.wave)))*rand(.92,1.08)*(modifier==="march"?1.2:1),charging:false,
+      speed:(pace+(type==="champion"?0:Math.min(20,1.3*state.wave)))*rand(.92,1.08)*(modifier==="march"?1.2:1)*(phone.matches?.7:1),charging:false,
       attack:rand(.2,1.5),heal:rand(0,1), muster:6, hit:0, seed:rand(0,10), armor:type==="champion"?.8:type==="armored"?.6:1, volleyHits:new Set()});
   }
   function spawnEnemy() {
     const {type,lane,mounted}=state.plan.roster[state.spawned];
-    addEnemy(state.spawned,type,lane,type==="champion"?scenario.champion.mounted:mounted,W+rand(20,state.plan.dense?150:260),LANES[lane]+rand(-16,16));
+    addEnemy(state.spawned,type,lane,type==="champion"?scenario.champion.mounted:mounted,fieldEdge()+rand(20,state.plan.dense?150:260),LANES[lane]+rand(-16,16));
     state.spawned++;
     if (type==="champion") { message(`${scenario.champion.name}, ${scenario.champion.title.toLowerCase()}, takes the field!`); enemyCall(); }
   }
@@ -450,7 +453,7 @@
   const barrelAngle = b => clamp(Math.atan2(state.aim.y-(b.y-15),state.aim.x-b.x),-.8,1.05);
   function shoot(branch) {
     const w=weapons[branch.weapon], offset=artillery.muzzle(w.art,barrelAngle(branch));
-    const from={x:branch.x+offset.x, y:branch.y+offset.y};
+    const from={x:branch.x+offset.x*gunSize(), y:branch.y+offset.y*gunSize()};
     // Older pieces drop their shot further from where they are pointed, more so at long range.
     const reach=(w.scatter||0)*clamp((state.aim.x-from.x)/900,.35,1.4);
     const target={x:state.aim.x+scatter()*reach, y:state.aim.y+scatter()*reach*.22};
@@ -551,11 +554,11 @@
         const hitX=clamp(e.x,Math.min(p.px,p.x)-12,Math.max(p.px,p.x)+12);
         const t=Math.abs(p.x-p.px)>0.01?clamp((hitX-p.px)/(p.x-p.px),0,1):0;
         const hitY=p.py+(p.y-p.py)*t;
-        const big=e.type==="champion"?1.6:e.type==="boss"?1.45:1;
+        const big=(e.type==="champion"?1.6:e.type==="boss"?1.45:1)*figureSize();
         const gun=e.type==="gun";
         // Shots laid on a gun are fired over the heads of the infantry in front of it.
         if (p.atGun && !gun) continue;
-        if (Math.abs(e.x-hitX)<(gun?30*PIECES[e.kind].size:15*big) && Math.abs((e.y-20*big-(e.z||0))-hitY)<(e.mounted?27:20)*big) {
+        if (Math.abs(e.x-hitX)<(gun?30*PIECES[e.kind].size*gunSize():15*big) && Math.abs((e.y-20*big-(e.z||0))-hitY)<(e.mounted?27:20)*big) {
           e.volleyHits.add(p.volley);
           const falloff=p.kind==="pellet"?Math.max(.35,1-p.travel/1200*.65):1;
           damageEnemy(e,p.damage*falloff,p.kind==="rifle"?"bullet":p.kind); sound("flesh",{x:e.x});
@@ -596,8 +599,8 @@
         if (s.melee<=0) { damageEnemy(nearest,20*power,"melee"); sound("melee",{x:pos.x}); s.melee=1.15; }
       } else if (s.reload<=0) {
         const targetX=nearest.x-(nearest.moving?nearest.speed*Math.max(0,gap/1000):0);
-        const muzzle={x:pos.x+38*side, y:pos.y-(s.row?33:20)};
-        const angle=Math.atan2(nearest.y-21-muzzle.y,targetX-muzzle.x)+rand(-.012,.012);
+        const size=figureSize(), muzzle={x:pos.x+38*side*size, y:pos.y-(s.row?33:20)*size};
+        const angle=Math.atan2(nearest.y-21*size-muzzle.y,targetX-muzzle.x)+rand(-.012,.012);
         state.projectiles.push({x:pos.x+12*side,y:muzzle.y,px:pos.x,py:muzzle.y,vx:Math.cos(angle)*1000,vy:Math.sin(angle)*1000,kind:"rifle",atGun:nearest.type==="gun",damage:24*power,life:1.4,travel:0,volley:++state.volley,floor:nearest.y+rand(0,12)});
         reactions.smoke(state.fx,muzzle.x,muzzle.y,angle,scenario.rifle.smoke);
         s.reload=rand(...scenario.rifle.reload); s.since=0; sound("rifle",{x:pos.x,rate:scenario.rifle.pitch});
@@ -852,7 +855,9 @@
   }
   function drawWeapon(b) {
     const w=weapons[b.weapon];
+    ctx.save();ctx.translate(b.x,b.y);ctx.scale(gunSize(),gunSize());ctx.translate(-b.x,-b.y);
     artillery.draw(ctx,w.art,{x:b.x,y:b.y,angle:barrelAngle(b),since:b.since,period:w.reload,progress:1-clamp(b.reload/w.reload,0,1),time:state.time,crew:crewOf(scenario),paint:w.paint});
+    ctx.restore();
     if(b.reload>0) {ctx.fillStyle="#e9e9d3";ctx.fillRect(b.x-13,b.y+12,26,3);ctx.fillStyle="#a4b181";ctx.fillRect(b.x-13,b.y+12,26*(1-clamp(b.reload/w.reload,0,1)),3);}
   }
   function uniformOf(key) {
@@ -906,8 +911,9 @@
   }
   // Draws a living figure with its shadow, lifted and leaning according to the latest hit.
   function drawUnit(unit,x,y,options) {
-    ellipse(ctx,x,y+2,(options.kind==="cavalry"||options.mounted?26:13)*(options.scale||1),4,"#2f3a2444");
-    ctx.save();ctx.translate(x,y-(unit.z||0));ctx.rotate(unit.lean||0);
+    const size=figureSize();
+    ellipse(ctx,x,y+2,(options.kind==="cavalry"||options.mounted?26:13)*(options.scale||1)*size,4*size,"#2f3a2444");
+    ctx.save();ctx.translate(x,y-(unit.z||0));ctx.rotate(unit.lean||0);ctx.scale(size,size);
     drawSoldier(ctx,0,0,{...options,time:state.time,seed:unit.seed});
     ctx.restore();
   }
@@ -944,7 +950,8 @@
   }
   // Once a body has come to rest it is painted once and reused, so the field can stay littered.
   function drawBody(body) {
-    ctx.globalAlpha=clamp(body.life,0,1);
+    ctx.save();ctx.globalAlpha=clamp(body.life,0,1);
+    ctx.translate(body.x,body.y);ctx.scale(figureSize(),figureSize());ctx.translate(-body.x,-body.y);
     const settled=!body.airborne&&Math.abs(body.vx)<1&&(!body.fall||body.age>=horseFalls[body.fall].time);
     if(!body.sprite&&settled) {
       const size=180*(body.scale||1);
@@ -953,7 +960,7 @@
     }
     if(body.sprite) ctx.drawImage(body.sprite,body.x-body.sprite.width/2,body.y-body.sprite.height*.55/.75);
     else paintBody(ctx,body,body.x,body.y);
-    ctx.globalAlpha=1;
+    ctx.restore();
   }
   function drawHealthBar(x,y,hp,maxHp,width=22) {
     ctx.fillStyle="#f1efdb";ctx.fillRect(x-width/2,y,width,4);
@@ -977,7 +984,7 @@
       const p=soldierPosition(s), stepping=s.advance/STEP_UP, sortie=s.sortie?Math.sin(s.sortie/1.4*Math.PI):0;
       const x=p.x-22*stepping+sortie*200, kneel=s.row===0&&stepping<.5&&!sortie;
       // Rear-rank bars sit higher so the two ranks stay readable.
-      actors.push({y:p.y,draw:()=>{drawUnit(s,x,p.y,{army:defenderOf(s),kind:sortie?"infantry":"friendly",facing:sortie?1:s.facing||1,moving:stepping>0||sortie>0,charging:sortie>0,kneel,since:s.since});drawHealthBar(x,p.y-healthBarHeight("friendly")+(kneel?10:-3),s.hp,s.maxHp,10);}});
+      actors.push({y:p.y,draw:()=>{drawUnit(s,x,p.y,{army:defenderOf(s),kind:sortie?"infantry":"friendly",facing:sortie?1:s.facing||1,moving:stepping>0||sortie>0,charging:sortie>0,kneel,since:s.since});drawHealthBar(x,p.y-(healthBarHeight("friendly")-(kneel?10:-3))*figureSize(),s.hp,s.maxHp,10);}});
     }
     for(const e of state.enemies)actors.push({y:e.y,draw:()=>drawEnemy(e)});
     actors.sort((a,b)=>a.y-b.y);for(const actor of actors)actor.draw();
@@ -1105,7 +1112,7 @@
   }
   // An enemy field gun and its crew, laid on the defenders.
   function drawGun(e) {
-    const {size}=PIECES[e.kind];
+    const size=PIECES[e.kind].size*gunSize();
     ellipse(ctx,e.x,e.y+2,36*size,6*size,"#2f3a2444");
     ctx.save();ctx.translate(e.x,e.y);ctx.scale(-size,size);
     artillery.draw(ctx,e.spec.art,{x:0,y:0,angle:-.04,since:e.since,period:e.kind==="mg"?.12:9,progress:clamp(e.since/3,0,1),time:state.time,crew:uniformOf(e.crew),paint:e.spec.paint});
@@ -1116,7 +1123,7 @@
     if(e.type==="gun") return drawGun(e);
     const boss=e.type==="boss", champion=e.type==="champion", scale=champion?1.6:boss?1.45:1;
     const kind=boss?"flag":champion?"infantry":e.type;
-    const top=e.y-(e.z||0)-healthBarHeight(kind,e.mounted)*scale;
+    const top=e.y-(e.z||0)-healthBarHeight(kind,e.mounted)*scale*figureSize();
     // A blow rocks the attacker forward into whatever he is striking.
     const lunge=e.strike?Math.sin((1-e.strike/.32)*Math.PI):0;
     drawUnit(e,e.x-lunge*11,e.y,{army:armyOf(e),kind,mounted:e.mounted,charging:(e.charging&&e.moving)||(e.atWall&&!e.mounted),moving:e.moving,facing:-1,hit:e.hit,scale});
@@ -1130,10 +1137,11 @@
     const width=520, x=(W-width)/2, y=44;
     ctx.save();ctx.textAlign="center";
     if(phone.matches) {
-      // Hang it, enlarged, just below the control bar.
+      // Fit it into the sky between the gun positions and the control bar.
       const view=canvas.getBoundingClientRect(), bar=document.querySelector(".top-actions").getBoundingClientRect(), zoom=W/view.width;
-      ctx.translate((bar.left+bar.width/2-view.left)*zoom, (bar.bottom+6-view.top)*zoom);
-      ctx.scale(1.1,1.1); ctx.translate(-W/2,32-y);
+      const from=430, to=(bar.left-8-view.left)*zoom;
+      ctx.translate((from+to)/2, (bar.top-view.top)*zoom);
+      const fit=Math.min(1.1,(to-from)/(width+20)); ctx.scale(fit,fit); ctx.translate(-W/2,32-y);
     }
     ctx.fillStyle="#201a14dd";ctx.fillRect(x-10,y-32,width+20,62);ctx.strokeStyle="#d8b35a";ctx.lineWidth=2;ctx.strokeRect(x-10,y-32,width+20,62);
     ctx.fillStyle="#f6e4a8";ctx.font="bold 19px Georgia";ctx.fillText(scenario.champion.name.toUpperCase(),W/2,y-12);

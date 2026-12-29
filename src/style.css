@@ -84,7 +84,7 @@ html,body{width:100%;height:100%;overflow:hidden}
 /* Phone held sideways: little height, and a notch at one side */
 @media(max-height:500px) and (pointer:coarse){
   /* The controls float over the sky as one compact bar, clear of the rounded corners. */
-  .topbar{justify-content:center;height:auto;padding:calc(3px + env(safe-area-inset-top)) 0 0;background:none;box-shadow:none;border:0;pointer-events:none}
+  .topbar{justify-content:flex-end;height:auto;padding:calc(3px + env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) 0 0;background:none;box-shadow:none;border:0;pointer-events:none}
   .brand{display:none}
   .top-actions{gap:6px;padding:3px 4px 3px 12px;border-radius:24px;background:#f5f5e8f2;box-shadow:0 2px 8px #344c3040;pointer-events:auto}
   .coin{width:22px;height:22px;font-size:13px}.gold-display{gap:5px}.gold-display small{display:none}.gold-display strong{font-size:16px}
@@ -96,7 +96,9 @@ html,body{width:100%;height:100%;overflow:hidden}
   .battle-section{top:0;left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));bottom:env(safe-area-inset-bottom)}
   .battle-frame{overflow:hidden;border-radius:12px}
   .canvas-hud{top:calc(4px + env(safe-area-inset-top));padding:8px 10px;border-radius:10px;transform:scale(.7)}
-  .hud-left{left:0;min-width:140px}.hud-right{right:0}
+  /* Both panels stack in the sky at the right, leaving the tree and its guns uncovered. */
+  .hud-left,.hud-right{left:auto;right:0;transform-origin:top right}
+  .hud-right{top:calc(50px + env(safe-area-inset-top))}.hud-left{top:calc(90px + env(safe-area-inset-top));min-width:140px}
   .canvas-bottom{display:none}
   .battle-caption{height:auto;min-height:18px;padding:2px 12px;font-size:9px;line-height:1.35;letter-spacing:.04em}
   .battle-caption #battle-count,.battle-caption .caption-divider,.battle-caption strong,.status-dot{display:none}
