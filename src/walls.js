@@ -5,7 +5,7 @@ window.HometreeWalls = (() => {
 
   const TOP = window.HometreeGround.wallTop, BOTTOM = 668, STEP = 16, TAU = Math.PI * 2;
   // The outer (enemy) side of the wall at depth y.
-  const at = y => 474 - (660 - Math.max(TOP, Math.min(BOTTOM, y))) * .08;
+  const at = y => 474 - window.HometreeGround.shift - (660 - Math.max(TOP, Math.min(BOTTOM, y))) * .08;
 
   const kinds = {
     forest:{kind:"stakes"}, natal:{kind:"sacks"}, bighorn:{kind:"sacks", saddles:true},
