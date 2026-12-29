@@ -348,7 +348,6 @@
   }
   // A gun fires only down its own lane: at the men holding it, or at the works behind if none are left.
   function gunTarget(lane) {
-    const nearestLane=y=>LANES.reduce((best,at,i)=>Math.abs(at-y)<Math.abs(LANES[best]-y)?i:best,0);
     const men=defendersOnField().filter(d=>nearestLane(positionOf(d).y)===lane);
     if (!men.length) { const y=LANES[lane]+rand(-GROUND.jitter,GROUND.jitter); return {x:walls.at(y)+10, y, works:true}; }
     const at=positionOf(men[Math.floor(Math.random()*men.length)]);
@@ -641,14 +640,42 @@
     reactions.kill(state.fx,at,man.cause||"melee",away,{kind,army,seed:man.seed,facing:1});
     sound("death",{x:at.x});
   }
+  // Foot soldiers with firearms halt when they are close, fire a few rounds at the men in their lane and come on again.
+  const nearestLane = y => LANES.reduce((best,at,i)=>Math.abs(at-y)<Math.abs(LANES[best]-y)?i:best,0);
+  const VOLLEY = {rounds:3, damage:14, odds:.35, range:[230,420]};
+  function openFire(e,dt,line) {
+    if (e.type!=="infantry"&&e.type!=="armored" || e.mounted || e.rounds===0 || e.x>W-40) return false;
+    const army=armies[armyOf(e)];
+    if (army.zulu||army.irregular) return false;
+    e.range??=rand(...VOLLEY.range);
+    const lane=nearestLane(e.y);
+    const men=line.filter(({d,pos})=>d.hp>0 && e.x-pos.x>28 && e.x-pos.x<e.range && nearestLane(pos.y)===lane);
+    if (!men.length) return false;
+    e.rounds??=VOLLEY.rounds; e.aim??=rand(.4,1.3); e.aim-=dt;
+    if (e.aim>0) return true;
+    const {d,pos}=men[Math.floor(Math.random()*men.length)], size=figureSize();
+    const from={x:e.x-30*size, y:e.y-26*size};
+    let to={x:pos.x+rand(-25,25), y:pos.y-rand(0,45)*size};
+    if (Math.random()<VOLLEY.odds) {
+      d.hp-=VOLLEY.damage*greenness(state.wave)*harm()*shelter(d); d.cause="bullet"; to={x:pos.x, y:pos.y-24*size};
+      reactions.spray(state.fx,pos.x,pos.y,27,-1,4);
+      if (Math.random()<.2) sound("pain",{x:pos.x});
+    }
+    state.tracers.push({x1:from.x, y1:from.y, x2:to.x, y2:to.y, life:.07});
+    reactions.smoke(state.fx,from.x,from.y,Math.PI,.4);
+    if (Math.random()<.3) sound("rifle",{x:e.x, rate:.92, gain:.7});
+    e.rounds--; e.aim=rand(1.2,1.9); e.flash=.09;
+    return true;
+  }
   function updateEnemies(dt) {
+    const line=defendersOnField().map(d=>({d, pos:positionOf(d)}));
     const buglers=state.enemies.filter(e=>(e.type==="bugler"||e.type==="champion")&&e.hp>0);
     const taken=takenSlots(), soft=greenness(state.wave);
     for (const e of state.enemies) {
       if (e.hp<=0) continue;
       if (e.type==="gun") { updateGun(e,dt); continue; }
       if (e.type==="bugler"&&!e.sounded&&e.x<W) { e.sounded=true; enemyCall(e); }
-      e.attack-=dt; e.hit=Math.max(0,e.hit-dt); e.strike=Math.max(0,(e.strike||0)-dt); reactions.step(e,dt);
+      e.attack-=dt; e.hit=Math.max(0,e.hit-dt); e.strike=Math.max(0,(e.strike||0)-dt); e.flash=Math.max(0,(e.flash||0)-dt); reactions.step(e,dt);
       if (e.type==="champion") lead(e,dt);
       if (e.type==="flag") {
         e.heal-=dt;
@@ -677,6 +704,7 @@
         }
         continue;
       }
+      if (openFire(e,dt,line)) continue;
       const goal=wallGoal(e,taken);
       if (e.x>goal.x+1) {
         const boosted=buglers.some(b=>b!==e && Math.abs(b.x-e.x)<140 && distance(b,e)<140);
@@ -1122,7 +1150,7 @@
     const top=e.y-(e.z||0)-healthBarHeight(kind,e.mounted)*scale*figureSize();
     // A blow rocks the attacker forward into whatever he is striking.
     const lunge=e.strike?Math.sin((1-e.strike/.32)*Math.PI):0;
-    drawUnit(e,e.x-lunge*11,e.y,{army:armyOf(e),kind,mounted:e.mounted,charging:(e.charging&&e.moving)||(e.atWall&&!e.mounted),moving:e.moving,facing:-1,hit:e.hit,scale});
+    drawUnit(e,e.x-lunge*11,e.y,{army:armyOf(e),kind,mounted:e.mounted,charging:(e.charging&&e.moving)||(e.atWall&&!e.mounted),moving:e.moving,facing:-1,hit:e.hit,flash:e.flash>0?1:0,scale});
     drawHealthBar(e.x,top,e.hp,e.maxHp,champion?110:boss?70:22);
     if(boss||champion) { const name=(champion?scenario.champion.name:scenario.commander).toUpperCase(); ctx.font="bold 13px Georgia";ctx.textAlign="center";ctx.lineWidth=3;ctx.strokeStyle="#2d2418";ctx.strokeText(name,e.x,top-6);ctx.fillStyle="#f6e4a8";ctx.fillText(name,e.x,top-6);ctx.textAlign="start"; }
   }
