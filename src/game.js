@@ -11,6 +11,19 @@
   // Order in which the files of a company fill, from the centre outwards.
   const FILES = [5,6,4,7,3,8,2,9,1,10,0,11];
   const STEP_UP = .4, SPECIAL_COOLDOWN = 45;
+  // The "+" behind each company, and the drum band's pitch at the foot of the works.
+  const RECRUIT_SPOTS = LANES.map(y => ({x:478, y:y-8}));
+  const BAND_SPOT = {x:215, y:652};
+  const RECRUIT_COST = 45;
+  const bandRanks = [
+    {name:"Drummer", cost:120, volume:.3},
+    {name:"Drums and bugles", cost:160, volume:.45},
+    {name:"Regimental band", cost:220, volume:.6}
+  ];
+  const defences = {
+    wire:{name:"Barbed wire", cost:80, width:42, hp:300},
+    barricade:{name:"Barricade", cost:120, width:32, hp:650}
+  };
   const stats = {
     infantry:{hp:75,speed:38,damage:2,gold:12},
     armored:{hp:145,speed:27,damage:4,gold:24},
@@ -31,9 +44,10 @@
   const enemyArmy = () => scenario.enemy || cycle[(state.wave-1)%cycle.length];
   const spotName = () => scenario.spot.toLowerCase();
   const aSpot = () => `${/^[AEIOU]/.test(scenario.spot)?"AN":"A"} ${scenario.spot}`;
-  let state, last = 0, messageTimer = 0, menuBranch = null, menuTimer;
+  let state, last = 0, popup = null, menuTimer, restTimer;
   const branchMenu = $("branch-menu");
-  const ui = {gold:$("gold"), health:$("health"), bar:$("health-bar"), wave:$("wave"), army:$("army"), type:$("wave-type"), phase:$("phase"), message:$("message"), count:$("battle-count"), hint:$("canvas-hint"), arsenal:$("arsenal"), branch:$("selected-branch"), rifle:$("rifle-count"), special:$("special")};
+  const ui = {gold:$("gold"), health:$("health"), bar:$("health-bar"), wave:$("wave"), army:$("army"), type:$("wave-type"), phase:$("phase"), message:$("message"), count:$("battle-count"), hint:$("canvas-hint"), special:$("special")};
+  const modifierOf = plan => plan.modifier && {...modifiers[plan.modifier], ...scenario.modifierText?.[plan.modifier]};
 
   function reset() {
     state = {
@@ -42,21 +56,17 @@
       branches:scenario.spots.map(([x,y]) => ({x,y,weapon:null,reload:0,since:99})), plan:planAttack(1,null,scenario),
       soldiers:[], enemies:[], projectiles:[], effects:[], fx:reactions.create(), obstacles:[],
       incoming:[], tracers:[], barrage:[], hazard:4, special:0, rapid:0,
-      built:0, destroyed:0, selectedWeapon:0, selectedBranch:null, placement:null,
-      aim:{x:1200,y:500,active:false}, shake:0, sound:state?state.sound:true, volley:0, cryClock:0
+      built:0, destroyed:0, band:{level:0, tune:"march"}, hover:null, ghost:null,
+      aim:{x:1200,y:500,active:false}, shake:0, sound:state?state.sound:true, volley:0, cryClock:0, callClock:5
     };
     $("defeat-overlay").classList.add("hidden");
-    closeBranchMenu();
-    $("armory-toggle").setAttribute("aria-expanded","false");
-    document.querySelector(".arsenal-wrap").classList.remove("open");
+    closePopup();
     updateSound();
-    $("mode-label").textContent = testMode ? "FIELD TEST MODE" : "NORMAL MODE";
+    updateMusic();
     $("hold-name").textContent = scenario.hold.toUpperCase();
-    $("location").textContent = `${scenario.place.toUpperCase()}  /  ${scenario.year.toUpperCase()}`;
-    $("troops-name").textContent = scenario.troops;
-    $("arsenal-title").textContent = `${scenario.spot} ARSENAL`;
+    $("location").textContent = `${scenario.place.toUpperCase()}  /  ${scenario.year.toUpperCase()}  /  ${testMode?"FIELD TEST":"CAMPAIGN"}`;
     $("fallen-text").textContent = scenario.fallen;
-    canvas.setAttribute("aria-label",`${scenario.title} battlefield. Hover or tap a gun position to choose a weapon. Point at enemies to fire.`);
+    canvas.setAttribute("aria-label",`${scenario.title} battlefield. Press 1, 2 or 3 to recruit to a lane. Hover or tap a gun position to choose a weapon, open ground to build defences, and point at enemies to fire.`);
     message(scoutReport());
     sync();
   }
@@ -65,12 +75,8 @@
     reset();
   }
   function scoutReport() {
-    const modifier=modifiers[state.plan.modifier];
+    const modifier=modifierOf(state.plan);
     return `Scouts report: ${state.plan.name.toLowerCase()} ${state.plan.frontName}.${state.plan.boss?` The ${scenario.boss} leads it!`:""}${modifier?` ${modifier.name}: ${modifier.note}`:""}`;
-  }
-  function updateCompanies() {
-    ui.rifle.textContent = `${state.soldiers.length} / 72`;
-    for (let lane=0; lane<3; lane++) $(`lane-count-${lane}`).textContent = `${state.soldiers.filter(s=>s.lane===lane).length}/24`;
   }
   function updateSpecial() {
     const wait=Math.ceil(state.special), ready=state.phase==="battle"&&wait<=0;
@@ -80,7 +86,6 @@
   }
   function message(text) {
     ui.message.textContent = text;
-    messageTimer = 5;
   }
   function sync() {
     ui.gold.textContent = Math.floor(state.gold).toLocaleString();
@@ -94,29 +99,28 @@
     flag.classList.toggle("hidden", !army.flag);
     flag.getContext("2d").clearRect(0,0,flag.width,flag.height);
     drawFlag(flag.getContext("2d"), enemyArmy(), 0, 4, flag.width, flag.height-8, 0);
-    const modifier = modifiers[state.plan.modifier];
+    const modifier = modifierOf(state.plan);
     ui.type.textContent = `/ ${state.plan.name.toUpperCase()}${modifier?` · ${modifier.name.toUpperCase()}`:""}`;
     ui.phase.textContent = state.phase === "prep" ? "PREPARATION" : state.phase === "battle" ? "BATTLE IN PROGRESS" : "THE LAST STAND";
     ui.count.textContent = state.phase === "battle" ? `${state.spawned} / ${state.quota} ARRIVED  ·  ${state.enemies.length} REMAIN` : "THE FIELD IS QUIET";
-    updateCompanies();
     updateSpecial();
-    ui.branch.textContent = state.selectedBranch === null ? "SELECT A WEAPON TO BUILD" : `${scenario.spot} ${String(state.selectedBranch+1).padStart(2,"0")} SELECTED`;
-    ui.hint.textContent = state.placement ? "CLICK OPEN GROUND TO PLACE · ESC TO CANCEL" : state.phase === "battle" ? `POINT INTO THE FIELD TO AIM · HOVER ${aSpot()} TO BUILD` : `HOVER OR TAP ${aSpot()} TO CHOOSE A WEAPON`;
+    ui.hint.textContent = state.phase === "battle" ? `POINT TO AIM · + OR 1-3 RECRUITS · CLICK OPEN GROUND FOR DEFENCES` : `+ RECRUITS · HOVER ${aSpot()} FOR GUNS, OPEN GROUND FOR DEFENCES, THE BAND PITCH FOR MUSIC`;
     $("start-wave").disabled = state.phase !== "prep";
     $("start-wave").querySelector("span").textContent = state.phase === "battle" ? "WAVE UNDERWAY" : "BEGIN WAVE";
-    $("wire").classList.toggle("active",state.placement === "wire");
-    $("barricade").classList.toggle("active",state.placement === "barricade");
-    renderArsenal();
-  }
-  function renderArsenal() {
-    ui.arsenal.innerHTML = weapons.map((w,i) => {
-      const unlocked = testMode || state.wave >= w.wave;
-      const equipped = state.selectedBranch !== null && state.branches[state.selectedBranch].weapon === i;
-      const status = !unlocked ? `WAVE ${w.wave} TO UNLOCK` : equipped ? "EQUIPPED" : state.selectedBranch !== null && state.branches[state.selectedBranch].weapon !== null ? "REPLACEMENT" : "BUILDABLE";
-      return `<button class="weapon ${state.selectedWeapon===i&&!state.placement?"selected":""} ${!unlocked?"locked":""}" data-weapon="${i}" aria-label="${w.name}, ${w.detail}, reload ${reloadText(w)} seconds, ${w.price} gold, unlocks wave ${w.wave}, ${status}"><div class="weapon-head"><span class="weapon-number">0${i+1} / ARMAMENT</span><span class="weapon-icon">${w.icon}</span></div><h3>${w.name}</h3><div class="subtitle">${w.sub}</div><div class="details">${w.detail} &nbsp;·&nbsp; ${reloadText(w)}s reload</div><div class="weapon-bottom"><span>${status} · W${w.wave}</span><strong>✦ ${w.price}</strong></div></button>`;
-    }).join("");
+    if (popup) renderPopup();
   }
   function sound(name,options) { if (state.sound) audio.play(name,options); }
+  function updateMusic() {
+    const tune=scenario.tunes[state.band.tune];
+    const playing=state.band.level>0&&tune&&state.sound&&!paused&&state.phase!=="defeat";
+    audio.music(playing?`assets/music/${tune.file}.mp3`:null, playing?bandRanks[state.band.level-1].volume:0);
+  }
+  // Bugles, drums, horns and beaten shields from the far side of the valley.
+  function enemyCall() {
+    const names=armies[enemyArmy()].zulu?["horn","shields"]:["bugle","drum"];
+    sound(names[Math.floor(Math.random()*names.length)],{x:W, gain:state.phase==="battle"?1:.5});
+    state.callClock=state.phase==="battle"?rand(7,12):rand(16,26);
+  }
   // Marching, galloping and shouting follow how many attackers are on the field.
   function updateAmbience(dt) {
     let foot=0, horse=0, total=0, cryX=0;
@@ -130,19 +134,20 @@
     audio.ambience({march:level(foot,50),gallop:level(horse,18),crowd:level(total,90)*(charging?1:.7)},charging?1.45:1.1);
     state.cryClock-=dt;
     if (total>8 && state.cryClock<=0) { sound("charge",{x:cryX/total}); state.cryClock=charging?rand(4,6):rand(9,14); }
+    state.callClock-=dt;
+    if (state.phase!=="defeat" && state.callClock<=0) enemyCall();
   }
   function updateSound() { $("sound").innerHTML = state.sound ? "♫ <span>SOUND ON</span>" : "♪ <span>SOUND OFF</span>"; }
   function spend(amount) {
     if (state.gold < amount) { message("Not enough gold. Earn more by defeating attackers."); return false; }
     state.gold -= amount; return true;
   }
-  function build(index) {
-    state.selectedBranch=index;
-    const w=weapons[state.selectedWeapon], branch=state.branches[index];
-    if (!testMode && state.wave<w.wave) { message(`${w.name} unlocks at wave ${w.wave}.`); sync(); return; }
-    if (branch.weapon===state.selectedWeapon) { message(`${w.name} is already in this ${spotName()}.`); sync(); return; }
-    if (!spend(w.price)) { sync(); return; }
-    branch.weapon=state.selectedWeapon; branch.reload=0; branch.since=99;
+  function build(index, choice) {
+    const w=weapons[choice], branch=state.branches[index];
+    if (!testMode && state.wave<w.wave) { message(`${w.name} unlocks at wave ${w.wave}.`); return; }
+    if (branch.weapon===choice) { message(`${w.name} is already in this ${spotName()}.`); return; }
+    if (!spend(w.price)) return;
+    branch.weapon=choice; branch.reload=0; branch.since=99;
     message(`${w.name} ready in ${spotName()} ${index+1}. Stand tall.`);
     sound("build"); sync();
   }
@@ -150,7 +155,7 @@
     if (state.phase==="defeat") return;
     const company=state.soldiers.filter(s=>s.lane===lane);
     if (company.length>=24) { message(`The ${laneNames[lane]} company is at full strength.`); return; }
-    if (!spend(45)) return;
+    if (!spend(RECRUIT_COST)) return;
     // The first free place: each file gets a kneeling man, then one standing behind him.
     let file, row;
     for (let i=0;i<24;i++) {
@@ -158,22 +163,38 @@
       if (!company.some(s=>s.file===file&&s.row===row)) break;
     }
     state.soldiers.push({lane, file, row, hp:90, maxHp:90, reload:rand(.3,1.8), melee:rand(0,1), since:99, advance:0, seed:Math.random()*10});
-    message(`A man joins the ${laneNames[lane]} company. ${state.soldiers.length} brave souls enlisted.`);
+    message(`A man with a ${scenario.rifle.name} joins the ${laneNames[lane]} company. ${state.soldiers.length} brave souls enlisted.`);
     sound("recruit"); sync();
   }
-  function place(x,y) {
-    const wire=state.placement==="wire", width=wire?42:32, cost=wire?80:120;
-    if (x<TREE+40 || x>W-20 || y<455 || y>650) { message("Place defenses on open ground in front of the works."); return; }
-    if (state.obstacles.some(o=>Math.abs(o.x-x)<o.width+width && Math.abs(o.y-y)<45)) { message("Those defenses overlap. Choose another patch of ground."); return; }
-    if (!spend(cost)) return;
-    state.obstacles.push({x,y,width,hp:wire?300:650,maxHp:wire?300:650,type:state.placement});
-    state.built++; state.placement=null; sound("build"); message(`${wire?"Barbed wire":"Barricade"} placed. The line holds a little stronger.`); sync();
+  const isGround = p => p.x>=TREE+40 && p.x<=W-20 && p.y>=455 && p.y<=650;
+  const overlaps = (x,y,width) => state.obstacles.some(o=>Math.abs(o.x-x)<o.width+width && Math.abs(o.y-y)<45);
+  function place(x,y,type) {
+    const d=defences[type];
+    if (!isGround({x,y})) { message("Place defenses on open ground in front of the works."); return false; }
+    if (overlaps(x,y,d.width)) { message("Those defenses overlap. Choose another patch of ground."); return false; }
+    if (!spend(d.cost)) return false;
+    state.obstacles.push({x,y,width:d.width,hp:d.hp,maxHp:d.hp,type});
+    state.built++; sound("build"); message(`${d.name} placed. The line holds a little stronger.`); sync();
+    return true;
+  }
+  function hireBand() {
+    const rank=bandRanks[state.band.level];
+    if (!rank || !spend(rank.cost)) return;
+    state.band.level++;
+    if (state.band.tune==="rest") state.band.tune="march";
+    message(`${rank.name} mustered. ${scenario.tunes[state.band.tune].title} rings out!`);
+    sound("recruit"); updateMusic(); sync();
+  }
+  function chooseTune(key) {
+    state.band.tune=key;
+    message(key==="rest"?"The band rests. No bonus while silent.":`The band strikes up ${scenario.tunes[key].title}.`);
+    updateMusic(); sync();
   }
   function startWave() {
     if (state.phase!=="prep") return;
-    state.phase="battle"; state.quota=state.plan.roster.length; state.spawned=0; state.waveDefeated=0; state.spawnClock=0; state.placement=null;
+    state.phase="battle"; state.quota=state.plan.roster.length; state.spawned=0; state.waveDefeated=0; state.spawnClock=0;
     message(`${armies[enemyArmy()].name} ${state.plan.name.toLowerCase()} ${state.plan.frontName}! Point into the field to fire!`);
-    state.cryClock=.8; state.special=0; state.hazard=4; sync();
+    state.cryClock=.8; state.special=0; state.hazard=4; enemyCall(); sync();
   }
   function spawnEnemy() {
     const {type,lane,mounted}=state.plan.roster[state.spawned];
@@ -193,14 +214,14 @@
     state.spawnClock-=dt;
     if (state.spawnClock>0 || state.spawned>=state.quota) return;
     const surge=roster[state.spawned].surge;
-    if (state.plan.shout && surge!==roster[state.spawned-1]?.surge) sound("charge",{x:W});
+    if (surge!==roster[state.spawned-1]?.surge) { if (state.plan.shout) sound("charge",{x:W}); if (surge) enemyCall(); }
     for(let i=0;i<20 && state.spawned<state.quota && roster[state.spawned].surge===surge;i++) spawnEnemy();
     state.spawnClock+=state.spawned<state.quota && roster[state.spawned].surge!==surge ? state.plan.gap : .5;
   }
   // Two ranks in each lane: the front one kneels, the second stands and fires over it.
   function soldierPosition(s) {
     const across=s.file-5.5;
-    return {x:525+across*3-s.row*22, y:LANES[s.lane]+across*4.8-s.row*3};
+    return {x:538+across*3-s.row*22, y:LANES[s.lane]+across*4.8-s.row*3};
   }
   function addEffect(x,y,kind,amount=1) {
     if (state.effects.length>300) return;
@@ -313,8 +334,11 @@
     state.projectiles=state.projectiles.filter(p=>p.life>0&&p.x>-50&&p.x<W+200&&p.y>-100&&p.y<H+100);
   }
   function updateSoldiers(dt) {
-    const drill=state.rapid>0?3:state.plan.modifier==="rain"?.8:1;
+    const {level,tune}=state.band;
+    const drill=(state.rapid>0?3:state.plan.modifier==="rain"?.8:1)*(tune==="march"?1+.08*level:1);
     for (const s of state.soldiers) {
+      // The anthem steadies the men and binds their wounds.
+      if (tune==="anthem" && level && s.hp>0) s.hp=Math.min(s.maxHp,s.hp+1.2*level*dt);
       const pos=soldierPosition(s); s.reload-=dt*drill; s.melee-=dt;
       const targets=state.enemies.filter(e=>e.hp>0 && e.x>pos.x-15 && Math.abs(e.y-pos.y)<40);
       const nearest=targets.reduce((best,e)=>!best||e.x<best.x?e:best,null);
@@ -326,8 +350,8 @@
         const muzzle={x:pos.x+38, y:pos.y-(s.row?33:20)};
         const angle=Math.atan2(nearest.y-21-muzzle.y,targetX-muzzle.x)+rand(-.012,.012);
         state.projectiles.push({x:pos.x+12,y:muzzle.y,px:pos.x,py:muzzle.y,vx:Math.cos(angle)*1000,vy:Math.sin(angle)*1000,kind:"rifle",damage:24,life:1.4,travel:0,volley:++state.volley,floor:nearest.y+rand(0,12)});
-        reactions.smoke(state.fx,muzzle.x,muzzle.y,angle,.18);
-        s.reload=rand(2.2,2.6); s.since=0; sound("rifle",{x:pos.x});
+        reactions.smoke(state.fx,muzzle.x,muzzle.y,angle,scenario.rifle.smoke);
+        s.reload=rand(...scenario.rifle.reload); s.since=0; sound("rifle",{x:pos.x,rate:scenario.rifle.pitch});
       }
     }
   }
@@ -375,7 +399,7 @@
     for (const s of state.soldiers) if (s.row===1 && !state.soldiers.some(o=>o.lane===s.lane&&o.file===s.file&&o.row===0)) { s.row=0; s.advance=STEP_UP; }
     state.enemies=state.enemies.filter(e=>e.hp>0);
     if(state.health<=0) {
-      state.phase="defeat"; state.aim.active=false; $("final-wave").textContent=state.wave; $("final-defeats").textContent=state.defeated.toLocaleString(); $("defeat-overlay").classList.remove("hidden"); message(scenario.fallen); sync();
+      state.phase="defeat"; state.aim.active=false; $("final-wave").textContent=state.wave; $("final-defeats").textContent=state.defeated.toLocaleString(); $("defeat-overlay").classList.remove("hidden"); message(scenario.fallen); closePopup(); updateMusic(); sync();
     }
   }
   function useSpecial() {
@@ -413,7 +437,7 @@
       if (shell.t>0) continue;
       for (const s of state.soldiers) if (distance(soldierPosition(s),shell)<42) s.hp-=60;
       for (const o of state.obstacles) if (distance(o,shell)<o.width+20) { o.hp-=120; if (o.hp<=0) state.destroyed++; }
-      reactions.blast(state.fx,shell.x,shell.y,48,true); state.shake=Math.max(state.shake,5); sound("explosion",{x:shell.x});
+      reactions.blast(state.fx,shell.x,shell.y,scenario.heavyShells?80:48,true); state.shake=Math.max(state.shake,scenario.heavyShells?9:5); sound("explosion",{x:shell.x,rate:scenario.heavyShells?.7:1});
     }
     state.incoming=state.incoming.filter(shell=>shell.t>0);
   }
@@ -430,7 +454,7 @@
     message(`${saved?"Wave cleared!":"Wave cleared, but the battle record could not be saved."} +25 gold. ${scoutReport()}`); sync();
   }
   function update(dt) {
-    state.time+=dt; messageTimer-=dt;
+    state.time+=dt;
     for (const b of state.branches) { b.reload=Math.max(state.phase==="battle"&&state.aim.active?-dt:0,b.reload-dt); b.since+=dt; if(state.phase==="battle"&&state.aim.active&&b.weapon!==null&&b.reload<=0) shoot(b); }
     for (const s of state.soldiers) { s.since+=dt; s.advance=Math.max(0,s.advance-dt); }
     for (const t of state.tracers) t.life-=dt;
@@ -448,7 +472,6 @@
     state.shake=Math.max(0,state.shake-dt*10);
     if (Math.floor(state.time*4)!==Math.floor((state.time-dt)*4)) {
       ui.gold.textContent=Math.floor(state.gold).toLocaleString(); ui.health.textContent=Math.ceil(state.health); ui.bar.style.width=`${state.health}%`;
-      updateCompanies();
       updateSpecial();
       if(state.phase==="battle") ui.count.textContent=`${state.spawned} / ${state.quota} ARRIVED  ·  ${state.enemies.length} REMAIN`;
     }
@@ -467,7 +490,7 @@
       ellipse(ctx,b.x,b.y+5,28,8,forest?"#68563c":"#4f4a3e"); ellipse(ctx,b.x,b.y+1,28,7,forest?"#a38351":"#9d947c");
       if(b.weapon===null) { ctx.strokeStyle="#efe7c5"; ctx.lineWidth=2; ctx.setLineDash([4,4]); ctx.beginPath(); ctx.arc(b.x,b.y-10,15,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]); line(ctx,b.x-5,b.y-10,b.x+5,b.y-10,"#f8f2d9",2);line(ctx,b.x,b.y-15,b.x,b.y-5,"#f8f2d9",2); }
       else drawWeapon(b);
-      if(state.selectedBranch!==null&&state.branches[state.selectedBranch]===b) { ctx.strokeStyle="#f5e4ad";ctx.lineWidth=2;ctx.beginPath();ctx.arc(b.x,b.y-12,31,0,Math.PI*2);ctx.stroke(); }
+      if(popup?.kind==="branch"&&state.branches[popup.index]===b) { ctx.strokeStyle="#f5e4ad";ctx.lineWidth=2;ctx.beginPath();ctx.arc(b.x,b.y-12,31,0,Math.PI*2);ctx.stroke(); }
     }
   }
   function drawTree() {
@@ -542,9 +565,11 @@
     ctx.save();
     if(state.shake>0)ctx.translate(rand(-state.shake,state.shake),rand(-state.shake,state.shake));
     ctx.drawImage(landscape,0,0);
+    maps.ambient(ctx,scenario,state.time);
     drawDefences();
     reactions.drawStains(ctx,state.fx);
     const actors=[];
+    actors.push(...bandActors());
     for(const o of state.obstacles)actors.push({y:o.y,draw:()=>drawObstacle(o)});
     for(const body of state.fx.bodies)actors.push({y:body.y-(body.airborne?0:8),draw:()=>drawBody(body)});
     for(const s of state.soldiers) {
@@ -569,10 +594,58 @@
       ctx.strokeStyle="#c0392b";ctx.lineWidth=2;ctx.setLineDash([6,5]);ctx.beginPath();ctx.ellipse(shell.x,shell.y,42,15,0,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
       line(ctx,shell.x+shell.t*130,shell.y-shell.t*330,shell.x+shell.t*95,shell.y-shell.t*240,"#3b3d3f",5);
     }
-    if(state.aim.active&&state.phase==="battle"&&!state.placement) {
+    drawControls();
+    if(state.aim.active&&state.phase==="battle") {
       const {x,y}=state.aim;ctx.strokeStyle="#f4f1d8";ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,y,10,0,Math.PI*2);ctx.stroke();line(ctx,x-16,y,x-6,y,"#f4f1d8",1);line(ctx,x+6,y,x+16,y,"#f4f1d8",1);line(ctx,x,y-16,x,y-6,"#f4f1d8",1);line(ctx,x,y+6,x,y+16,"#f4f1d8",1);
     }
     ctx.restore();
+  }
+  function bandActors() {
+    const {level,tune}=state.band;
+    const players=[["drummer",0,0],["bugler",-55,-6],["drummer",48,8],["bugler",-100,4],["flag",-145,-2],["drummer",92,-4],["bugler",135,6]];
+    const playing=tune!=="rest"&&state.phase!=="defeat";
+    return players.slice(0,[0,1,4,7][level]).map(([kind,dx,dy],i)=>{
+      const x=BAND_SPOT.x+dx, y=BAND_SPOT.y+dy;
+      return {y,draw:()=>{
+        drawUnit({seed:i},x,y,{army:scenario.defender,kind,facing:1,moving:false,playing,scale:.92});
+        if(!playing)return;
+        const rise=(state.time*.5+i*.37)%1;
+        ctx.globalAlpha=1-rise;ctx.fillStyle="#fbf3d2";ctx.font="bold 17px Georgia";ctx.fillText(i%2?"♪":"♫",x+8+Math.sin(rise*7)*6,y-66-rise*36);ctx.globalAlpha=1;
+      }};
+    });
+  }
+  function drawPlus(x,y,label,{hot,off}) {
+    ctx.save();
+    ctx.globalAlpha=off?.55:hot?1:.88;
+    ellipse(ctx,x,y,hot?17:14,hot?17:14,hot?"#fff8df":"#f4f1dcdd");
+    ctx.strokeStyle=hot?"#b89755":"#415b3d";ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,hot?17:14,0,Math.PI*2);ctx.stroke();
+    line(ctx,x-7,y,x+7,y,"#2f4a2c",3.5);line(ctx,x,y-7,x,y+7,"#2f4a2c",3.5);
+    ctx.font="bold 11px Georgia";ctx.textAlign="center";ctx.lineWidth=3;ctx.strokeStyle="#2b3324cc";ctx.strokeText(label,x,y+28);ctx.fillStyle="#fbf6de";ctx.fillText(label,x,y+28);
+    ctx.restore();
+  }
+  function drawTip(x,y,text) {
+    ctx.save();ctx.font="bold 13px Georgia";
+    const width=ctx.measureText(text).width+18;
+    ctx.fillStyle="#f6f3e2f2";ctx.fillRect(x,y-13,width,26);ctx.strokeStyle="#b89755";ctx.lineWidth=1.5;ctx.strokeRect(x,y-13,width,26);
+    ctx.fillStyle="#2f432f";ctx.textBaseline="middle";ctx.fillText(text,x+9,y+1);ctx.restore();
+  }
+  // Recruiting markers, the band pitch and a preview of the defence about to be built.
+  function drawControls() {
+    if(state.ghost&&popup?.kind==="ground") {
+      const d=defences[state.ghost];
+      ctx.save();ctx.globalAlpha=.6;drawObstacle({x:popup.x,y:popup.y,width:d.width,hp:d.hp,maxHp:d.hp,type:state.ghost});ctx.restore();
+      if(overlaps(popup.x,popup.y,d.width)) { ctx.strokeStyle="#c0392b";ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(popup.x,popup.y,d.width+12,16,0,0,Math.PI*2);ctx.stroke(); }
+    }
+    if(popup?.kind==="ground") { ctx.strokeStyle="#f5e4ad";ctx.lineWidth=2;ctx.setLineDash([5,4]);ctx.beginPath();ctx.ellipse(popup.x,popup.y+2,38,11,0,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]); }
+    if(state.phase==="defeat")return;
+    const hover=state.hover;
+    RECRUIT_SPOTS.forEach((spot,lane)=>{
+      const count=state.soldiers.filter(s=>s.lane===lane).length, hot=hover?.kind==="lane"&&hover.index===lane;
+      drawPlus(spot.x,spot.y,`${count}/24`,{hot,off:count>=24||state.gold<RECRUIT_COST});
+      if(hot) drawTip(spot.x+24,spot.y-24,count>=24?"Company at full strength":`Recruit · ${scenario.rifle.name} · ✦ ${RECRUIT_COST}`);
+    });
+    const {level}=state.band;
+    drawPlus(BAND_SPOT.x+(level?-185:0),BAND_SPOT.y-(level?6:14),level?`BAND ${"★".repeat(level)}`:"DRUM BAND",{hot:hover?.kind==="band"});
   }
   function drawEnemy(e) {
     const boss=e.type==="boss", top=e.y-(e.z||0)-healthBarHeight(boss?"flag":e.type,e.mounted)*(boss?1.45:1);
