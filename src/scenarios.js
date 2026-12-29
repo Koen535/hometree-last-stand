@@ -20,6 +20,7 @@ window.HometreeScenarios = (() => {
     gewehr:rifle("Gewehr 98", 1.7, 2, .08, 1.05),
     mauser:rifle("Mauser M1889", 1.8, 2.1, .08, 1.08),
     springfield:rifle("Springfield rifle-musket", 2.7, 3.2, .5, .72),
+    trapdoor:rifle("Springfield 1873 carbine", 1.9, 2.3, .26, .92),
     musket:rifle("rifled musket", 2.8, 3.3, .5, .75),
     enfield:rifle("Lee-Enfield SMLE", 1.3, 1.6, .08, 1.12),
     remington:rifle("Remington rolling-block", 2.3, 2.7, .34, .88),
@@ -102,6 +103,30 @@ window.HometreeScenarios = (() => {
       commander:"Alabama major",
       champion:{name:"Colonel William Oates", title:"15th Alabama Infantry", army:"confederate", hp:8500, mounted:false,
         look:{coat:"#767a78", trim:"#d8b35a", capColor:"#3d3a35", beard:"#3f2e22"}}
+    },
+    {
+      id:"bighorn", title:"Little Bighorn", place:"Montana Territory", year:"June 1876", at:[-101,55],
+      blurb:"Custer's battalion is cornered on a bare hill above the great village. Few guns made this march: hold with scouts, buffalo rifles and carbines while Lakota and Cheyenne riders close the ring.",
+      hold:"Last Stand Hill", fallen:"The guidon falls on the hill above the Greasy Grass.", spot:"RIFLE PIT", troops:"Troopers",
+      theme:"bighorn", defender:"cavalry7", enemy:"lakota", cavalry:true, gold:320, rifle:rifles.trapdoor, tunes:tunes.union, flagAt:[200,148],
+      deck:["line", "cavalry", "combined", "banzai", "cavalry"],
+      names:{line:"Warriors on foot", cavalry:"Mounted charge", combined:"Encircling attack", banzai:"Swift rush", great:"The whole village rides"},
+      modifiers:["fog", "march", "veterans", "marksmen"],
+      modifierText:{fog:{name:"Dust cloud", note:"Hundreds of ponies raise the dust."}, marksmen:{name:"Riflemen on the ridge", note:"Repeating rifles are picking at your men."}},
+      arms:[
+        arm("volley", "squad", 90, 2.2, 30, 1150, {name:"Carbine section", sub:"SPRINGFIELD 1873 · VOLLEY", spread:.035, pellets:4, sound:["rifle",.9], smoke:.7}),
+        arm("bullets", "scout", 140, .42, 17, 1100, {name:"Scout with Winchester", sub:"WINCHESTER '73 · LEVER ACTION", spread:.016, sound:["rifle",1.2], smoke:.25}),
+        arm("round", "sharps", 220, 2.3, 115, 2000, {name:"Buffalo hunter", sub:"SHARPS .50 · PIERCING SHOT", scatter:8, sound:["rifle",.65], smoke:1.1}),
+        arm("bullets", "colts", 260, .13, 7, 950, {name:"Tom Custer's Colts", sub:"TWIN SINGLE ACTION ARMY", spread:.05, sound:["rifle",1.45], smoke:.3}),
+        arm("shell", "mountain", 380, 3, 95, 800, {name:"12-pounder mountain howitzer", sub:"MULE-PACKED · SHELL", scatter:45, splash:72, sound:["canister",1.1], smoke:1.4}),
+        arm("bullets", "gatling", 460, .15, 7, 1000, {name:"The Gatling left behind", sub:"HAD CUSTER BROUGHT IT", spread:.026, sound:["machinegun",.95], smoke:.35})
+      ],
+      unlocks:[1,1,2,4,7,10],
+      spots:[[398,540,"mound",80],[296,506,"sacks",80],[160,524,"sacks",90],[386,450,"sacks",80],[240,430,"mound",100],[80,446,"sacks",80],[318,366,"mound",90],[146,348,"mound",110],[402,330,"rock",66],[238,282,"mound",100],[86,262,"rock",80]],
+      special:{name:"Garryowen charge", kind:"charge"},
+      commander:"war chief",
+      champion:{name:"Crazy Horse", title:"Oglala Lakota war leader", army:"lakota", hp:8500, mounted:true,
+        look:{coat:"#b58f58", trim:"#3d6a86", horse:"#8a5a38", cavalry:"#b58f58", pinto:false}}
     },
     {
       id:"gravelotte", title:"Gravelotte", place:"Lorraine, France", year:"August 1870", at:[-19,40],

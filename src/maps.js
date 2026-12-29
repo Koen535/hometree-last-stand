@@ -17,7 +17,8 @@ window.HometreeMaps = (() => {
     liaodong:{sky:["#aebfcb","#e8d9c5"], sun:"#f2d9b0", halo:"#eecfa2", far:"#96a0a4", mid:"#8d8a78", ground:["#a9a284","#b9b092","#9b9477"], tuft:"#7a7758", trees:["#667458","#727d5f"], tree:"pine", note:"the harbour heights", sea:"#7f9aa8"},
     mons:{sky:["#b8c5cc","#e3dfcc"], sun:"#f0ead0", halo:"#e9e4c8", far:"#9aa6a4", mid:"#849482", ground:["#a7b085","#b8bd90","#98a178"], tuft:"#6f7d52", trees:["#566f50","#65805a"], tree:"poplar", note:"the Mons canal", sea:"#7d98a0"},
     liege:{sky:["#b2c6d4","#e8e4cf"], sun:"#f4eed2", halo:"#ede7c6", far:"#97a9ab", mid:"#7f977c", ground:["#a3b27e","#b7c08b","#95a472"], tuft:"#6c8050", trees:["#4b6b4e","#5c7b55"], tree:"pine", note:"the valley of the Meuse", sea:"#769aa6"},
-    shandong:{sky:["#b4cdd8","#e6e3d0"], sun:"#f5efd8", halo:"#efe9cc", far:"#9fb0b4", mid:"#8b9c87", ground:["#aaad86","#bbba95","#9ca07c"], tuft:"#7d8560", trees:["#5d7a63","#6b8669"], tree:"pine", note:"Kiautschou bay", sea:"#7ea0b0"}
+    shandong:{sky:["#b4cdd8","#e6e3d0"], sun:"#f5efd8", halo:"#efe9cc", far:"#9fb0b4", mid:"#8b9c87", ground:["#aaad86","#bbba95","#9ca07c"], tuft:"#7d8560", trees:["#5d7a63","#6b8669"], tree:"pine", note:"Kiautschou bay", sea:"#7ea0b0"},
+    bighorn:{sky:["#a9c8dd","#f1e6c4"], sun:"#fdf1bd", halo:"#f8eab2", far:"#b7ad8b", mid:"#a59c6c", ground:["#c2b473","#d0c384","#b3a564"], tuft:"#8d8445", trees:["#5f7d45","#728c4e"], tree:"willow", note:"the Greasy Grass", sea:"#7a9ca8"}
   };
 
   // Stone, earth or concrete of each position, and the outline of the mass behind the guns.
@@ -32,7 +33,8 @@ window.HometreeMaps = (() => {
     liaodong:{face:"#a6a79c", dark:"#7c7e75", light:"#c5c6b9", mass:[0,290, 120,276, 240,318, 340,374, 430,500, 450,H]},
     mons:{face:"#a2654d", dark:"#794938", light:"#c28c73", mass:[0,470, 300,470, 420,560, 440,H]},
     liege:{face:"#9da095", dark:"#74776e", light:"#bfc2b5", mass:[0,400, 110,360, 270,390, 380,450, 446,600, 456,H]},
-    shandong:{face:"#9b9a86", dark:"#74735f", light:"#bcbaa2", mass:[0,330, 130,300, 250,360, 372,412, 432,540, 448,H]}
+    shandong:{face:"#9b9a86", dark:"#74735f", light:"#bcbaa2", mass:[0,330, 130,300, 250,360, 372,412, 432,540, 448,H]},
+    bighorn:{face:"#b29a66", dark:"#8a7346", light:"#cdb985", mass:[0,300, 90,262, 200,254, 300,322, 384,424, 440,548, 450,H]}
   };
 
   function box(c, color, x, y, w, h) { c.fillStyle = color; c.fillRect(x, y, w, h); }
@@ -171,6 +173,17 @@ window.HometreeMaps = (() => {
       spire(c, 1260, 390, 74); spire(c, 1520, 390, 56);
       water(c, theme, 560, 1240);
       for (const x of [820, 960]) { oval(c, theme.mid, x, 404, 78, 28); oval(c, "#6f746b", x, 380, 24, 13); box(c, "#565a52", x + 14, 374, 30, 5); }
+    },
+    bighorn(c, theme) {
+      shape(c, theme.mid, [520,402, 660,322, 760,312, 900,362, 1010,402]);
+      water(c, theme, 800, 1000);
+      // The great village in the river bottom.
+      for (let i = 0; i < 17; i++) {
+        const x = 1030 + i * 43 + (i % 3) * 7, y = 392 - (i % 2) * 7, h = 34 + (i * 7) % 14;
+        for (const lean of [-7, 0, 7]) line(c, x, y - h + 6, x + lean, y - h - 9, "#6d5a40", 1.5);
+        shape(c, i % 3 ? "#efe4c8" : "#d9c6a0", [x - h * .42, y, x, y - h, x + h * .42, y]);
+        shape(c, "#8a5a3a", [x - 4, y, x, y - 13, x + 4, y]);
+      }
     },
     shandong(c, theme) {
       box(c, theme.sea, 700, 330, 1100, 62);
@@ -370,7 +383,7 @@ window.HometreeMaps = (() => {
   }
 
   // Where smoke rises in the distance, per theatre.
-  const smoke = {crimea:[1500,370], pennsylvania:[960,370], lorraine:[1530,372], balkan:[1410,370], natal:[196,350], sudan:[1400,360], peking:[900,380], liaodong:[895,270], mons:[1226,252], liege:[960,374], shandong:[842,372]};
+  const smoke = {crimea:[1500,370], pennsylvania:[960,370], lorraine:[1530,372], balkan:[1410,370], natal:[196,350], sudan:[1400,360], peking:[900,380], liaodong:[895,270], mons:[1226,252], liege:[960,374], shandong:[842,372], bighorn:[1290,352]};
 
   // Small signs of life drawn over the still landscape every frame.
   function ambient(c, scenario, time) {
@@ -386,12 +399,15 @@ window.HometreeMaps = (() => {
       line(c, x - 7, y - wing, x, y, "#59665a", 1.5); line(c, x, y, x + 7, y - wing, "#59665a", 1.5);
     }
     // Drifting dust, petals or leaves.
-    const fleck = {balkan:"#b0763c", pennsylvania:"#c9d59a", forest:"#8faf6f", sudan:"#e9d29a", natal:"#d9c486"}[scenario.theme];
+    const fleck = {balkan:"#b0763c", pennsylvania:"#c9d59a", forest:"#8faf6f", sudan:"#e9d29a", natal:"#d9c486", bighorn:"#d8c58a"}[scenario.theme];
     if (fleck) for (let i = 0; i < 18; i++) {
       const x = W - (time * (22 + i % 5 * 7) + i * 211) % (W + 40), y = 300 + (i * 73) % 340 + Math.sin(time * 1.3 + i) * 14;
       oval(c, fleck, x, y, 3, 1.7);
     }
   }
 
-  return {background, banner, ambient};
+  // Stakes around the Hometree have no entry of their own.
+  const material = theme => materials[theme] || {face:"#8a6a42", dark:"#5f4628", light:"#b08a55"};
+
+  return {background, banner, ambient, material};
 })();

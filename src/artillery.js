@@ -19,7 +19,12 @@ window.HometreeArtillery = (() => {
     howitzer:{x:-2, y:-17, length:30, flash:1.3, elevation:-.8},
     naval:{x:0, y:-21, length:50, flash:1.4},
     dogcart:{x:2, y:-17, length:30, flash:.6},
-    cupola:{x:2, y:-19, length:32, flash:1.3, elevation:-.75}
+    cupola:{x:2, y:-19, length:32, flash:1.3, elevation:-.75},
+    // Marksmen who hold a position with their own arms.
+    scout:{x:0, y:-19, length:27, flash:.55},
+    sharps:{x:2, y:-14, length:36, flash:.75},
+    colts:{x:2, y:-23, length:17, flash:.45},
+    squad:{x:3, y:-19, length:29, flash:.8}
   };
   const clamp01 = n => Math.max(0, Math.min(1, n));
   // 0 to 1 while p runs through [from, to].
@@ -92,6 +97,18 @@ window.HometreeArtillery = (() => {
 
   function barrelFrame(c, gun, angle, back, draw) {
     c.save(); c.translate(gun.x, gun.y); c.rotate(angle); c.translate(-back, 0); draw(); c.restore();
+  }
+
+  const trooper = {coat:"#2b3a60", pants:"#7f98b6", belt:"#6b4a2c", hat:"campaign", cap:"#5f5038"};
+  const buckskin = {coat:"#b89460", pants:"#8d714a", belt:"#4a3420", hat:"campaign", cap:"#7a6444"};
+
+  // Carbine in the hands of the gunner whose shoulder is at the pivot.
+  function carbine(c, look, length, lever = 0) {
+    shape(c, "#6b4a2d", [-12, -1, -2, -2.5, 10, -2, 10, 2, -3, 2, -11, 5]);
+    stroke(c, "#35332e", 2.2, 8, -1, length, -1.4);
+    stroke(c, "#b9bcb5", 1.8, -1, -3, 6, -3);
+    if (lever) stroke(c, "#c2a368", 1.8, 0, 2, -2 + lever * 4, 4 + lever * 5);
+    stroke(c, look.coat, 3.2, -6, 3, 9, 2); oval(c, "#dcb592", 9, 2, 1.8);
   }
 
   const bronze = {barrel:"#a9813d", light:"#e0bf6e", band:"#7d5d28"};
@@ -250,6 +267,50 @@ window.HometreeArtillery = (() => {
       if (eject > 0 && eject < 1 && since < 2) {
         c.save(); c.translate(-18 - eject * 16, -17 - there(eject) * 12 + eject * 15); c.rotate(-eject * 8);
         box(c, "#e0bb62", -4, -1.6, 8, 3.2); c.restore();
+      }
+    },
+
+    // A buckskinned scout working the lever of his Winchester.
+    scout(c, g, {angle, p, kick}) {
+      const lever = there(span(p, .2, .8));
+      gunner(c, -8, buckskin, -3 + lever * 3, -16 + lever * 3, 4);
+      barrelFrame(c, g, angle, kick * 2, () => carbine(c, buckskin, g.length, lever));
+    },
+
+    // A buffalo hunter's long Sharps on cross sticks, with its brass telescope.
+    sharps(c, g, {angle, p, since, kick}) {
+      const load = there(span(p, .25, .75)), look = {...buckskin, coat:"#6d5a44", cap:"#3d342a"};
+      stroke(c, "#6b4a2d", 1.8, 12, 0, 20, -15); stroke(c, "#6b4a2d", 1.8, 24, 0, 16, -15);
+      gunner(c, -13, look, -6 - load * 6, -9 + load * 6, 9);
+      barrelFrame(c, g, angle, kick * 4, () => {
+        carbine(c, look, g.length);
+        box(c, "#c9a34c", -2, -6.5, 17, 2.6); box(c, "#8a6a2c", 12, -7, 3, 3.6);
+      });
+      if (since < .6) oval(c, `rgba(232,230,216,${.6 - since})`, 36 + since * 14, -15 - since * 16, 3 + since * 12);
+    },
+
+    // An officer with a Colt in each hand.
+    colts(c, g, {angle, firing, time, p, kick}) {
+      const look = {...buckskin, coat:"#c4a672", belt:"#8a2f28"};
+      const alternate = firing && Math.floor(time * 12) % 2;
+      gunner(c, -10, look, -5, -13);
+      for (const [dy, back] of [[6, alternate ? 0 : kick * 4], [0, alternate ? kick * 4 : 0]]) {
+        barrelFrame(c, {x:g.x, y:g.y + dy}, angle - back * .04, back, () => {
+          stroke(c, look.coat, 3.2, -11, 1 - dy * .5, 5, 0); oval(c, "#dcb592", 6, 0, 2);
+          box(c, "#4a3a28", 4, -1, 3, 6); box(c, "#8d939a", 5, -3.5, 7, 4.5); box(c, "#c3c8cc", 11, -3, 7, 2);
+        });
+      }
+      if (p > .1 && p < .5) box(c, "#e0bb62", -4 - p * 20, -18 + p * 30, 3, 1.6);
+    },
+
+    // Three dismounted troopers firing by section with their trapdoor Springfields.
+    squad(c, g, {angle, p, kick}) {
+      const open = there(span(p, .2, .75));
+      for (const [dx, dy, crouch] of [[-22, -3, 1], [-9, 0, 8], [6, 2, 10]]) {
+        c.save(); c.translate(dx, dy);
+        gunner(c, -7, trooper, -3, -14 + crouch * .5, crouch);
+        barrelFrame(c, {x:0, y:g.y + crouch * .6}, angle + open * .12, kick * 3, () => carbine(c, trooper, 24, open));
+        c.restore();
       }
     },
 

@@ -11,6 +11,7 @@ The game opens on a war map. Pick a battle, choose Campaign or Field test, and t
 | The Hometree | Forest riflemen | Five armies of the 1870s | Bombard to 1914 field gun | Rapid fire |
 | Sevastopol, 1855 | Russians | French | Carronade, 36-pounder, mortar, Konstantinov rocket | Ship broadside |
 | Little Round Top, 1863 | 20th Maine | Confederates | Napoleon, Parrott, coffee mill gun, 3-inch rifle | Bayonets! |
+| Little Bighorn, 1876 | 7th Cavalry | Lakota and Cheyenne | Carbine section, Winchester scout, Sharps hunter, twin Colts, howitzer, Gatling | Garryowen charge |
 | Gravelotte, 1870 | French | Prussians | La Hitte 4-pounder, canon-obusier, mitrailleuse, siege mortar | Volley fire |
 | Pleven, 1877 | Ottomans | Russians | Krupp mountain gun, Gatling, Krupp 8 cm, mortar | Volley fire |
 | Rorke's Drift, 1879 | British redcoats | Zulu impi | 7-pounder, 9-pounder RML, Gatling, Hale rocket | Volley fire |
@@ -21,13 +22,15 @@ The game opens on a war map. Pick a battle, choose Campaign or Field test, and t
 | Liège, 1914 | Belgians | Germans | 5.7 cm fortress gun, dog-drawn Maxim, 75 mm, cupola howitzer | Fortress salvo |
 | Tsingtao, 1914 | Germans | Japanese | 8.8 cm naval gun, MG 08, FK 96, 15 cm howitzer | Coastal battery |
 
-Weapon sets are representative of each war rather than an exact order of battle; the real garrison at Rorke's Drift had no artillery.
+Weapon sets are representative of each war rather than an exact order of battle; the real garrison at Rorke's Drift had no artillery, and Custer left his Gatling guns and artillery behind.
+
+Attackers who break through stand before the works (stockade, sandbags, stone or gabions) and strike at them; the wall crumbles as its health falls.
 
 A campaign is 20 waves. A commander leads waves 5, 10 and 15, and the historical general arrives in wave 20; defeat him and clear the field to win. You may then keep holding against endless waves. The next wave starts by itself 10 seconds after one is cleared, or sooner with Begin wave. Each battle has its own attack styles, and from wave 3 a wave may bring night, fog, rain, enemy shelling, marksmen, a forced march or veteran troops. Victories and the best wave held are saved in browser local storage.
 
 ## Code
 
-The page entry point is `index.html`. In `src/`, `game.js` holds the rules, `scenarios.js` the battles and their weapons, `maps.js` the landscapes and forts, `menu.js` the war map, `attacks.js` the wave plans, `uniforms.js` the uniforms, soldier poses and flags, `artillery.js` the guns, `reactions.js` the hit reactions, blood, smoke and ground impacts, `audio.js` the sound playback, and `style.css` the layout.
+The page entry point is `index.html`. In `src/`, `game.js` holds the rules, `scenarios.js` the battles and their weapons, `maps.js` the landscapes and forts, `walls.js` the front wall of each work, `menu.js` the war map, `attacks.js` the wave plans, `uniforms.js` the uniforms, soldier poses and flags, `artillery.js` the guns, `reactions.js` the hit reactions, blood, smoke and ground impacts, `audio.js` the sound playback, and `style.css` the layout.
 
 Sound effects are CC0 recordings and the music is public domain, listed in [CREDITS.md](CREDITS.md). Effects and enemy calls are bundled into the generated `src/sound-bank.js` and `src/call-bank.js`; the band's tunes are in `assets/music/`. To change them, edit and run `tools/build_sounds.py` or `tools/build_music.py`.
 
@@ -39,4 +42,4 @@ Sound effects are CC0 recordings and the music is public domain, listed in [CRED
 - **Drum band:** use the `+` at the foot of the works to hire and upgrade it. A march speeds up the riflemen's fire, an anthem heals them.
 - **Fighting:** point into the field to aim and fire (on a touchscreen, hold and move a finger). Space gives the battle's special order.
 
-Campaign is the default: a limited war chest, and weapons that unlock as the waves go by. Field test (or `?test=1` in the URL) gives 10,000 gold and every weapon. Sound can be toggled in the top bar.
+Campaign is the default: a limited war chest, two riflemen already posted in each lane, gentler opening waves, and weapons that unlock as the waves go by. Field test (or `?test=1` in the URL) gives 10,000 gold and every weapon. Sound can be toggled in the top bar.

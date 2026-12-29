@@ -43,6 +43,10 @@ window.HometreeUniforms = (() => {
       coat:"#2c3a5c", trim:"#b8382c", pants:"#a89669", boots:"#2e241a", strap:"#8b6c43", pack:"#8d7a55"},
     egyptian:{name:"Egyptian", style:"ottoman", hat:"fez", flag:"Egyptian", gaiters:"#e8e2cf", lever:true,
       coat:"#e8e3d0", trim:"#c2382d", pants:"#ddd7c2", boots:"#2a241f", strap:"#5a4129", pack:"#8a7a58"},
+    cavalry7:{name:"US Cavalry", style:"plain", hat:"campaign", capColor:"#5f5038", flag:"Union", highBoots:true, lever:true, officer:true,
+      coat:"#2b3a60", trim:"#e0ab2c", pants:"#7f98b6", boots:"#221c16", strap:"#6b4a2c", pack:"#8d7a55"},
+    lakota:{name:"Lakota and Cheyenne", plains:true, pinto:true,
+      coat:"#c4a06a", trim:"#a63f2c", pants:"#9b7a4c", boots:"#7a5a38", skin:"#a86e48", horse:"#7a4a30", cavalry:"#c4a06a"},
     mahdist:{name:"Mahdist", irregular:true, hat:"turban", turban:"#f4f0e0", flag:"Mahdist", sabre:true, patches:["#3d6a86","#a63f2c","#2e2a24"],
       coat:"#e6dfc6", trim:"#3d6a86", pants:"#d9d0b4", boots:"#6b4a30", skin:"#8a5c3c", horse:"#3a2d24"},
     boxer:{name:"Boxer", irregular:true, hat:"headband", turban:"#c3302a", flag:"Boxer", blade:true, sabre:true,
@@ -322,6 +326,46 @@ window.HometreeUniforms = (() => {
     for (const x of [-1, 2.5]) oval(c, "#f4d77a", x, -24, 1.3, 1.3);
   }
 
+  function feather(c, x, y, dx, dy) {
+    stroke(c, "#f2eee0", 2.4, x, y, x + dx, y + dy); stroke(c, "#201c18", 2.4, x + dx * .75, y + dy * .75, x + dx, y + dy);
+  }
+
+  // Lakota and Cheyenne: fringed buckskin, braids and eagle feathers, with repeating rifle, lance or war club.
+  function plains(c, a, kind, walk, hit, charging, flash) {
+    if (kind !== "cavalry") legs(c, a, walk, false);
+    const coat = hit > 0 ? "#f1d3bd" : kind === "armored" ? "#8e4a34" : a.coat;
+    shape(c, coat, [-5.5,-30, 5.5,-30, 6.5,-13, -6.5,-13]);
+    shape(c, a.trim, [-4,-15, 4,-15, 3,-7, -3,-7]);
+    for (let x = -6; x <= 6; x += 3) stroke(c, "#e3c997", 1, x, -13, x - 1, -9);
+    stroke(c, "#2f5d78", 1.8, -4, -29, 4, -29);
+    box(c, a.skin, -4, -36, 8.5, 6.5); oval(c, "#2a241e", 2.3, -34, .8, .8);
+    shape(c, "#17120e", [-5,-33, -5,-38, 0,-39.5, 5,-37.5, 4.5,-35.5, -1,-36, -2,-31]);
+    stroke(c, "#17120e", 2.6, -3, -33, -5, -22); stroke(c, a.trim, 2.8, -4.6, -25, -4.9, -23);
+    if (a.general) { // Crazy Horse: a single hawk feather and his lightning mark
+      feather(c, -3, -39, -6, -7);
+      c.strokeStyle = "#f4f0e0"; c.lineWidth = 1; c.beginPath(); c.moveTo(3, -36); c.lineTo(1, -33); c.lineTo(3, -33); c.lineTo(1.5, -30); c.stroke();
+    } else if (kind === "armored" || kind === "flag") {
+      for (let i = 0; i < 6; i++) feather(c, -4 + i * 1.4, -39, -12 + i * 2.4, -5 - i * 1.6);
+      box(c, "#a63f2c", -5, -40, 10, 2.4);
+    } else {
+      feather(c, -3, -39, -5, -8);
+    }
+    if (kind === "cavalry") return;
+    if (kind === "flag") { stroke(c, coat, 3.5, 0, -27, 8, -23); oval(c, a.skin, 8, -23, 2, 2); return; }
+    if (kind === "bugler") { // eagle-bone whistle
+      stroke(c, coat, 3.5, -1, -27, 7, -28); stroke(c, "#efe8d2", 2, 6, -31, 14, -32); feather(c, 12, -31, 2, 8);
+    } else if (kind === "armored") {
+      stroke(c, "#6b4a2d", 1.8, -14, -30, 26, -26); shape(c, "#c8cbc4", [25,-28.5, 34,-25.5, 26,-23.5]);
+      oval(c, "#d9c295", 8, -20, 8, 10); oval(c, a.trim, 8, -20, 3, 4);
+      for (const x of [3, 8, 13]) feather(c, x, -11, -1, 7);
+    } else if (charging) {
+      stroke(c, coat, 3.6, -2, -27, 7, -32); oval(c, a.skin, 7, -32, 2, 2);
+      stroke(c, "#6b4a2d", 2, 4, -27, 15, -40); oval(c, "#77756a", 15, -40, 4, 3.4); feather(c, 5, -27, -6, 6);
+    } else {
+      rifle(c, {...a, coat}, flash);
+    }
+  }
+
   // Ansar and Boxers fight in their own clothes with spear and broadsword.
   function irregular(c, a, kind, walk, hit, charging) {
     if (kind !== "cavalry") legs(c, a, walk, false);
@@ -426,6 +470,7 @@ window.HometreeUniforms = (() => {
       return;
     }
     if (a.irregular) return irregular(c, a, kind, walk, hit, charging);
+    if (a.plains) return plains(c, a, kind, walk, hit, charging, flash);
     if (kind !== "cavalry") legs(c, a, walk, kneel);
     c.save();
     if (kneel) c.translate(0, KNEEL_DROP);
@@ -502,13 +547,19 @@ window.HometreeUniforms = (() => {
     c.scale(facing, 1);
     if (charging && !onHorse) c.rotate(.2);
     if (onHorse) {
-      if (part !== "rider") horse(c, a.horse, walk * 1.6);
+      if (part !== "rider") {
+        horse(c, a.horse, walk * 1.6);
+        if (a.pinto && !a.general && Math.floor(seed) % 3) for (const [px, py, rx] of [[-9, -22, 7], [7, -18, 5], [22, -37, 3]]) oval(c, "#efe8d8", px, py, rx, rx * .75);
+      }
       if (part !== "horse") {
         rider(c, a, part !== "rider", hit);
         if (!part && kind === "bugler") {
           stroke(c, "#d9b354", 2.2, 3, -45, 13, -45); shape(c, "#e6c36a", [12,-46, 17,-49, 17,-41, 12,-44]);
         } else if (!part && kind !== "flag") {
-          if (a.sabre || a.general || !a.pennon) {
+          if (a.plains) { // repeating rifle brandished above the head
+            stroke(c, "#6b4a2d", 3, -4, -44, 8, -46); stroke(c, "#35332e", 2, 7, -46, 24, -49); oval(c, a.skin, 6, -44, 2, 2);
+            if (Math.floor(seed) % 2) for (const x of [0, 8, 16]) feather(c, x, -44, -4, 7);
+          } else if (a.sabre || a.general || !a.pennon) {
             stroke(c, "#d9dcd4", 1.8, 6, -34, 19, -50); stroke(c, "#d4ad51", 2.6, 3, -32, 7, -35);
           } else {
             stroke(c, "#6b4a2d", 1.8, -10, -28, 36, -46); shape(c, "#d9dcd4", [35,-47, 42,-49, 37,-44]);
@@ -527,6 +578,11 @@ window.HometreeUniforms = (() => {
       stroke(c, "#5e4a32", 2, pole, -8 - lift, pole, -72 - lift);
       oval(c, "#d9b354", pole, -73 - lift, 2.4, 2.4);
       drawFlag(c, army, pole + 1, -71 - lift, 33, 22, time * (charging ? 11 : 5) + seed);
+    } else if (kind === "flag" && part !== "horse" && a.plains) { // crooked lance hung with eagle feathers
+      const pole = facing * 8, lift = mounted && !part ? 14 : 0;
+      stroke(c, "#a63f2c", 2.4, pole, -8 - lift, pole, -74 - lift);
+      stroke(c, "#a63f2c", 2.4, pole, -74 - lift, pole - facing * 9, -77 - lift);
+      for (let y = -68; y < -30; y += 7) feather(c, pole, y - lift, -facing * 11, 5 + Math.sin(time * 6 + y) * 2);
     }
     c.restore();
   }
