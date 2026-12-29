@@ -31,7 +31,7 @@ window.HometreeUniforms = (() => {
     zulu:{name:"Zulu", zulu:true, coat:"#70442b", pants:"#70442b", boots:"#5a3421", trim:"#e9e2cc"},
     colonial:{name:"British", style:"british", hat:"pith", flag:"British", stripe:"#b8382c", lever:true,
       coat:"#b9352a", trim:"#3c6a4a", pants:"#252c3d", boots:"#1b1a19", strap:"#f0ebda", pack:"#2c2b28"},
-    forest:{name:"Forest", style:"forest", hat:"slouch", coat:"#5d7650", trim:"#d0b77a", pants:"#a99c78", boots:"#4a3a28", strap:"#6b4f33", pack:"#7c6645"},
+    forest:{name:"Forest", style:"forest", hat:"slouch", flag:"Forest", coat:"#5d7650", trim:"#d0b77a", pants:"#a99c78", boots:"#4a3a28", strap:"#6b4f33", pack:"#7c6645"},
     union63:{name:"Union", style:"plain", hat:"kepi", capColor:"#1f2c4c", band:"#172038", flag:"Union", officer:true,
       coat:"#22305a", trim:"#22305a", pants:"#7f9bb8", boots:"#211c17", strap:"#1e1b18", pack:"#4a3b2a"},
     confederate:{name:"Confederate", style:"forest", hat:"campaign", capColor:"#6d6354", flag:"Confederate", pennon:["#c8332d","#f5f2e8"],
@@ -145,6 +145,10 @@ window.HometreeUniforms = (() => {
       c.strokeStyle = "#2b4a7a"; c.lineWidth = 4; c.lineCap = "round"; c.beginPath(); c.moveTo(10, 30);
       c.bezierCurveTo(18, 6, 28, 38, 36, 18); c.quadraticCurveTo(40, 8, 48, 14); c.stroke();
       oval(c, "#2b4a7a", 49, 15, 4, 3); oval(c, "#c22f2b", 51, 8, 3.5, 3.5);
+    } else if (name === "Forest") { // a gold oak on green
+      box(c, "#3f6238", 0, 0, 60, 40); box(c, "#d9b354", 0, 0, 60, 3); box(c, "#d9b354", 0, 37, 60, 3);
+      box(c, "#e6c36a", 27.5, 20, 5, 14);
+      for (const [x, y, r] of [[30, 13, 8], [22, 18, 6], [38, 18, 6]]) oval(c, "#e6c36a", x, y, r, r);
     } else if (name === "German") {
       box(c, "#1c1b19", 0, 0, 60, 14); box(c, "#f5f2e8", 0, 14, 60, 13); box(c, "#c22f2b", 0, 27, 60, 13);
     } else if (name === "Japanese") { // army colour: rising sun
@@ -496,7 +500,8 @@ window.HometreeUniforms = (() => {
       c.strokeStyle = "#d9b354"; c.lineWidth = 1.4; c.beginPath(); c.arc(8, -28.5, 2.8, 0, TAU); c.stroke();
     } else if (kind !== "cavalry") {
       if (kind === "friendly") boltRifle(c, a, since);
-      else if (a.general) { // sword raised to urge the men on
+      else if (a.general || kind === "officer") { // sword raised to urge the men on
+        if (kind === "officer") { stroke(c, "#c8332d", 2.2, -4, -28, 5, -16); stroke(c, "#e0b84e", 2.4, -5, -29, -1, -29); }
         stroke(c, a.coat, 3.6, 0, -27, 9, -30); oval(c, "#dcb592", 9, -30, 2, 2);
         stroke(c, "#d9dcd4", 1.8, 10, -31, 24, -46); stroke(c, "#d4ad51", 2.6, 7, -32, 12, -28);
       }
