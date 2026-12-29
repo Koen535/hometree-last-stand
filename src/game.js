@@ -667,6 +667,19 @@
     e.rounds--; e.aim=rand(1.2,1.9); e.flash=.09;
     return true;
   }
+  // An attacker who has broken through the companies turns on the nearest of the officer and band.
+  const BREAKTHROUGH = {line:615, reach:240};
+  function hunt(e,dt,drag) {
+    if (e.x>BREAKTHROUGH.line) return false;
+    let prey=null, near=BREAKTHROUGH.reach;
+    for (const m of staff()) if (m.hp>0 && distance(e,m)<near) { prey=m; near=distance(e,m); }
+    if (!prey) return false;
+    e.slot=undefined; e.face=prey.x>e.x?1:-1;
+    const dx=prey.x-e.face*18-e.x, dy=prey.y-e.y, gap=Math.hypot(dx,dy);
+    const step=Math.min(gap,Math.max(e.speed,40)*drag*dt);
+    if (gap) { e.x+=dx/gap*step; e.y+=dy/gap*step; e.moving=true; }
+    return true;
+  }
   function updateEnemies(dt) {
     const line=defendersOnField().map(d=>({d, pos:positionOf(d)}));
     const buglers=state.enemies.filter(e=>(e.type==="bugler"||e.type==="champion")&&e.hp>0);
@@ -704,6 +717,8 @@
         }
         continue;
       }
+      if (hunt(e,dt,drag)) continue;
+      e.face=-1;
       if (openFire(e,dt,line)) continue;
       const goal=wallGoal(e,taken);
       if (e.x>goal.x+1) {
@@ -1150,7 +1165,8 @@
     const top=e.y-(e.z||0)-healthBarHeight(kind,e.mounted)*scale*figureSize();
     // A blow rocks the attacker forward into whatever he is striking.
     const lunge=e.strike?Math.sin((1-e.strike/.32)*Math.PI):0;
-    drawUnit(e,e.x-lunge*11,e.y,{army:armyOf(e),kind,mounted:e.mounted,charging:(e.charging&&e.moving)||(e.atWall&&!e.mounted),moving:e.moving,facing:-1,hit:e.hit,flash:e.flash>0?1:0,scale});
+    const facing=e.face||-1;
+    drawUnit(e,e.x+facing*lunge*11,e.y,{army:armyOf(e),kind,mounted:e.mounted,charging:(e.charging&&e.moving)||(e.atWall&&!e.mounted),moving:e.moving,facing,hit:e.hit,flash:e.flash>0?1:0,scale});
     drawHealthBar(e.x,top,e.hp,e.maxHp,champion?110:boss?70:22);
     if(boss||champion) { const name=(champion?scenario.champion.name:scenario.commander).toUpperCase(); ctx.font="bold 13px Georgia";ctx.textAlign="center";ctx.lineWidth=3;ctx.strokeStyle="#2d2418";ctx.strokeText(name,e.x,top-6);ctx.fillStyle="#f6e4a8";ctx.fillText(name,e.x,top-6);ctx.textAlign="start"; }
   }
