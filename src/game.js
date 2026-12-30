@@ -357,6 +357,14 @@
   const deckGuns = () => scenario.ship ? state.branches.filter(b=>b.weapon!==null&&b.hp>0) : [];
   // Guns up on the casemate, behind the wall, can't be rushed with a blade.
   const openGuns = () => deckGuns().filter(g=>g.x>walls.at(g.y));
+  // Aboard ship the three companies make one slanting line, with room between them for the guns.
+  const shipLine = y => 640+(y-LANES[1])*.15;
+  const SHIP_GAP = 64;
+  // A gun set into the line shares the cover of whichever neighbouring company has the better works.
+  function emplacementLane(g) {
+    const above=Math.max(0,LANES.findIndex(y=>y>g.y)-1);
+    return state.works[above+1]>state.works[above] ? above+1 : above;
+  }
   // Everything an attacker may shoot at or cut down: the men, and guns left in the open.
   const targetsOnDeck = () => [...defendersOnField(), ...deckGuns()];
   function loseGuns() {
@@ -541,7 +549,7 @@
   // An intact breastwork covers everyone behind it, the band and officers included, but not men out in front.
   function shelter(d) {
     if (d.sortie||d.arrival||d.post) return 1;
-    const lane=d.lane??nearestLane(d.y);
+    const lane=d.lane??(scenario.ship&&d.weapon!==undefined?emplacementLane(d):nearestLane(d.y));
     return state.cover[lane]>0 ? works.levels[state.works[lane]].shelter : 1;
   }
   function buildWorks(lane) {
@@ -621,7 +629,7 @@
       attack:rand(.2,1.5),heal:rand(0,1), muster:rand(2,7), hit:0, seed:rand(0,10), armor:type==="champion"?.9:type==="armored"?.75:type==="sniper"?.7:1, volleyHits:new Set()});
   }
   function spawnEnemy() {
-    let {type,lane,mounted,light}=state.plan.roster[state.spawned];
+    let {type,lane,mounted,light,swords}=state.plan.roster[state.spawned];
     if (type==="flag" && armies[armyOf({id:state.spawned,type})].noStandards) type="infantry";
     // Warriors without shovels or grenades stay ordinary foot.
     if (type==="sapper") { const army=armies[armyOf({id:state.spawned,type})]; if (army.zulu||army.plains||army.noSappers) type="infantry"; }
@@ -640,6 +648,8 @@
       const army=typeof scenario.light==="string" ? scenario.light : scenario.light[enemyArmy()];
       Object.assign(state.enemies.at(-1), {light:true, crew:army});
     }
+    if (swords) state.enemies.at(-1).crew="shogitai";
+    if (type==="boss" && scenario.commanderArmy) state.enemies.at(-1).crew=scenario.commanderArmy;
     state.spawned++;
     if (type==="champion") { message(`${scenario.champion.name}, ${scenario.champion.title.toLowerCase()}, takes the field!`); enemyCall(); }
   }  // Releases up to 20 attackers at a time, pausing between surges.
@@ -658,8 +668,11 @@
   // Two ranks in each lane: the front one kneels, the second stands and fires over it.
   function soldierSlot(s) {
     const across=s.file-5.5;
-    // Aboard ship the companies close up, leaving alleys between them for the guns.
-    return {x:640+across*3-s.row*22, y:LANES[s.lane]+across*GROUND.step*(scenario.ship?.62:1)-s.row*3};
+    if (scenario.ship) {
+      const y=LANES[s.lane]+across*(LANES[1]-LANES[0]-SHIP_GAP)/11-s.row*3;
+      return {x:shipLine(y)-s.row*22, y};
+    }
+    return {x:640+across*3-s.row*22, y:LANES[s.lane]+across*GROUND.step-s.row*3};
   }
   const soldierPosition = s => s.arrival || soldierSlot(s);
   function addEffect(x,y,kind,amount=1) {
@@ -728,7 +741,7 @@
       if (type==="gun") {
         message(`Enemy ${enemy.spec.name} knocked out! +${gold} gold.`);
         reactions.wreck(state.fx,enemy,armyOf(enemy),direction); state.shake=Math.max(state.shake,6); sound("explosion",{x:enemy.x});
-      } else reactions.kill(state.fx,enemy,cause,direction,{kind:enemy.mounted?"cavalry":boss?"flag":champion?"infantry":drawnAs(type),army:armyOf(enemy),seed:enemy.seed,facing:-1,scale:champion?1.6:boss?1.45:1,rifle:isZuluGunner(enemy),weapon:isSwordsman(enemy)?"katana":undefined,mounted:enemy.mounted});
+      } else reactions.kill(state.fx,enemy,cause,direction,{kind:enemy.mounted?"cavalry":enemyKind(enemy),army:armyOf(enemy),seed:enemy.seed,facing:-1,scale:champion?1.6:boss?1.45:1,rifle:isZuluGunner(enemy),weapon:isSwordsman(enemy)?"katana":undefined,mounted:enemy.mounted});
       sound("death",{x:enemy.x});
     } else if (enemy.type==="gun") {
       addEffect(enemy.x+rand(-20,20),enemy.y-rand(8,30),"hit",2);
@@ -739,6 +752,8 @@
   }
   // An enemy officer is drawn apart from the defenders' own.
   const drawnAs = type => type==="officer"?"captain":type==="sniper"?"infantry":type;
+  // Commanders carry a standard, unless they are old masters who fight with their own sword.
+  const enemyKind = e => e.type==="boss" ? (armies[armyOf(e)].master?"infantry":"flag") : e.type==="champion" ? "infantry" : drawnAs(e.type);
   function explode(x,y,damage,radius,source) {
     for (const {unit:e,off} of blastTargets(state.enemies,{x,y},radius,e=>({x:e.x,y:e.y-20}))) {
       damageEnemy(e,damage*blastForce(off),"blast",e.x<x?-1:1,source);
@@ -979,7 +994,7 @@
   const SKIRMISH = {rounds:8, damage:24, odds:.55, range:[310,500], pause:[.6,1.5], source:"Light infantry"};
   const isZuluGunner = e => (e.type==="sniper" || e.type==="infantry" && e.seed<ZULU_GUNS) && !!armies[armyOf(e)].zulu;
   const bladesOnly = key => !!armies[key].blade && !armies[key].firearms;
-  const isSwordsman = e => (e.type==="infantry"||e.type==="armored") && !e.mounted && !!armies[armyOf(e)].swordsmen && e.seed>=5;
+  const isSwordsman = e => { const a=armies[armyOf(e)]; return !!a.master || (e.type==="infantry"||e.type==="armored") && !e.mounted && !!a.swordsmen && (!!a.allSwords||e.seed>=5); };
   const hidden = e => e.type==="sniper" && !e.moving && e.x<W;
   function updateSniper(e,dt,line) {
     e.moving=false; e.stance="aim";
@@ -992,7 +1007,7 @@
       if (e.x>W+40) { e.gone=true; e.hp=0; }
       return;
     }
-    e.spot??=rand(...(scenario.ship?[1290,1420]:SNIPER.spot)); e.face=-1;
+    e.spot??=rand(...SNIPER.spot); e.face=-1;
     if (e.x>e.spot) { e.x=Math.max(e.spot,e.x-e.baseSpeed*dt); e.moving=true; e.stance="march"; return; }
     if (!state.warned) { state.warned=true; message("Enemy snipers are taking cover far back! Turn your guns on them."); }
     e.rounds??=SNIPER.rounds; e.aim??=rand(...SNIPER.first); e.aim-=dt;
@@ -1434,9 +1449,11 @@
     for (const t of state.tracers) t.life-=dt;
     state.tracers=state.tracers.filter(t=>t.life>0);
     if(state.party) celebrate(dt);
-    if (state.ram<ship.RAM) {
+    // The clock runs on past the impact while her side looms out of the spray.
+    if (state.ram<ship.SETTLED) {
+      const sailing=state.ram<ship.RAM;
       state.ram+=dt;
-      if (state.ram>=ship.RAM) {
+      if (sailing && state.ram>=ship.RAM) {
         state.shake=12; sound("explosion",{x:ship.RAIL,rate:.6}); sound("tree",{x:ship.RAIL,rate:.7}); sound("charge",{x:ship.RAIL,delay:.4});
         for (const y of LANES) { addEffect(ship.RAIL-20,y-20,"rubble",14); addEffect(ship.RAIL-40,y,"dust",10); }
         message("The Kaiten has rammed us under her true colours! Repel boarders!");
@@ -1692,20 +1709,40 @@
   }
   // The breastwork in front of each company, in pieces that are knocked out as it is shelled, and the belt ahead of it.
   function coverActors() {
-    return LANES.flatMap((lane,index)=>{
+    // Two overlapping courses close the gaps, so the cover reads as one solid wall.
+    const piece=(lane,i,pieces,x,y,height=1)=>{
+      const level=state.works[lane], standing=(i*5%pieces+.5)/pieces<state.cover[lane]/works.levels[level].hp;
+      const size=(level>1?1.45:1.3)*figureSize()/1.3*height;
+      return {y:y+2, draw:()=>{
+        works.drawParapet(ctx,scenario.id,level,x-2,y-4,i*2,standing,size);
+        works.drawParapet(ctx,scenario.id,level,x,y+3,i*2+1,standing,size);
+      }};
+    };
+    // Aboard ship the wall runs unbroken across the deck and bows out around each gun set into it.
+    const posts=scenario.ship ? state.branches.filter(b=>b.x>walls.at(b.y)) : [];
+    const emplacements=posts.flatMap(g=>{
+      const lane=emplacementLane(g);
+      if (!state.works[lane]) return [];
+      const bags=[[-28,-38],[-15,-38],[-2,-38],[14,-38],[30,-35],[43,-26],[47,-13],[48,0],[47,13],[43,26],[30,35],[14,38],[-2,38],[-15,38],[-28,38]];
+      // Wide and low enough for the gun to fire over it.
+      return bags.map(([dx,dy],i)=>piece(lane,i,bags.length,g.x+dx*gunSize(),g.y+dy*gunSize(),.65));
+    });
+    return emplacements.concat(LANES.flatMap((lane,index)=>{
       const level=state.works[index];
       // A wider company needs more pieces in its line.
       const [pieces,stakes]=GROUND.handset?[17,11]:[11,7];
-      const actors=level?Array.from({length:pieces},(_,i)=>{
-        const across=-6+i*12/(pieces-1), x=661+across*3.4, y=lane+across*GROUND.step;
-        const standing=(i*5%pieces+.5)/pieces<state.cover[index]/works.levels[level].hp;
-        // Two overlapping courses close the gaps, so the cover reads as one solid wall.
-        const size=(level>1?1.45:1.3)*figureSize()/1.3;
-        return {y:y+2, draw:()=>{
-          works.drawParapet(ctx,scenario.id,level,x-2,y-4,i*2,standing,size);
-          works.drawParapet(ctx,scenario.id,level,x,y+3,i*2+1,standing,size);
-        }};
-      }):[];
+      let wall=[];
+      if (level && scenario.ship) {
+        const half=(LANES[1]-LANES[0])/2;
+        const from=index?(LANES[index-1]+lane)/2:lane-half*.9, to=index<2?(lane+LANES[index+1])/2:Math.min(660,lane+half*.7);
+        const count=Math.ceil((to-from)/13);
+        wall=Array.from({length:count},(_,i)=>({i,y:from+(i+.5)*(to-from)/count}))
+          .filter(({y})=>!posts.some(g=>Math.abs(g.y-y)<34)).map(({i,y})=>piece(index,i,count,shipLine(y)+22,y));
+      } else if (level) wall=Array.from({length:pieces},(_,i)=>{
+        const across=-6+i*12/(pieces-1);
+        return piece(index,i,pieces,661+across*3.4,lane+across*GROUND.step);
+      });
+      const actors=wall;
       // Each belt stands just inside the ground where it first slows the attackers.
       for (let row=1;row<=level-works.walls;row++) for (let i=0;i<stakes;i++) {
         const across=-5+i*10/(stakes-1), x=BELT_FROM+row*SLOW_STEP-20+across*3.4, y=lane+across*GROUND.step;
@@ -1713,7 +1750,7 @@
         actors.push({y, draw:()=>row<=rowsIn(index)?works.drawBelt(ctx,scenario.id,x,y+3,i,state.time,figureSize()):works.drawParapet(ctx,scenario.id,level,x,y+3,i,false)});
       }
       return actors;
-    });
+    }));
   }
   function bandActors() {
     const sounding=state.band.tune!=="rest"&&state.phase!=="defeat";
@@ -1790,7 +1827,7 @@
   function drawEnemy(e) {
     if(e.type==="gun") return drawGun(e);
     const boss=e.type==="boss", champion=e.type==="champion", scale=champion?1.6:boss?1.45:1;
-    const kind=boss?"flag":champion?"infantry":drawnAs(e.type);
+    const kind=enemyKind(e);
     const top=e.y-(e.z||0)-healthBarHeight(kind,e.mounted)*scale*figureSize();
     const facing=e.face||-1;
     // Brief halts and nudges don't snap his legs straight and back again.

@@ -32,6 +32,13 @@ window.HometreeUniforms = (() => {
     // The Republic of Ezo: black coats and white head cloths; half its foot still fight with the sword.
     ezo:{name:"Ezo", style:"plain", hat:"hachimaki", flag:"Ezo", sabre:true, noSappers:true, swordsmen:true,
       coat:"#26252a", trim:"#c9ccd4", pants:"#4a4750", boots:"#1d1a17", strap:"#a8402f", pack:"#4a3b2a", horse:"#2f2620", cavalry:"#26252a"},
+    // Its riflemen, its sword corps in pale blue haori and wide hakama, and an old master come out of retirement.
+    ezo_rifles:{name:"Ezo", style:"plain", hat:"hachimaki", flag:"Ezo", noSappers:true,
+      coat:"#26252a", trim:"#c9ccd4", pants:"#4a4750", boots:"#1d1a17", strap:"#a8402f", pack:"#4a3b2a"},
+    shogitai:{name:"Ezo", style:"samurai", hat:"hachimaki", flag:"Ezo", noSappers:true, swordsmen:true, allSwords:true, hakama:true,
+      coat:"#5d86a3", trim:"#f1ede2", pants:"#3b3f55", boots:"#2a211b", strap:"#e8e2d0"},
+    sword_master:{name:"Ezo", style:"samurai", hat:"topknot", flag:"Ezo", noSappers:true, master:true, hakama:true, armour:"#8e2b22",
+      coat:"#343042", trim:"#d9a93a", pants:"#2b2e42", boots:"#2a211b", strap:"#e0b84e", beard:"#eceae4"},
     japan14:{name:"Japanese", style:"plain", hat:"cap", capColor:"#9a8a57", band:"#b8382c", flag:"Japanese", officer:true,
       coat:"#a08f5c", trim:"#b8382c", pants:"#918052", boots:"#3a2d1f", strap:"#5d4528", pack:"#806a44", horse:"#4a372a", cavalry:"#a08f5c", sabre:true},
     zulu:{name:"Zulu", zulu:true, coat:"#70442b", pants:"#70442b", boots:"#5a3421", trim:"#e9e2cc"},
@@ -460,6 +467,10 @@ window.HometreeUniforms = (() => {
       oval(c, "#17130f", 0, -38.5, 5.6, 4.4); box(c, "#f1ede2", -5, -39, 11, 2.6);
       stroke(c, "#f1ede2", 1.6, -5, -38, -10, -33); stroke(c, "#f1ede2", 1.4, -5, -38, -11, -37);
       oval(c, "#c8332d", 3.4, -37.8, 1, 1);
+    } else if (hat === "topknot") { // grey-white hair tied high, a red band across the brow
+      shape(c, "#e8e6e0", [-5,-35, -5.5,-41, 0,-43, 5.5,-41, 6,-38, -1,-38, -2,-31, -6,-29]);
+      stroke(c, "#e8e6e0", 3.4, -1, -42, -4, -49); stroke(c, "#e8e6e0", 2.6, -4, -49, -10, -45);
+      box(c, "#8e2b22", -5, -39.5, 11.5, 2.2); stroke(c, "#8e2b22", 1.6, -5, -38.5, -11, -34);
     } else if (hat === "shaguma") { // the flowing bear-hair mane worn by Imperial officers
       oval(c, "#c8332d", .5, -39.5, 7.5, 5.5); shape(c, "#c8332d", [-4,-42, -13,-33, -12,-22, -8,-28, -7,-20, -3,-36]);
       shape(c, "#161514", [1,-40, 11,-35.5, 1,-37]); oval(c, "#e2c064", 3, -40.5, 1.4, 1.4);
@@ -475,6 +486,12 @@ window.HometreeUniforms = (() => {
     for (let i = 0; i < 2; i++) {
       const kneeX = kneel ? (i ? 9 : -1) : (hips[i] + feet[i]) / 2 + 1;
       const kneeY = kneel ? (i ? -9 : -1) : -7;
+      // Wide pleated trousers, flaring to the ankle.
+      if (a.hakama) {
+        stroke(c, a.pants, 6, hips[i], hipY, kneeX, kneeY); stroke(c, a.pants, 7.2, kneeX, kneeY, feet[i], -3);
+        stroke(c, "#00000040", 1, hips[i], hipY, feet[i], -3); stroke(c, a.boots, 3.4, feet[i] - 1, 0, feet[i] + 3, 0);
+        continue;
+      }
       stroke(c, a.pants, 4.6, hips[i], hipY, kneeX, kneeY);
       stroke(c, a.pants, 4, kneeX, kneeY, feet[i], -1);
       if (a.stripe) stroke(c, a.stripe, 1, hips[i], hipY, kneeX, kneeY);
@@ -486,6 +503,8 @@ window.HometreeUniforms = (() => {
 
   function backpack(c, a) {
     const style = a.style;
+    // A samurai carries no pack, only the scabbard thrust through his sash.
+    if (style === "samurai") { stroke(c, "#1a1412", 3, 4, -17, -14, -8); stroke(c, "#d4ad51", 3, -12.5, -8.7, -14, -8); return; }
     if (style === "russian") { box(c, a.pack, -10, -22, 6, 9); return; }
     box(c, a.pack, -11, -28, 6, 12);
     if (style === "prussian") { oval(c, "#77756a", -8, -29, 4.5, 2.6); box(c, "#22211f", -11, -23, 6, 1.5); }
@@ -501,7 +520,15 @@ window.HometreeUniforms = (() => {
     if (greatcoat) shape(c, a.pants, [2,-16, 7,-8, 1,-8]);
     if (a.stripes && kind !== "cavalry") for (let x = -3.5; x < 6; x += 2.8) stroke(c, a.stripes, .8, x, -29, x + .4, -13);
     box(c, a.trim, -3, -31, 7, 2.5);
-    if (style === "prussian") {
+    if (style === "samurai") { // crossed collar and sash; the old master wears laced lacquer over it
+      stroke(c, a.trim, 1.4, -3, -29, 3, -19); box(c, a.strap, -6, -18, 12.5, 3);
+      if (a.armour) {
+        shape(c, a.armour, [-6,-27, 6,-27, 6.5,-17, -6,-17]);
+        for (let y = -25; y < -17; y += 2.8) stroke(c, a.trim, .8, -5.5, y, 6, y);
+        for (const x of [-9, 4]) { box(c, a.armour, x, -31, 6, 8); stroke(c, a.trim, .8, x, -27, x + 6, -27); }
+        for (const x of [-6.5, -1.5, 3.5]) box(c, a.armour, x, -15, 4, 6);
+      }
+    } else if (style === "prussian") {
       stroke(c, a.trim, 1, 2, -29, 2, -12);
       box(c, a.strap, -6, -18, 12.5, 2.5); box(c, "#d4ad51", 1, -18, 3, 2.5);
     } else if (style === "ottoman") {

@@ -10,7 +10,7 @@ window.HometreeShip = (() => {
   // The Kaiten's deck stands this much higher than ours; boarders drop it in a leap.
   const HEIGHT = 90, RAIL = 1450;
   // Seconds the Kaiten takes to run in and strike.
-  const RAM = 2.6;
+  const RAM = 3.6;
 
   function box(c, color, x, y, w, h) { c.fillStyle = color; c.fillRect(x, y, w, h); }
   function oval(c, color, x, y, rx, ry = rx) { c.fillStyle = color; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, TAU); c.fill(); }
@@ -198,31 +198,67 @@ window.HometreeShip = (() => {
     grating(c, 1540, 400, 70, 40); coil(c, 1570, 500, 22); shot(c, 1680, 550);
   }
 
-  // Before she strikes she steams in from the bay, showing American colours.
-  function approaching(c, time) {
-    const x = 1520 - Math.min(150, time * 6), y = HORIZON + 34;
-    anchored(c, x, y, 1.15);
-    oval(c, "#e8f1f2aa", x - 98, y + 1, 26, 4);
-    drawFlag(c, "union63", x + 46, y - 90, 34, 22, time * 5);
-    for (let i = 0; i < 7; i++) { const age = (time * .25 + i / 7) % 1; c.globalAlpha = .4 * (1 - age); oval(c, "#3f4244", x + age * 110, y - 48 - age * 46, 7 + age * 16); }
-    c.globalAlpha = 1;
+  // The whole paddle steamer seen from the side, bow to the right; y is her waterline.
+  function steamer(c, x, y, s, flag, time) {
+    c.save(); c.translate(x, y); c.scale(s, s);
+    for (const at of [-52, 46]) {
+      line(c, at, -14, at, -70, "#3f3022", 2.4);
+      line(c, at - 20, -50, at + 20, -50, "#3f3022", 1.6); line(c, at - 13, -62, at + 13, -62, "#3f3022", 1.2);
+      line(c, at, -70, at - 30, -14, "#20262a77", .7); line(c, at, -70, at + 30, -14, "#20262a77", .7);
+    }
+    line(c, 78, -16, 108, -30, "#3f3022", 1.8);
+    box(c, "#17191c", -9, -46, 13, 34); box(c, "#b99a55", -9, -40, 13, 4);
+    shape(c, "#23262a", [-86,-18, 74,-18, 100,-23, 78,0, -76,0]);
+    line(c, -84, -17, 90, -19, "#596067", 1.2);
+    box(c, "#7d352a", -75, -4, 152, 4);
+    for (let at = -68; at < 72; at += 14) oval(c, "#0c0e10", at, -11, 1.6);
+    c.fillStyle = "#34393e"; c.beginPath(); c.arc(-2, -1, 21, Math.PI, TAU); c.fill();
+    c.strokeStyle = "#b99a55"; c.lineWidth = 1.6; c.beginPath(); c.arc(-2, -1, 21, Math.PI, TAU); c.stroke();
+    for (let i = 1; i < 6; i++) line(c, -2, -1, -2 + Math.cos(Math.PI + i * Math.PI / 6) * 19, -1 + Math.sin(Math.PI + i * Math.PI / 6) * 19, "#b99a55", .9);
+    drawFlag(c, flag, -52, -72, 28, 18, time * 5);
+    const solid = c.globalAlpha;
+    for (let i = 0; i < 9; i++) { const age = (time * .25 + i / 9) % 1; c.globalAlpha = solid * .4 * (1 - age); oval(c, "#3f4244", -3 - age * 90, -52 - age * 40, 6 + age * 17); }
+    c.globalAlpha = solid;
+    for (let i = 0; i < 6; i++) oval(c, "#e8f1f2aa", 76 - i * 30 - noise(i) * 12, 1 + Math.sin(time * 6 + i) * 1.5, 16 - i, 2.6);
+    c.restore();
   }
+
+  // Where she lies out in the bay, drifting nearer, showing American colours.
+  const lurking = time => 850 + Math.min(160, time * 5);
+  // Seconds her boarding side takes to loom out of the spray once she has struck.
+  const LOOM = .9;
 
   // ram is undefined until the first wave, then counts the seconds since the Kaiten began her run.
   function raider(c, ram, time) {
-    if (ram === undefined) return approaching(c, time);
+    if (ram === undefined) return steamer(c, lurking(time), HORIZON + 34, 1, "union63", time);
+    const run = Math.min(1, ram / RAM), shown = Math.max(0, Math.min(1, (ram - RAM) / LOOM));
+    if (shown < 1) {
+      const from = lurking(Math.max(0, time - ram)), near = run * run;
+      c.save(); c.globalAlpha = 1 - shown;
+      steamer(c, from + (1580 - from) * run, HORIZON + 34 + (DECK - 28 - HORIZON - 34) * near, 1 + 1.9 * near, run > .6 ? "ezo" : "union63", time);
+      c.restore();
+    }
+    if (ram < RAM) return;
     if (!kaiten) paintKaiten();
-    const left = Math.max(0, 1 - ram / RAM), dx = 520 * left * left;
-    c.drawImage(kaiten, dx, 0);
-    drawFlag(c, left > .45 ? "union63" : "ezo", 1615 + dx, 42, 76, 48, time * 5);
+    c.save(); c.globalAlpha = shown;
+    c.drawImage(kaiten, 0, 0);
+    drawFlag(c, "ezo", 1615, 42, 76, 48, time * 5);
     for (let i = 0; i < 8; i++) {
       const age = (time * .14 + i / 8) % 1;
-      c.globalAlpha = .38 * (1 - age);
-      oval(c, "#3f4244", 1738 + dx + age * 90, DECK - HEIGHT - 52 - age * 120, 12 + age * 30);
+      c.globalAlpha = .38 * (1 - age) * shown;
+      oval(c, "#3f4244", 1738 + age * 90, DECK - HEIGHT - 52 - age * 120, 12 + age * 30);
     }
-    c.globalAlpha = 1;
-    // Bow wave while she runs in, and spray where the hulls meet.
-    if (left) for (let i = 0; i < 14; i++) oval(c, "#eef6f7bb", RAIL - 20 + dx - noise(i) * 40, 692 - noise(i + 4) * 26 * Math.abs(Math.sin(time * 9 + i)), 9, 5);
+    c.restore();
+    // Spray and smoke thrown up as the hulls crash together.
+    const burst = (ram - RAM) / (LOOM * 2);
+    if (burst < 1) {
+      c.save();
+      for (let i = 0; i < 46; i++) {
+        c.globalAlpha = .8 * (1 - burst);
+        oval(c, i % 4 ? "#eef6f7" : "#8b9294", RAIL - 50 + noise(i) * 170 - burst * noise(i + 3) * 70, DECK - 40 + noise(i + 5) * (700 - DECK) - burst * (30 + noise(i + 8) * 90), 8 + noise(i + 2) * 22 * (.5 + burst));
+      }
+      c.restore();
+    }
   }
 
   // Swell, glinting water and our own funnel smoke.
@@ -243,5 +279,5 @@ window.HometreeShip = (() => {
     c.globalAlpha = 1;
   }
 
-  return {scenery, water, raider, RAM, HEIGHT, RAIL, DECK};
+  return {scenery, water, raider, RAM, SETTLED: RAM + LOOM * 2, HEIGHT, RAIL, DECK};
 })();

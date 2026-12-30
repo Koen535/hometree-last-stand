@@ -474,26 +474,25 @@ window.HometreeScenarios = (() => {
     },
     {
       id:"miyako", title:"Miyako Bay", place:"Iwate, Japan", year:"May 1869", at:[140,36],
-      blurb:"At dawn the Ezo Republic's paddle steamer Kaiten runs in under an American flag, hoists her own colours and rams the ironclad Kōtetsu. Shinsengumi swordsmen leap down onto your deck. Hold the ship with your riflemen, the Gatling gun between the companies and Armstrong guns up on the casemate behind them.",
+      blurb:"At dawn the Ezo Republic's paddle steamer Kaiten runs in under an American flag, hoists her own colours and rams the ironclad Kōtetsu. Shinsengumi swordsmen leap down onto your deck. Hold the ship with your riflemen in one firing line, Gatling guns set into it and Armstrong guns up on the casemate behind.",
       hold:"The Kōtetsu", fallen:"The Kōtetsu is taken and the Republic of Ezo rules the northern seas.", spot:"DECK GUN", troops:"Imperial infantry",
       theme:"kotetsu", ship:true, defender:"japan69", enemy:"ezo", cavalry:false, gold:340, rifle:rifles.snider, tunes:tunes.forest, flagAt:[232,44],
-      deck:["line", "bayonet", "banzai", "grenadier", "combined"],
-      names:{line:"Boarding parties", bayonet:"Sword charge", banzai:"Shinsengumi death charge", grenadier:"Massed boarders", combined:"All hands boarding", great:"The great boarding"},
+      deck:["line", "shogitai", "bayonet", "banzai", "grenadier", "combined"],
+      names:{line:"Boarding parties", bayonet:"Sword charge", banzai:"Shinsengumi death charge", grenadier:"Massed boarders", combined:"All hands boarding", skirmish:"Boarding riflemen fire fight", great:"The great boarding"},
       modifiers:["night", "fog", "rain", "march", "veterans"],
       arms:[
         gatling("1861 PATTERN · SIX BARRELS"),
         arm("canister", "cannon", 300, 3.2, 58, 800, {name:"Armstrong 12-pounder", sub:"DECK GUN · CANISTER", scatter:60, pellets:13, sound:["canister"], smoke:1.4}),
         arm("shell", "naval", 450, 3.6, 130, 900, {name:"Armstrong 300-pounder", sub:"THE KŌTETSU'S GREAT GUN", scatter:30, splash:80, sound:["fieldgun",.75], smoke:1.6})
       ],
-      // The guns stand on the open planks between and ahead of the companies, where boarders can get at them.
-      // Deck guns stand in the alleys between the companies, which lie differently on phones.
-      // Three more can go up on the casemate roof behind the line, out of reach of the swords.
-      spots:[720,900,340].flatMap(x=>(window.HometreeGround.handset?[356,526,660]:[268,410,554]).map(y=>[x,y,"deck",60])),
-      start:[[1,0]],
+      // Deck guns stand in the gaps between the companies, part of the one firing line, which lies
+      // differently on phones. Three more can go up on the casemate roof, out of reach of the swords.
+      spots:(window.HometreeGround.handset?[[681,356],[706,526],[340,356],[340,526],[340,660]]:[[683,396],[705,540],[340,268],[340,410],[340,554]]).map(([x,y])=>[x,y,"deck",60]),
+      start:[[0,0]],
       special:{name:"Fire by ranks!", kind:"rapid"},
-      commander:"Shinsengumi captain",
+      commander:"old sword master", commanderArmy:"sword_master", light:"ezo_rifles",
       champion:{name:"Hijikata Toshizō", title:"Vice-commander of the Shinsengumi", army:"ezo", hp:9000, mounted:false,
-        look:{coat:"#1f2330", trim:"#c9b97a"}}
+        look:{coat:"#1f2330", trim:"#c9b97a", master:true}}
     }
   ];
 

@@ -17,6 +17,7 @@ window.HometreeAttacks = (() => {
     combined:{name:"Combined assault", surges:4, gap:7, gait:{base:1, rush:1.5, at:1000}},
     impi:{name:"Impi rush", surges:4, gap:6, gait:{base:1.25, rush:1.75, at:950}, shout:true},
     horns:{name:"Horns of the buffalo", surges:3, gap:7, gait:{base:1.2, rush:1.85, at:1150}, shout:true, front:4},
+    shogitai:{name:"Shōgitai sword rush", surges:4, gap:5, gait:{base:1.6, rush:2.1, at:950}, shout:true, swords:true},
     // Fewer men, who come on loosely and fight it out with their rifles before they close.
     skirmish:{name:"Light infantry skirmish line", surges:3, gap:6, gait:{base:.9, rush:.9, at:0}, light:true}
   };
@@ -74,11 +75,11 @@ window.HometreeAttacks = (() => {
         // Sappers come on foot with shovels and grenades.
         if (type === "infantry" && wave >= 3 && Math.random() < .09) type = "sapper";
         // Every surge is led by standard bearers (healing), officers (rallying) and buglers (speed).
-        if (style.light) type = "infantry";
+        if (style.light || style.swords) type = "infantry";
         else if (i % 35 === 4) type = "flag";
         else if (i % 35 === 14) type = "bugler";
         else if (i % 35 === 8 && wave >= 4) type = "officer";
-        roster.push({surge, lane, type, mounted, light:!!style.light});
+        roster.push({surge, lane, type, mounted, light:!!style.light, swords:!!style.swords});
       }
     }
     // Wave 20 is the final assault, led by the historic general. Every other fifth wave a lesser commander comes.
@@ -90,7 +91,8 @@ window.HometreeAttacks = (() => {
     // Night comes with the time of day rather than by chance.
     const modifier = scenario.modifiers && wave >= 3 && Math.random() < .6 ? pick(scenario.modifiers.filter(m => m !== "night" && m !== previous?.modifier)) : null;
     // Snipers come up early to find their places: one from wave 3, up to four later, two more with the marksmen.
-    let snipers = (wave >= 3) + (wave >= 7) + (wave >= 12) + (wave >= 17) + (modifier === "marksmen" ? 2 : 0);
+    // A ship's deck offers them no cover to lie up in.
+    let snipers = scenario.ship ? 0 : (wave >= 3) + (wave >= 7) + (wave >= 12) + (wave >= 17) + (modifier === "marksmen" ? 2 : 0);
     const first = Math.floor(rand(0, 3));
     for (const man of roster) {
       if (!snipers) break;
