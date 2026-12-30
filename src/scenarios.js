@@ -455,7 +455,7 @@ window.HometreeScenarios = (() => {
     },
     {
       id:"morhange", title:"Morhange", place:"Lorraine, German Empire", year:"August 1914", at:[-19,66],
-      blurb:"Foch's XX Corps storms up the slope into German Lorraine in blue coats and red trousers. Bavarian Jäger hold the crest with two machine guns dug into their line and their batteries in the camp behind it. Watch the sky: when the French balloon goes up, their howitzers come looking for your guns.",
+      blurb:"Foch's XX Corps storms up the slope into German Lorraine in blue coats and red trousers. Bavarian Jäger hold the crest from scraped cover, with two machine guns dug into their line and their batteries in the camp behind it. The French guns must silence those batteries before they can touch the position. Watch the sky: when the French balloon goes up, their howitzers come looking for your guns.",
       hold:"The Morhange heights", fallen:"The heights are lost and the French pour into Lorraine.", spot:"BATTERY", troops:"Jäger",
       theme:"morhange", camp:true, defender:"jager14", enemy:"french14", light:"chasseur14", cavalry:true, gold:340, rifle:rifles.gewehr, tunes:tunes.germany, flagAt:[48,190],
       deck:["line", "bayonet", "grenadier", "banzai", "combined", "cavalry"],
@@ -558,7 +558,7 @@ window.HometreeScenarios = (() => {
   const batteries = {
     hometree:[2,1,5], alamo:[2,0,7], sevastopol:[5,0,4], gettysburg:[2,0,7], gravelotte:[6,0,4], pleven:[4,1,4],
     khartoum:[2,1,6], baler:[1,0,6], paardenberg:[4,1,6], peking:[2,0,6], portarthur:[3,2,4], mons:[3,2,4],
-    liege:[3,2,4], tsingtao:[3,1,5], tannenberg:[3,2,5], morhange:[3,1,5]
+    liege:[3,2,4], tsingtao:[3,1,5], tannenberg:[3,2,5], morhange:[2,1,6]
   };
   for (const scenario of list) {
     const [field, mg, from] = batteries[scenario.id] || [0, 0, 1];
@@ -571,7 +571,7 @@ window.HometreeScenarios = (() => {
     hometree:[.9, 1.05], alamo:[1.1, .8], sevastopol:[1.2, .75], gettysburg:[1.1, .8], bighorn:[.9, 1.05],
     gravelotte:[1.4, .6], pleven:[1.2, .78], rorke:[.8, 1.2], khartoum:[.88, 1.18], saragarhi:[.84, 1.12],
     baler:[1, .95], paardenberg:[.95, .97], peking:[.76, 1.32], portarthur:[1.16, .8], mons:[.72, 1.4],
-    liege:[.8, 1.2], tsingtao:[.96, 1.02], elherri:[.76, 1.32], tannenberg:[.9, 1.05], morhange:[.86, 1.12], miyako:[1, 1]
+    liege:[.8, 1.2], tsingtao:[.96, 1.02], elherri:[.76, 1.32], tannenberg:[.9, 1.05], morhange:[.86, 1.04], miyako:[1, 1]
   };
   for (const scenario of list) {
     const [gunnery, strength] = difficulty[scenario.id];

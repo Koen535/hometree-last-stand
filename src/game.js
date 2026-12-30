@@ -57,6 +57,8 @@
   const GUARD_POSTS = [[22,-24],[22,24],[-20,-44],[-20,44]], GUARD_COST = 90, GUARD_HP = 180;
   // On top of each scenario's own gold, so the first wave meets a gun and a firm line.
   const WAR_CHEST = 250, STARTING_MEN = 2;
+  // Free riflemen per company when the Morhange reserves come up.
+  const RESERVES = 2;
   // Attackers grow a little tougher each wave until wave eleven; after that only their numbers grow.
   const HP_GROWTH = .03, HP_PLATEAU = 10;
   // The opening waves are green troops: a little weaker, and hitting softer, until wave five.
@@ -183,10 +185,12 @@
       tracers:[], barrage:[], special:0, rapid:0, works:[0,0,0], cut:[0,0,0], cutting:[0,0,0], cover:newCover([0,0,0]),
       band:{level:0, tune:"march", men:[]}, hover:null,
       aim:{x:1200,y:500,active:false}, shake:0, sound:state?state.sound:true, volley:0, cryClock:0,       callClock:5, wildClock:2,
-      countdown:0, clock:0, won:false, bugles:[], officer:newOfficer(), grenades:[], hero:null, heroUsed:false, guard:[], party:null,
+      countdown:0, clock:0, won:false, bugles:[], officer:newOfficer(), grenades:[], hero:null, heroUsed:false, guard:[], party:null, lost:[0,0,0],
       counter:[], balloon:null, fires:{}
     };
     for (let lane=0;lane<3;lane++) for (let i=0;i<STARTING_MEN;i++) enlist(lane);
+    // The Jäger have had time to scrape cover before the French come.
+    if (scenario.camp) { state.works=[1,1,1]; state.cover=newCover(state.works); }
     for (const [spot,choice] of scenario.start||[]) mount(state.branches[spot],choice);
     report.begin({scenario:scenario.id, title:scenario.title, mode:"campaign", balance:balanceSheet()});
     $("defeat-overlay").classList.add("hidden");
@@ -352,8 +356,11 @@
     Object.assign(branch, {weapon:choice, reload:0, since:99});
     if (embedded()) { branch.hp=branch.maxHp=weapons[choice].splash ? DECK_GUN.great : DECK_GUN.hp; branch.seed=choice; }
   }
+  // At Morhange only machine guns go into the firing line, and only artillery into the camp pits.
+  const fits=(index,choice)=>!scenario.camp || (weapons[choice].mechanic==="bullets")===(index<camp.NESTS.length);
   function build(index, choice) {
     const w=weapons[choice], branch=state.branches[index];
+    if (!fits(index,choice)) return;
     if (state.wave<w.wave) { message(`${w.name} unlocks at wave ${w.wave}.`); return; }
     if (branch.weapon===choice && !damaged(branch)) { message(`${w.name} is already in this ${spotName()}.`); return; }
     if (!spend(w.price,w.name)) return;
@@ -533,7 +540,7 @@
     const guns=rearGuns(), from=muzzleOf(e), scatterBy=COUNTER.scatter[spotted()?0:1];
     const mark=guns.length ? guns[Math.floor(Math.random()*guns.length)] : gunTarget(e.lane);
     const to={x:mark.x+scatter()*scatterBy*.7, y:mark.y+scatter()*scatterBy*.25};
-    state.counter.push({from, to, x:from.x, y:from.y, vx:-1, vy:-1, t:0, flight:2.6, lane:e.lane, heard:false});
+    state.counter.push({from, to, x:from.x, y:from.y, vx:-1, vy:-1, t:0, flight:2.6, lane:e.lane, works:!guns.length&&mark.works, heard:false});
     e.since=0;
     reactions.smoke(state.fx,from.x,from.y,Math.PI+.8,e.spec.smoke);
     const [name,rate]=e.spec.sound;
@@ -549,10 +556,10 @@
     }
     state.counter=state.counter.filter(s=>s.t<s.flight);
   }
-  function counterLands({to,lane}) {
+  function counterLands({to,lane,works}) {
     const {damage,splash,name}=COUNTER.spec;
     for (const {unit:g,off} of blastTargets(rearGuns(),to,splash,positionOf)) { wound(g,damage*blastForce(off),"blast",name); g.since=Math.max(g.since,.01); }
-    shellLands({damage, splash, source:name, lane, siege:0},to);
+    shellLands({damage, splash, source:name, lane, works, siege:SIEGE.tree},to);
     if (to.x<TREE+90) crater(to.x,to.y,splash,true);
     const tent=camp.nearestTent(to.x,to.y);
     if (tent>=0 && !(state.time-state.fires[tent]<14)) state.fires[tent]=state.time;
@@ -608,17 +615,28 @@
   // A gun fires only down its own lane: at the men holding it, or at the fort behind if its infantry are gone.
   function gunTarget(lane) {
     const men=screened(defendersOnField().filter(d=>d.hp>0 && nearestLane(positionOf(d).y)===lane).map(d=>({d,pos:positionOf(d)})));
-    if (undefended(lane) || !men.length) { const y=LANES[lane]+rand(-GROUND.jitter,GROUND.jitter); return {x:walls.at(y)+10, y, works:true}; }
+    if (undefended(lane) || !men.length) {
+      // On the heights the camp's batteries have to be knocked out before the French can touch the position behind.
+      const guns=scenario.camp?rearGuns():[];
+      if (guns.length) {
+        const g=guns.reduce((a,b)=>Math.abs(b.y-LANES[lane])<Math.abs(a.y-LANES[lane])?b:a);
+        return {x:g.x, y:g.y, guns:true};
+      }
+      const y=LANES[lane]+rand(-GROUND.jitter,GROUND.jitter); return {x:walls.at(y)+10, y, works:true};
+    }
     const {pos:at}=men[Math.floor(Math.random()*men.length)];
     return {x:at.x, y:at.y};
   }
   // Laid and scattered like the defenders' pieces: shells burst at their mark, bullets are aimed at the chest.
   function fireGun(e) {
-    const w={...e.spec, damage:e.spec.damage*SIEGE.damage}, from=muzzleOf(e), mark=e.target;
+    // The Morhange heights meet the French shells without the usual besieger's weight.
+    const w={...e.spec, damage:e.spec.damage*(scenario.camp?1:SIEGE.damage)}, from=muzzleOf(e), mark=e.target;
+    // A machine gun can't reach over the crest into the camp.
+    if (mark.guns && w.mechanic==="bullets") return;
     const aim={x:mark.x, y:mark.y-(w.mechanic==="shell"?6:22)*figureSize()};
     const reach=(w.scatter||0)*clamp(distance(from,aim)/900,.35,1.4);
     const target={x:aim.x+scatter()*reach, y:aim.y+scatter()*reach*.22};
-    const angle=launch(w,from,target,()=>mark.y+rand(4,30),{hostile:true, works:mark.works, siege:SIEGE.tree/(w.pellets||1), lane:e.lane, ground:mark.y, source:e.spec.name});
+    const angle=launch(w,from,target,()=>mark.y+rand(4,30),{hostile:true, works:mark.works, atGuns:mark.guns, siege:SIEGE.tree/(w.pellets||1), lane:e.lane, ground:mark.y, source:e.spec.name});
     e.since=0;
     reactions.smoke(state.fx,from.x,from.y,angle,w.smoke);
     const [name,rate]=w.sound;
@@ -654,7 +672,8 @@
   }
   // Enemy shells use the same blast limit as the defenders' shells and batter the works.
   function shellLands(p,at) {
-    for (const {unit:d,off} of blastTargets(targetsOnDeck(),at,p.splash,positionOf)) {
+    const targets=p.atGuns ? [...targetsOnDeck(), ...rearGuns()] : targetsOnDeck();
+    for (const {unit:d,off} of blastTargets(targets,at,p.splash,positionOf)) {
       wound(d,p.damage*blastForce(off),"blast",p.source); d.blastX=at.x; d.lean=positionOf(d).x<at.x?-.6:.6;
     }
     if (at.x>570&&at.x<725) LANES.forEach((y,lane)=>{ if (Math.abs(at.y-y)<spread(55)) batter(lane,p.damage*SIEGE.works,p.source); });
@@ -1365,6 +1384,7 @@
     const dead=state.soldiers.filter(s=>s.hp<=0);
     for (const s of dead) fallDead(s,soldierPosition(s),"friendly",defenderOf(s));
     state.soldiers=state.soldiers.filter(s=>s.hp>0);
+    for (const s of dead) state.lost[s.lane]++;
     loseGuns();
     if (state.officer && state.officer.hp<=0) {
       fallDead(state.officer,state.officer,"officer",scenario.defender); state.officer=null;
@@ -1502,12 +1522,29 @@
     } catch (_) {}
     const bonus=90+10*Math.min(state.wave,FINAL_WAVE), final=state.wave===FINAL_WAVE;
     state.gold+=bonus; report.bonus(bonus); state.health=Math.min(100,state.health+10); report.waveEnd("cleared",muster());
-    for (const g of deckGuns()) g.hp=Math.min(g.maxHp,g.hp+g.maxHp*DECK_GUN.repair);
+    for (const g of deckGuns()) g.hp=Math.min(g.maxHp,g.hp+g.maxHp*(scenario.camp?1:DECK_GUN.repair));
+    const relief=scenario.camp ? relieve() : "";
+    state.lost=[0,0,0];
     state.wave++; state.phase="prep"; state.projectiles=[]; state.grenades=[]; state.barrage=[]; state.counter=[]; state.balloon=null; state.rapid=0; state.cover=newCover(state.works); state.cut=[0,0,0]; state.cutting=[0,0,0]; sound("clear");
     state.plan=planAttack(state.wave,state.plan,scenario);
     if (final) return win();
     state.countdown=COUNTDOWN;
-    message(`${saved?"Wave cleared!":"Wave cleared, but the battle record could not be saved."} +${bonus} gold.`); sync();
+    message(`${saved?"Wave cleared!":"Wave cleared, but the battle record could not be saved."} +${bonus} gold.${relief}`); sync();
+  }
+  // Between waves on the heights: stretcher-bearers bring half the fallen back from the dressing tent,
+  // and every fourth wave a reserve section comes up through the camp and re-mans any lost nest.
+  function relieve() {
+    const tent=camp.TENTS.find(t=>t.kind==="medical"), reserves=state.wave%4===0 ? RESERVES : 0;
+    let returned=0, fresh=0;
+    for (let lane=0;lane<3;lane++) {
+      const room=()=>RECRUIT_CAP-state.soldiers.filter(s=>s.lane===lane).length;
+      const march=()=>{ enlist(lane); state.soldiers.at(-1).arrival={x:tent.x+rand(10,50), y:tent.y+rand(-10,20)}; };
+      for (let i=Math.ceil(state.lost[lane]/2);i>0&&room()>0;i--) { march(); returned++; }
+      for (let i=reserves;i>0&&room()>0;i--) { march(); fresh++; }
+    }
+    let nests=0;
+    if (reserves) for (const b of state.branches.slice(0,camp.NESTS.length)) if (b.weapon===null) { mount(b,weapons.findIndex(w=>w.mechanic==="bullets")); nests++; }
+    return `${returned?` Stretcher-bearers bring back ${returned}.`:""}${fresh?` ${fresh} reserves march up.`:""}${nests?" Fresh MG 08 crews take the empty nests.":""}`;
   }
   function win() {
     state.won=true; state.aim.active=false; record(`hometree-won-${scenario.id}`,1); report.finish("victory");
@@ -2071,7 +2108,9 @@
   function popupContent() {
     if (popup.kind==="branch") {
       const b=state.branches[popup.index];
-      return [`${scenario.spot} ${String(popup.index+1).padStart(2,"0")}`, "CHOOSE A WEAPON", weapons.map((w,i)=>{
+      const heading=!scenario.camp?"CHOOSE A WEAPON":popup.index<camp.NESTS.length?"MACHINE-GUN NEST":"ARTILLERY PIT";
+      return [`${scenario.spot} ${String(popup.index+1).padStart(2,"0")}`, heading, weapons.map((w,i)=>{
+        if (!fits(popup.index,i)) return "";
         const unlocked=state.wave>=w.wave, equipped=b.weapon===i, repair=equipped&&damaged(b);
         return option(`data-menu-weapon="${i}"`, w.name, equipped&&!repair?"EQUIPPED":repair?`REPLACE DAMAGED · ✦ ${w.price}`:unlocked?`✦ ${w.price} · ${w.detail} · ${reloadText(w)} s`:`UNLOCKS WAVE ${w.wave}`, !unlocked||equipped&&!repair, weaponImage(scenario.id,i));
       }).join("")];
