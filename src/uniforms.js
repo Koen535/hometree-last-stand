@@ -68,10 +68,28 @@ window.HometreeUniforms = (() => {
     greys:{name:"Texian", style:"plain", hat:"forage", flag:"LoneStar",
       coat:"#7f858a", trim:"#3d4248", pants:"#666b70", boots:"#2a241f", strap:"#3b2f22", pack:"#8d7a55"},
     mexican:{name:"Mexican", style:"british", hat:"shako36", mounted:"cuirassier", flag:"Mexican", sabre:true, pennon:["#c8332d","#f5f2e8"],
-      coat:"#27396b", trim:"#c5352d", pants:"#d9d4c2", boots:"#2a211b", strap:"#f1eddc", pack:"#4a3b2a", horse:"#4f382a", cavalry:"#27396b"}
+      coat:"#27396b", trim:"#c5352d", pants:"#d9d4c2", boots:"#2a211b", strap:"#f1eddc", pack:"#4a3b2a", horse:"#4f382a", cavalry:"#27396b"},
+    // 36th Sikhs on the Samana Ridge: khaki drill, tall khaki turbans with a red fringe, puttees and Martini-Henrys.
+    sikh36:{name:"Punjab", style:"plain", hat:"turban", turban:"#c2a66b", turbanBand:"#a5332a", tall:true, flag:"British", lever:true, gaiters:"#6f6346",
+      beard:"#1d1713", skin:"#b47a50", coat:"#a68d58", trim:"#a5332a", pants:"#b39b68", boots:"#2e241a", strap:"#5a4129", pack:"#7d6b45"},
+    // Tirah tribesmen: their own loose clothes, sheepskin coats, jezails and captured Martinis, then the tulwar.
+    afridi:{name:"Afridi", irregular:true, firearms:true, hat:"turban", turban:"#3b4768", turbanBand:"#b9c0d6", tall:true, flag:"Tirah",
+      beard:"#1f1812", coat:"#77603f", trim:"#cdbb94", pants:"#cfc6ae", boots:"#6b4a30", skin:"#b98560", sash:"#8f2f27"},
+    orakzai:{name:"Orakzai", irregular:true, firearms:true, hat:"turban", turban:"#e4ddc8", tall:true, flag:"Tirah",
+      beard:"#3a2618", coat:"#55544e", trim:"#cdbb94", pants:"#b9ad8e", boots:"#6b4a30", skin:"#b98560", sash:"#2f4a5d"},
+    pashtun_sword:{name:"Afridi", irregular:true, blade:true, hat:"turban", turban:"#2a2826", tall:true, flag:"Tirah",
+      beard:"#17120e", coat:"#e1d8c0", trim:"#8f2f27", pants:"#8d8776", boots:"#5a3f2a", skin:"#a87752", sash:"#8f2f27"},
+    // Spanish Cazadores in the Philippines: striped blue-grey rayadillo and a straw hat with the red cockade.
+    spanish98:{name:"Spanish", style:"plain", hat:"straw", flag:"Spanish", stripes:"#6c84a0",
+      coat:"#c3d0da", trim:"#b8382c", pants:"#aebdca", boots:"#2e241a", strap:"#4a3523", pack:"#8d7a55"},
+    filipino:{name:"Philippine", irregular:true, firearms:true, hat:"salakot", flag:"Philippine",
+      coat:"#ece7d8", trim:"#2b4a9a", pants:"#66748a", boots:"#9c6a45", skin:"#b07a52", sash:"#b8382c"},
+    filipino_bolo:{name:"Philippine", irregular:true, blade:true, hat:"headband", turban:"#b8382c", flag:"Philippine",
+      coat:"#c9b48c", trim:"#b8382c", pants:"#e6dfcc", boots:"#9c6a45", skin:"#a56f48"}
   };
   // What each army's sappers throw: an iron ball with a fuse unless listed here.
-  const grenades = {german14:"stick", german_liege:"stick", russian14:"stick", british14:"tin", japan04:"tin", japan14:"tin", mahdist:"pot", boxer:"pot", kansu:"pot"};
+  const grenades = {german14:"stick", german_liege:"stick", russian14:"stick", british14:"tin", japan04:"tin", japan14:"tin", mahdist:"pot", boxer:"pot", kansu:"pot",
+    afridi:"pot", orakzai:"pot", pashtun_sword:"pot"};
   for (const [key, a] of Object.entries(armies)) {
     a.horse = a.horse || "#6f4c33"; a.cavalry = a.cavalry || a.coat; a.grenade = grenades[key] || "ball";
   }
@@ -173,6 +191,23 @@ window.HometreeUniforms = (() => {
       c.strokeStyle = "#4f7a3a"; c.lineWidth = 2; c.beginPath(); c.arc(30, 20, 8, .15 * Math.PI, .85 * Math.PI); c.stroke();
       oval(c, "#6b4a2a", 30, 19, 3.5, 4.5); oval(c, "#6b4a2a", 31, 14, 2, 2.2);
       shape(c, "#6b4a2a", [28,18, 22,13, 24,19, 28,22]); shape(c, "#6b4a2a", [32,18, 38,13, 36,19, 32,22]);
+    } else if (name === "Spanish") { // red and gold with the crowned arms
+      box(c, "#b8282c", 0, 0, 60, 40); box(c, "#efbc2e", 0, 10, 60, 20);
+      shape(c, "#b8282c", [13,15, 23,15, 23,23, 18,27, 13,23]); box(c, "#f5f2e8", 18, 15, 5, 6);
+      shape(c, "#d8a22a", [13,14, 14,11, 16,13, 18,10, 20,13, 22,11, 23,14]);
+    } else if (name === "Philippine") { // the 1898 revolutionary colours: sun and three stars
+      box(c, "#2b4a9a", 0, 0, 60, 20); box(c, "#c22f2b", 0, 20, 60, 20); shape(c, "#f5f2e8", [0,0, 32,20, 0,40]);
+      for (let i = 0; i < 8; i++) {
+        const a = i * TAU / 8;
+        stroke(c, "#e9b72c", 1.6, 11, 20, 11 + Math.cos(a) * 8, 20 + Math.sin(a) * 8);
+      }
+      oval(c, "#e9b72c", 11, 20, 4, 4);
+      for (const [x, y] of [[3,6], [3,34], [26,20]]) oval(c, "#e9b72c", x, y, 1.8, 1.8);
+    } else if (name === "Tirah") { // a tribal war banner: white hand on green, red border
+      box(c, "#9e2f27", 0, 0, 60, 40); box(c, "#2f5d42", 5, 5, 50, 30);
+      oval(c, "#f0ead6", 28, 24, 6, 6);
+      for (const [x, y] of [[20,18], [24,10], [28,9], [32,10]]) stroke(c, "#f0ead6", 3, 28, 24, x, y);
+      stroke(c, "#f0ead6", 3, 30, 27, 37, 20);
     } else if (name === "German") {
       box(c, "#1c1b19", 0, 0, 60, 14); box(c, "#f5f2e8", 0, 14, 60, 13); box(c, "#c22f2b", 0, 27, 60, 13);
     } else if (name === "Japanese") { // army colour: rising sun
@@ -205,8 +240,19 @@ window.HometreeUniforms = (() => {
   function headgear(c, a, mounted) {
     const hat = mounted ? a.mounted || a.hat : a.hat;
     if (hat === "turban") {
+      if (a.tall) { // wound high, with a tail of cloth falling behind
+        oval(c, a.turban, 0, -43, 5.6, 4.6); stroke(c, a.turban, 3, -4.5, -38, -8.5, -27);
+      }
       oval(c, a.turban, .2, -38.5, 7.2, 4.6); oval(c, a.turban, 1, -42, 4.6, 3);
+      if (a.turbanBand) { stroke(c, a.turbanBand, 1.6, -5.5, -41.5, 6, -38.5); if (a.tall) oval(c, a.turbanBand, 2, -47, 1.6, 2.4); }
       stroke(c, "#00000033", 1, -6, -40, 6, -37);
+    } else if (hat === "straw") { // wide plaited brim, black band and cockade
+      oval(c, "#d9bd7c", .5, -36.5, 10.5, 2.6); shape(c, "#d9bd7c", [-5,-37, -4,-44, 5,-44, 6,-37]);
+      box(c, "#2b2621", -5, -39.5, 11, 2); oval(c, "#c5352d", 4, -39, 1.5, 1.5); oval(c, "#efbc2e", 4, -39, .6, .6);
+    } else if (hat === "salakot") { // domed, broad woven hat with a metal spike
+      shape(c, "#b58a4a", [-11,-35, -5,-42, .5,-44, 6,-42, 12,-35]);
+      stroke(c, "#8a6432", 1, -8, -37.5, 9, -37.5); stroke(c, "#8a6432", 1, -5, -40.5, 6, -40.5);
+      stroke(c, "#d9d4c2", 1.4, .5, -44, .5, -48);
     } else if (hat === "headband") { // shaved brow, red cloth and queue
       stroke(c, "#17130f", 2.4, -4, -36, -9, -22); oval(c, "#17130f", -1, -37.5, 5, 3);
       box(c, a.turban, -4.5, -38, 10, 3); stroke(c, a.turban, 2, -4, -37, -10, -34);
@@ -294,6 +340,7 @@ window.HometreeUniforms = (() => {
     const style = a.style, greatcoat = (style === "french" || style === "greatcoat") && kind !== "cavalry";
     shape(c, coat, [-6,-30, 6,-30, 6.5,-18, greatcoat ? 8 : 7, greatcoat ? -8 : -12, greatcoat ? -8 : -7, greatcoat ? -8 : -12, -5.5,-18]);
     if (greatcoat) shape(c, a.pants, [2,-16, 7,-8, 1,-8]);
+    if (a.stripes && kind !== "cavalry") for (let x = -3.5; x < 6; x += 2.8) stroke(c, a.stripes, .8, x, -29, x + .4, -13);
     box(c, a.trim, -3, -31, 7, 2.5);
     if (style === "prussian") {
       stroke(c, a.trim, 1, 2, -29, 2, -12);
@@ -481,8 +528,8 @@ window.HometreeUniforms = (() => {
     stroke(c, "#eef0e8", 2.2, x + 1, y - 1, x + 11 + beat * 6, y - 20); stroke(c, "#d4ad51", 2.8, x - 2, y - 2, x + 3, y + 1);
   }
 
-  // Ansar and Boxers fight in their own clothes with spear and broadsword.
-  function irregular(c, a, kind, walk, hit, charging, pose, beat, stab) {
+  // Irregulars fight in their own clothes with spear and broadsword; some shoot first and draw steel for the charge.
+  function irregular(c, a, kind, walk, hit, charging, pose, beat, stab, flash) {
     if (kind !== "cavalry") legs(c, a, walk, false);
     const coat = hit > 0 ? "#f1d3bd" : a.coat;
     shape(c, coat, [-5.5,-30, 5.5,-30, 7,-10, -7,-10]);
@@ -499,11 +546,15 @@ window.HometreeUniforms = (() => {
       if (stab !== undefined) swordThrust(c, a, coat, thrust(stab));
       return;
     }
+    if (a.firearms && !charging && stab === undefined && (kind === "infantry" || kind === "armored")) {
+      if (pose === "aim") aimedRifle(c, {coat}, flash); else rifle(c, {coat}, flash);
+      return;
+    }
     stroke(c, coat, 3.6, -2, -27, 4 + reach, -23); oval(c, a.skin, 5 + reach, -23, 2, 2);
     if (kind === "cavalry" || kind === "flag") return;
     if (kind === "bugler") { // war drum
       oval(c, "#8a5a36", 9, -18, 7, 8); oval(c, "#e9dcb8", 9, -18, 4, 5); stroke(c, "#5e4a32", 1.6, 5, -23, 12, -30);
-    } else if (a.blade) {
+    } else if (a.blade || a.firearms) {
       if (stab === undefined) {
         stroke(c, "#6b4a2d", 2.6, 3, -22, 7, -24);
         shape(c, "#dfe2da", [7,-26, 17,-37, 22,-37, 20,-32, 9,-22]);
@@ -631,7 +682,7 @@ window.HometreeUniforms = (() => {
       if (a.general) { shape(c, "#d59b35", [-6,-29, -13,-10, -4,-14]); for (const x of [-4, 0, 4]) stroke(c, "#c3302a", 2.4, x, -39, x - 3, -51); }
       return;
     }
-    if (a.irregular) return irregular(c, a, kind, walk, hit, charging, pose, beat, stab);
+    if (a.irregular) return irregular(c, a, kind, walk, hit, charging, pose, beat, stab, flash);
     if (a.plains) return plains(c, a, kind, walk, hit, charging, flash, stab);
     if (kind !== "cavalry") legs(c, a, walk, kneel);
     c.save();
@@ -870,6 +921,7 @@ window.HometreeUniforms = (() => {
       shape(c, a.coat, [-5.5,-30, 5.5,-30, 7,-10, -7,-10]);
       if (a.sash) box(c, a.sash, -6, -20, 12.5, 4);
       box(c, a.skin, -4, -36, 8.5, 6.5); oval(c, "#2a241e", 2.3, -34, .8, .8);
+      if (a.beard) shape(c, a.beard, [-1,-32.5, 6,-32.5, 5,-25, 1,-24]);
     } else {
       backpack(c, a); torso(c, a, a.coat, "infantry"); head(c, a);
     }

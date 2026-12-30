@@ -31,7 +31,8 @@ window.HometreeScenarios = (() => {
     musket:rifle("rifled musket", 2.8, 3.3, .5, .75),
     enfield:rifle("Lee-Enfield SMLE", 1.3, 1.6, .08, 1.12),
     remington:rifle("Remington rolling-block", 2.3, 2.7, .34, .88),
-    assorted:rifle("service rifle", 1.9, 2.4, .12)
+    assorted:rifle("service rifle", 1.9, 2.4, .12),
+    mauser93:rifle("Mauser M1893", 1.6, 2, .08, 1.08)
   };
 
   const tune = (file, title) => ({file, title});
@@ -47,6 +48,7 @@ window.HometreeScenarios = (() => {
     texas:{anthem:tune("usa-anthem", "The Star-Spangled Banner"), march:tune("usa-march", "a frontier march")},
     coalition:{anthem:tune("usa-anthem", "The Star-Spangled Banner"), march:tune("britain-march", "Rule, Britannia!")},
     khartoum:{anthem:tune("britain-anthem", "God Save the Queen"), march:tune("ottoman-march", "a Khedival march")},
+    spain:{anthem:tune("spain-anthem", "the Marcha Real"), march:tune("spain-march", "the Marcha de Cádiz")},
     forest:{anthem:tune("france-march", "Sambre et Meuse"), march:tune("forest-march", "Alte Kameraden")}
   };
 
@@ -235,6 +237,46 @@ window.HometreeScenarios = (() => {
       commander:"emir of the Ansar",
       champion:{name:"Muhammad Ahmad, the Mahdi", title:"Leader of the Ansar", army:"mahdist", hp:9500, mounted:false,
         look:{coat:"#f7f3e4", turban:"#2f6b46", sash:"#2f6b46", beard:"#1d1712"}}
+    },
+    {
+      id:"saragarhi", title:"Saragarhi", place:"Samana Ridge, North-West Frontier", year:"September 1897", at:[66,24],
+      blurb:"A little signal post between two forts, held by twenty-one Sikhs of the 36th. Ten thousand Afridi and Orakzai stand between them and relief. Havildar Ishar Singh will not leave the wall, and Sepoy Gurmukh Singh flashes the count to Fort Lockhart until the end. Jo Bole So Nihal, Sat Sri Akal!",
+      hold:"The Saragarhi signal post", fallen:"The post is silent, but all twenty-one are remembered. Sat Sri Akal.", spot:"LOOPHOLE", troops:"Sikh sepoys",
+      theme:"samana", defender:"sikh36", enemy:"afridi", enemies:["afridi", "orakzai", "afridi", "pashtun_sword", "orakzai"], cavalry:false, gold:320, rifle:rifles.martini, tunes:tunes.britain, flagAt:[84,156],
+      deck:["line", "banzai", "impi", "great", "horns", "bayonet"],
+      names:{line:"Jezail skirmishers", banzai:"Tulwar rush", impi:"Lashkar from the hills", great:"The whole of Tirah", horns:"Encirclement of the ridge", bayonet:"Breach in the wall", combined:"Assault from both spurs"},
+      modifiers:["night", "fog", "march", "veterans", "marksmen"],
+      arms:[
+        arm("volley", "squad", 120, 2.5, 40, 1300, {name:"Section volley", sub:"MARTINI-HENRY · .450", spread:.022, pellets:4, sound:["rifle",.85], smoke:.8}),
+        arm("bullets", "scout", 190, .32, 17, 1200, {name:"Havildar Ishar Singh", sub:"INDEPENDENT RAPID FIRE", spread:.02, sound:["rifle",.95], smoke:.5}),
+        arm("shrapnel", "mountain", 330, 2.3, 38, 950, {name:"Kohat mountain battery", sub:"2.5-INCH SCREW GUN", scatter:36, sound:["breech",1.15], smoke:1, paint:{carriage:"#8a7448"}}),
+        arm("bullets", "maxim", 440, .09, 6, 1700, {name:"Fort Lockhart Maxim", sub:"RELIEF ACROSS THE RIDGE", spread:.012, sound:["machinegun",1.14], smoke:.12})
+      ],
+      spots:[[392,546,"wall",90],[268,524,"rock",110],[108,512,"wall",100],[390,434,"rock",80],[230,416,"wall",90],[72,404,"wall",90],[318,332,"tower",70],[120,296,"rock",100],[384,254,"tower",60]],
+      special:{name:"Jo Bole So Nihal!", kind:"charge"},
+      commander:"Orakzai chief",
+      champion:{name:"Mullah Sayyid Akbar", title:"Firebrand of the Tirah rising", army:"afridi", hp:9000, mounted:false,
+        look:{coat:"#2f4a37", trim:"#e2c064", turban:"#f1ebd8", turbanBand:"#e2c064", beard:"#d8d4c8"}}
+    },
+    {
+      id:"baler", title:"Baler", place:"Luzon, the Philippines", year:"June 1898", at:[129,3],
+      blurb:"Some fifty Spanish Cazadores barricade themselves in the church of San Luis de Tolosa. For 337 days they refuse to believe the war is over: they sink a well inside the nave, stitch their own shoes and answer every summons with the Mauser.",
+      hold:"The church of San Luis de Tolosa", fallen:"The flag over the church comes down after all.", spot:"LOOPHOLE", troops:"Cazadores",
+      theme:"baler", defender:"spanish98", enemy:"filipino", enemies:["filipino", "filipino", "filipino_bolo"], cavalry:false, gold:320, rifle:rifles.mauser93, tunes:tunes.spain, flagAt:[62,128],
+      deck:["line", "bayonet", "impi", "grenadier", "great"],
+      names:{line:"Riflemen from the trenches", bayonet:"Night assault", impi:"Bolo rush", grenadier:"Storming companies", great:"General assault", combined:"Assault on all sides", banzai:"Bolo charge"},
+      modifiers:["night", "rain", "bombardment", "marksmen", "veterans"],
+      arms:[
+        arm("volley", "squad", 120, 2.4, 40, 1500, {name:"Loophole volley", sub:"MAUSER · SMOKELESS", spread:.018, pellets:4, sound:["rifle",1.05], smoke:.15}),
+        arm("bullets", "colts", 180, .3, 13, 900, {name:"Lieutenant Martín Cerezo", sub:"OFFICER'S REVOLVERS", spread:.04, sound:["rifle",1.4], smoke:.3}),
+        arm("canister", "cannon", 320, 3.2, 58, 780, {name:"The old church cannon", sub:"LOADED WITH SCRAP", scatter:80, pellets:12, sound:["bombard",1.2], smoke:1.8, paint:{carriage:"#6b5a3a"}}),
+        arm("bullets", "scout", 420, .28, 19, 1600, {name:"Marksman in the belfry", sub:"MAUSER · PICKED SHOT", spread:.008, sound:["rifle",1.1], smoke:.12})
+      ],
+      spots:[[394,542,"sacks",90],[262,520,"wall",100],[108,508,"sacks",100],[386,430,"wall",70],[230,418,"deck",80],[78,406,"wall",90],[318,332,"deck",70],[132,296,"wall",100],[386,256,"tower",60]],
+      special:{name:"¡Viva España!", kind:"rapid"},
+      commander:"Filipino captain",
+      champion:{name:"Colonel Simón Tecson", title:"Commander of the siege", army:"filipino", hp:9000, mounted:false,
+        look:{coat:"#d9d2bc", trim:"#e2c064", beard:"#2a1f17"}}
     },
     {
       id:"peking", title:"Peking", place:"The Legation Quarter", year:"Summer 1900", at:[93,49],

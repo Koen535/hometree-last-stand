@@ -30,6 +30,9 @@ TUNES = {
     "forest-march": ("CC0-CH - Anker-Orchester - Alte Kameraden - Carl Teike - Anker-5387-10815.flac", 0, 90),
     "usa-anthem": ("\"The Star-Spangled Banner\" performed by the United States Navy Band.mp3", 0, 80),
     "usa-march": ("Star Spangled Banner 1854.ogg", 0, 74),
+    "spain-anthem": ("Marcha Real (1915).ogg", 0, 80),
+    # A full address is fetched as it stands: Library of Congress National Jukebox, recorded 1907.
+    "spain-march": ("https://archive.org/download/loc-jukebox-6866-c-diz/jukebox-6866_c-diz.mp3", 0, 90),
 }
 CALLS = {
     "charge-call": "Segnali - Carica ossia Tacco.ogg",
@@ -55,10 +58,13 @@ def source(title):
     os.makedirs(CACHE, exist_ok=True)
     path = os.path.join(CACHE, "".join(c if c.isalnum() or c in ".-" else "_" for c in title))
     if not os.path.exists(path):
-        query = urllib.parse.urlencode({"action": "query", "format": "json", "titles": "File:" + title,
-                                        "prop": "imageinfo", "iiprop": "url"})
-        pages = json.loads(fetch("https://commons.wikimedia.org/w/api.php?" + query))["query"]["pages"]
-        data = fetch(next(iter(pages.values()))["imageinfo"][0]["url"])
+        url = title
+        if not title.startswith("https://"):
+            query = urllib.parse.urlencode({"action": "query", "format": "json", "titles": "File:" + title,
+                                            "prop": "imageinfo", "iiprop": "url"})
+            pages = json.loads(fetch("https://commons.wikimedia.org/w/api.php?" + query))["query"]["pages"]
+            url = next(iter(pages.values()))["imageinfo"][0]["url"]
+        data = fetch(url)
         with open(path, "wb") as out:
             out.write(data)
         time.sleep(3)

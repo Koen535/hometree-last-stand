@@ -20,6 +20,8 @@ Recordings from Wikimedia Commons, each marked public domain there when checked.
 | Alte Kameraden | [Anker-Orchester](https://commons.wikimedia.org/wiki/File:CC0-CH_-_Anker-Orchester_-_Alte_Kameraden_-_Carl_Teike_-_Anker-5387-10815.flac) | Anker-Orchester |
 | The Star-Spangled Banner | [United States Navy Band](https://commons.wikimedia.org/wiki/File:%22The_Star-Spangled_Banner%22_performed_by_the_United_States_Navy_Band.mp3) | US Navy Band |
 | Union march | [Star Spangled Banner, 1854](https://commons.wikimedia.org/wiki/File:Star_Spangled_Banner_1854.ogg) | G. W. E. Friederich |
+| Marcha Real | [Recording, 1915](https://commons.wikimedia.org/wiki/File:Marcha_Real_%281915%29.ogg) | Banda española, Odeon Barcelona |
+| Marcha de Cádiz | [Cádiz, recorded 1907](https://archive.org/details/loc-jukebox-6866-c-diz) (Library of Congress National Jukebox, public domain) | Banda de Policía de México; Chueca and Valverde |
 | Enemy charge call | [Carica](https://commons.wikimedia.org/wiki/File:Segnali_-_Carica_ossia_Tacco.ogg) | Bandmaster, 1st Bersaglieri |
 | Enemy assembly call | [Assembly](https://commons.wikimedia.org/wiki/File:Assembly_bugle_call.ogg) | Sgt. Codie Lynn Williams, USMC |
 | Enemy drums | [Military drum beat](https://commons.wikimedia.org/wiki/File:Militarydrumbeat.ogg) | SvonHalenbach |

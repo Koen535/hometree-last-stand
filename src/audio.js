@@ -14,7 +14,9 @@ window.HometreeAudio = (() => {
   };
   const loopMix = {march:.34, gallop:.5, crowd:.3};
   const clips = {}, loops = {}, voices = {}, last = {};
-  let context, master, failed = false, enabled = true, onFail = () => {};
+  // The band has its own output: through the battle limiter, gunfire ducked it to near silence.
+  const DUCK = .75;
+  let context, master, band, failed = false, enabled = true, onFail = () => {};
 
   const decodeBytes = bytes => new Promise((resolve, reject) => context.decodeAudioData(bytes, resolve, reject));
   const decode = data => decodeBytes(Uint8Array.from(atob(data), ch => ch.charCodeAt(0)).buffer);
@@ -40,7 +42,7 @@ window.HometreeAudio = (() => {
   function fail() {
     if (failed) return;
     failed = true; enabled = false;
-    if (master) master.gain.value = 0;
+    if (master) master.gain.value = band.gain.value = 0;
     onFail();
   }
 
@@ -57,6 +59,8 @@ window.HometreeAudio = (() => {
         limiter.attack.value = .002; limiter.release.value = .18;
         master = context.createGain();
         master.connect(limiter); limiter.connect(context.destination);
+        band = context.createGain();
+        band.connect(context.destination);
         load();
         cue();
       }
@@ -115,6 +119,7 @@ window.HometreeAudio = (() => {
     offset = (offset + context.currentTime - playing.started) % playing.source.buffer.duration;
     playing.source.stop();
     playing = null;
+    master.gain.value = enabled ? 1 : 0;
   }
 
   function cue() {
@@ -131,9 +136,10 @@ window.HometreeAudio = (() => {
     if (!playing) {
       const source = context.createBufferSource(), level = context.createGain();
       source.buffer = tune.buffer; source.loop = true;
-      source.connect(level); level.connect(master);
+      source.connect(level); level.connect(band);
       source.start(0, offset);
       playing = {source, level, started:context.currentTime};
+      master.gain.value = enabled ? DUCK : 0;
     }
     playing.level.gain.value = loudness;
   }
@@ -154,7 +160,10 @@ window.HometreeAudio = (() => {
   function setEnabled(value) {
     enabled = value && !failed;
     if (enabled) unlock();
-    if (master) master.gain.value = enabled ? 1 : 0;
+    if (master) {
+      master.gain.value = !enabled ? 0 : playing ? DUCK : 1;
+      band.gain.value = enabled ? 1 : 0;
+    }
   }
 
   document.addEventListener("visibilitychange", () => {

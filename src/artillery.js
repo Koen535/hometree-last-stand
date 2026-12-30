@@ -13,12 +13,12 @@ window.HometreeArtillery = (() => {
     maxim:{x:2, y:-15, length:34, flash:.6},
     fieldgun:{x:0, y:-15, length:43, flash:1},
     // National patterns: `base` borrows another piece's painter and wreck.
-    fk96:{x:0, y:-15, length:42, flash:1, base:"fieldgun"},
-    qf18:{x:0, y:-15, length:44, flash:1, base:"fieldgun"},
+    fk96:{x:0, y:-17, length:42, flash:1, base:"fieldgun"},
+    qf18:{x:0, y:-17, length:44, flash:1, base:"fieldgun"},
     putilov:{x:0, y:-16, length:45, flash:1.05, base:"fieldgun"},
     type38:{x:0, y:-14, length:43, flash:1, base:"fieldgun"},
     vickers:{x:2, y:-16, length:34, flash:.6},
-    mg08:{x:2, y:-13, length:34, flash:.6},
+    mg08:{x:2, y:-19, length:34, flash:.6},
     pm1910:{x:2, y:-14, length:31, flash:.55},
     hotchkiss:{x:2, y:-16, length:35, flash:.65},
     type3:{x:2, y:-13, length:35, flash:.65},
@@ -85,13 +85,13 @@ window.HometreeArtillery = (() => {
 
   const bronze = {barrel:"#a9813d", light:"#e0bf6e", band:"#7d5d28"};
 
-  // Curved shields of the quick-firing field guns, each nation's cut a little differently.
+  // Thin flat steel shields of the quick-firing field guns, seen almost edge on; the flap on top differs by nation.
   const shields = {
-    fieldgun:{plate:[3,-37, 13,-41, 19,-35, 16,-16, 19,-3, 7,0, 4,-12, 6,-23], shine:[3,-37, 11,-39, 13,-23, 11,-8, 4,-12, 6,-23]},
-    fk96:{plate:[5,-31, 9,-35, 15,-32, 14,-16, 15,-5, 6,-2, 4,-18], shine:[5,-31, 9,-33, 10,-18, 9,-6, 5,-10, 4,-18]},
-    qf18:{plate:[5,-39, 15,-40, 15,-5, 6,-4, 5,-20], shine:[5,-39, 9,-39, 9,-6, 6,-5, 5,-20]},
-    putilov:{plate:[1,-36, 19,-37, 23,-30, 20,-14, 21,-4, 6,-1, 3,-18], shine:[1,-36, 13,-36, 12,-18, 9,-4, 3,-18]},
-    type38:{plate:[3,-27, 8,-33, 18,-31, 17,-18, 18,-5, 6,-2, 3,-14], shine:[3,-27, 8,-31, 11,-18, 10,-6, 3,-14]}
+    fieldgun:{plate:[6,-33, 11,-33, 11,-4, 6,-4]},
+    fk96:{plate:[7,-31, 11,-31, 10,-4, 6,-4]},
+    qf18:{plate:[6,-33, 11,-33, 11,-4, 6,-4], flap:[6,-33, 1,-39, 4,-40, 11,-33]},
+    putilov:{plate:[6,-34, 11,-34, 12,-4, 7,-4], flap:[6,-34, 9,-38, 13,-37, 11,-34]},
+    type38:{plate:[6,-29, 10,-30, 11,-4, 7,-4]}
   };
 
   // The working parts of each machine gun, drawn along the barrel line from its pivot.
@@ -182,31 +182,44 @@ window.HometreeArtillery = (() => {
     box(c, "#4b4c40", -2, top + 2, 8, 4);
   };
   const mgMounts = {
+    // Mk IV tripod: two forward legs, one long trail leg, a wooden belt box and the condenser can.
     vickers(c) {
-      tripod(c, -16);
-      box(c, "#5d5a35", -10, -7, 10, 7); box(c, "#3f3d25", -10, -7, 10, 2);
-      // Condenser hose running to its water can.
-      c.strokeStyle = "#6b6350"; c.lineWidth = 1.4; c.beginPath(); c.moveTo(26, -11); c.quadraticCurveTo(34, -2, 25, -3); c.stroke();
-      box(c, "#77704e", 20, -6, 7, 6);
+      stroke(c, "#33342a", 2.4, 3, -10, 13, -2);
+      stroke(c, "#45473a", 2.8, 2, -10, 19, 0); stroke(c, "#45473a", 2.8, 1, -10, -24, 0);
+      for (const x of [19, -24, 13]) box(c, "#2b2c23", x - 3, x === 13 ? -3 : -1, 6, 2);
+      // Crosshead and cradle with the elevating wheel.
+      box(c, "#4b4c40", -3, -13, 10, 4); stroke(c, "#4b4c40", 2, -8, -12, 0, -7);
+      c.strokeStyle = "#2b2c23"; c.lineWidth = 1.3; c.beginPath(); c.arc(-7, -9, 2.4, 0, TAU); c.stroke();
+      box(c, "#8a6a40", -3, -8, 11, 8); box(c, "#6a4f2e", -3, -8, 11, 2); box(c, "#4e3a22", 1, -5, 3, 1.2);
+      // Condenser hose running from the jacket to its water can.
+      c.strokeStyle = "#5e5744"; c.lineWidth = 1.5; c.beginPath(); c.moveTo(27, -12); c.quadraticCurveTo(24, 3, 31, -8); c.stroke();
+      box(c, "#77704e", 28, -9, 8, 9); box(c, "#55503a", 30, -11, 3, 2);
     },
-    // Schlitten 08: a long sled on two skids turned up at the ends, with folding legs under the cradle.
+    // Schlitten 08 as the army took it to war: the gun high on perforated elevating arcs, two splayed
+    // forelegs on broad feet and the long sled runner reaching back.
     mg08(c) {
-      const skid = (color, dx, dy) => {
-        c.strokeStyle = color; c.lineWidth = 2.8; c.lineCap = "round"; c.beginPath();
-        c.moveTo(-32 + dx, -6 + dy); c.quadraticCurveTo(-31 + dx, dy, -24 + dx, dy);
-        c.lineTo(17 + dx, dy); c.quadraticCurveTo(25 + dx, dy, 27 + dx, -9 + dy); c.stroke();
+      const arc = (color, x, y, r) => {
+        c.strokeStyle = color; c.lineWidth = 3.4; c.beginPath(); c.arc(x, y, r, 0, Math.PI); c.stroke();
+        for (let i = 1; i < 6; i++) oval(c, "#1f221b", x + Math.cos(i * Math.PI / 6) * r, y + Math.sin(i * Math.PI / 6) * r, .9);
       };
-      skid("#353b30", 3, -3.5);
-      stroke(c, "#454c3e", 2.6, 16, -3, 6, -10); stroke(c, "#454c3e", 2.6, -20, -3, -3, -10);
-      // Ammunition box between the legs, and the condenser can with its steam hose.
-      box(c, "#77603a", -1, -8, 12, 8); box(c, "#59462a", -1, -8, 12, 2); box(c, "#2f342a", 2, -5, 6, 1.4);
-      c.strokeStyle = "#6e6248"; c.lineWidth = 1.5; c.beginPath(); c.moveTo(23, -6); c.quadraticCurveTo(25, 2, 33, -7); c.stroke();
-      box(c, "#5f674f", 30, -8, 8, 8); box(c, "#424838", 32, -10, 3, 2);
-      skid("#566049", 0, 0);
-      stroke(c, "#667058", 2.6, 12, 0, 3, -10); stroke(c, "#667058", 2.6, -16, 0, -2, -10);
-      stroke(c, "#566049", 1.6, -9, -5, 7.5, -5);
-      box(c, "#454c3e", -6, -11, 15, 3.4);
-      c.strokeStyle = "#2b2e27"; c.lineWidth = 1.4; c.beginPath(); c.arc(-11, -6, 2.8, 0, TAU); c.stroke();
+      const foot = (color, x, y) => shape(c, color, [x - 4, y + 1, x - 1.5, y - 2, x + 2.5, y - 2, x + 5, y + 1]);
+      // Far side of the sled.
+      stroke(c, "#353b30", 2.8, 8, -11, 26, -3); foot("#353b30", 26, -3);
+      stroke(c, "#353b30", 2.8, -4, -9, -27, -3);
+      arc("#3c4336", 2, -16, 9);
+      // Water can and its steam hose, and the belt box.
+      c.strokeStyle = "#6e6248"; c.lineWidth = 1.5; c.beginPath(); c.moveTo(25, -13); c.quadraticCurveTo(24, 3, 34, -7); c.stroke();
+      box(c, "#5f674f", 31, -8, 8, 9); box(c, "#424838", 33, -10, 3, 2);
+      box(c, "#77603a", 1, -7, 11, 8); box(c, "#59462a", 1, -7, 11, 2); box(c, "#2f342a", 4, -4, 5, 1.4);
+      // Near side: runner, foreleg, crossbar and arc.
+      stroke(c, "#5c674e", 3.2, -5, -9, -33, 0); foot("#5c674e", -33, 0);
+      stroke(c, "#66715a", 3.2, 7, -11, 20, 0); foot("#66715a", 20, 0);
+      stroke(c, "#4c5541", 1.8, -16, -5, 15, -4);
+      arc("#566049", -1, -15, 9);
+      stroke(c, "#566049", 2.6, -10, -15, 8, -13); box(c, "#454c3e", -4, -15, 9, 4);
+      // Elevating handwheel by the gunner's knee.
+      c.strokeStyle = "#1f221b"; c.lineWidth = 1.5; c.beginPath(); c.arc(-13, -9, 3, 0, TAU); c.stroke();
+      stroke(c, "#1f221b", 1, -16, -9, -10, -9); stroke(c, "#454c3e", 1.6, -13, -9, -8, -13);
     },
     // Sokolov's little wheeled mount with its narrow shield.
     pm1910(c) {
@@ -368,7 +381,7 @@ window.HometreeArtillery = (() => {
     },
 
     vickers:machineGun("vickers", {steam:true}),
-    mg08:machineGun("mg08", {crouch:10, hand:-13, steam:true}),
+    mg08:machineGun("mg08", {crouch:7, hand:-18, steam:true}),
     pm1910:machineGun("pm1910", {crouch:10, hand:-14, steam:true}),
     hotchkiss:machineGun("hotchkiss"),
     type3:machineGun("type3", {crouch:10, hand:-13}),
@@ -417,21 +430,26 @@ window.HometreeArtillery = (() => {
         shape(c, "#6a7052", [0, -4, 43, -2.6, 43, 2, 0, 3]);
         stroke(c, "#a3a988", 1.2, 0, -2.5, 41, -1.5);
         box(c, "#3b3e2d", g.length - 3, -3.6, 3, 6.6);
-        // The 18-pounder carries its recuperator above the barrel, the Putilov a long cradle below.
-        if (type === "qf18") { box(c, "#525741", -8, -10, 32, 4.5); box(c, "#a3a988", -8, -10, 32, 1.2); }
+        // The 18-pounder carries its rope-wrapped recuperator above the barrel, the Putilov a long cradle below.
+        if (type === "qf18") {
+          box(c, "#b09664", -8, -10.5, 31, 6);
+          for (let x = -6; x < 22; x += 2.6) stroke(c, "#80693f", .9, x, -10, x + 1.2, -5);
+          box(c, "#33362a", 22, -12, 5, 7.5); box(c, "#cdbb84", g.length - 4, -4.2, 2, 8);
+        }
         if (type === "putilov") { box(c, "#525741", -10, 3, 33, 4); oval(c, "#3b3e2d", 23, 5, 2.4); }
         if (open > .2) box(c, "#17180f", -16, -4, 3, 6);
         else box(c, "#c2a368", -16, -3, 2.5, 4);
         c.restore();
       });
-      // Curved, riveted steel shield in front of the crew.
+      // Flat riveted steel shield in front of the crew, with a lit leading edge.
+      const [x1, y1, x2, y2, x3, y3, x4, y4] = shield.plate;
       shape(c, body || "#646b47", shield.plate);
-      shape(c, shine || "#8b9270", shield.shine);
-      stroke(c, "#3f432f", 1.2, 5, -23, 17, -23);
-      for (const [x, y] of [[8, -28], [13, -28], [8, -13], [13, -11], [8, -5], [13, -5]]) oval(c, "#383c29", x, y, 1);
-      if (type === "qf18") box(c, body || "#646b47", 4, -43, 13, 4);
-      if (type === "type38") stroke(c, "#3f432f", 1.4, 8, -33, 18, -31);
-      wheel(c, 1, -11, 12, shine || "#73785a", "#2e3025");
+      if (shield.flap) shape(c, body || "#646b47", shield.flap);
+      shape(c, "#00000030", shield.plate);
+      stroke(c, shine || "#8b9270", 1.2, x2, y2, x3, y3);
+      stroke(c, "#2e3124", .8, x1, y1, x4, y4);
+      for (const t of [.12, .5, .88]) oval(c, "#2e3124", x1 + (x4 - x1) * t + 2.2, y1 + (y4 - y1) * t, .8);
+      wheel(c, 1, -12.5, 13.5, shine || "#73785a", "#2e3025");
       // The FK 96 carried two gunners on seats at the axle.
       if (type === "fk96") { stroke(c, "#2e3025", 1.6, 16, -10, 21, -15); box(c, body || "#5c6045", 17, -18, 9, 3); }
       if (bring > 0 && bring < 1) { const x = -24 + bring * 14; box(c, "#d1aa52", x - 4, -19, 9, 3.6); shape(c, "#8a8d7a", [x + 5, -19, x + 10, -17.2, x + 5, -15.4]); }
@@ -725,11 +743,11 @@ window.HometreeArtillery = (() => {
         box(c, "#525741", -15, -5.5, 15, 8.5); shape(c, "#6a7052", [0, -4, 40, -2.6, 40, 2, 0, 3]);
         stroke(c, "#a3a988", 1.2, 0, -2.5, 38, -1.5); box(c, "#3b3e2d", 37, -3.6, 3, 6.6);
       });
-      // The shield, torn loose and holed.
+      // The flat shield, torn loose and holed.
       fallen(c, 21, 1, 1.05, () => {
-        shape(c, body, [-6, -28, 5, -30, 9, -20, 7, -4, 9, 7, -3, 10, -5, -4, -3, -14]);
-        shape(c, shine, [-6, -28, 2, -29, 3, -15, 1, -2, -5, -4]);
-        for (const [x, y, r] of [[1, -20, 3], [3, -6, 2.2], [-2, 2, 1.5]]) oval(c, "#17180f", x, y, r);
+        shape(c, body, [-3, -28, 4, -29, 3, -12, 6, -8, 4, 9, -3, 8]);
+        stroke(c, shine, 1.2, 3, -27, 3, -13);
+        for (const [x, y, r] of [[0, -18, 2], [1, -2, 1.6]]) oval(c, "#17180f", x, y, r);
       });
       brokenWheel(c, 30, 5, 12, shine, "#2e3025", .3, .15);
       for (const [x, y] of [[-30, 6], [-22, 9], [-9, 5]]) box(c, "#d1aa52", x, y, 8, 3);
@@ -867,6 +885,8 @@ window.HometreeArtillery = (() => {
     russian:gun("9-pounder field gun", "cannon", rifled, {carriage:"#4f6b48"}),
     russian55:gun("12-pounder field gun", "cannon", canister, {carriage:"#4f6b48"}),
     confederate:gun("12-pounder Napoleon", "cannon", canister, {carriage:"#7d7458"}),
+    // The Tirah tribes had no artillery; the besiegers of Baler brought up old bronze pieces.
+    filipino:gun("old bronze cannon", "cannon", canister, {carriage:"#6b5a3a"}),
     russian77:gun("9-pounder M1867", "krupp", rifled, {carriage:"#4a6645", wheel:"#5a7852"}),
     mahdist:gun("captured Krupp mountain gun", "mountain", mountain, {carriage:"#86714a"}),
     boxer:gun("Imperial Krupp mountain gun", "mountain", mountain, {carriage:"#7a4034"}, "kansu"),

@@ -49,9 +49,9 @@
   // The scenario's general arrives in this wave; beating it wins the battle.
   const FINAL_WAVE = 20, COUNTDOWN = 10, BOUNTY_BONUS = {veterans:1.3, march:1.25};
   const bandRanks = [
-    {name:"Drummer", cost:150, volume:.3},
-    {name:"Drums and bugles", cost:200, volume:.45},
-    {name:"Regimental band", cost:300, volume:.6}
+    {name:"Drummer", cost:150, volume:.6},
+    {name:"Drums and bugles", cost:200, volume:.7},
+    {name:"Regimental band", cost:300, volume:.8}
   ];
   const stats = {
     infantry:{hp:75,speed:38,damage:2,gold:6},
@@ -280,6 +280,8 @@
   const harm = () => bandAlive("flag")?.8:1;
   const staff = () => state.officer ? [...state.band.men, state.officer] : state.band.men;
   const defendersOnField = () => [...state.soldiers, ...staff()];
+  // The fortress cannot be harmed while a single defender still stands before it.
+  const standing = () => defendersOnField().some(d=>d.hp>0);
   const positionOf = d => d.kind ? d : soldierPosition(d);
   function chooseTune(key) {
     state.band.tune=key;
@@ -383,7 +385,7 @@
       wound(d,p.damage*blastForce(off),"blast"); d.blastX=at.x; d.lean=pos.x<at.x?-.6:.6;
     }
     if (at.x>570&&at.x<725) LANES.forEach((y,lane)=>{ if (Math.abs(at.y-y)<spread(55)) state.cover[lane]=Math.max(0,state.cover[lane]-p.damage*SIEGE.works); });
-    if (p.works) state.health=Math.max(0,state.health-p.damage*SIEGE.tree*soft());
+    if (p.works && !standing()) state.health=Math.max(0,state.health-p.damage*SIEGE.tree*soft());
     reactions.blast(state.fx,at.x,at.y,p.splash*.7,true); state.shake=Math.max(state.shake,4); sound("explosion",{x:at.x, rate:1.25, gain:.7});
     p.life=0;
   }
@@ -405,7 +407,7 @@
       if (p.kind!=="round" || (p.pierced=(p.pierced||0)+1)>=6) { p.life=0; return; }
     }
     // With no men left in the lane the fire is turned on the tree itself.
-    if (p.works && p.x<=walls.at(p.ground)+10) { state.health=Math.max(0,state.health-p.damage*SIEGE.tree*soft()); reactions.impact(state.fx,p.x,p.y,1,-1); p.life=0; }
+    if (p.works && p.x<=walls.at(p.ground)+10) { if (!standing()) state.health=Math.max(0,state.health-p.damage*SIEGE.tree*soft()); reactions.impact(state.fx,p.x,p.y,1,-1); p.life=0; }
     else if (p.vy>0 && p.y>=p.floor) { hitGround(p); p.life=0; }
   }
   const soft = () => greenness(state.wave);
@@ -604,7 +606,7 @@
     for (const s of state.soldiers) {
       const pos=soldierPosition(s); s.reload-=dt*drill; s.melee-=dt; s.strike=Math.max(0,(s.strike||0)-dt);
       // Men turn about to fire on attackers who have got past them to the wall.
-      const targets=state.enemies.filter(e=>e.hp>0 && e.type!=="gun" && (e.x>pos.x-15 || e.x<walls.at(e.y)+100) && Math.abs(e.y-pos.y)<LANE_GAP*.45+GROUND.step);
+      const targets=state.enemies.filter(e=>e.hp>0 && e.type!=="gun" && (e.x>pos.x-15 || e.hunting || e.x<walls.at(e.y)+100) && Math.abs(e.y-pos.y)<LANE_GAP*.45+GROUND.step);
       let nearest=targets.reduce((best,e)=>!best||e.x<best.x?e:best,null);
       // With no attacker close, the standing rank turns on the nearest unlimbered gun, whichever lane it is in.
       if (!nearest || s.row===1&&nearest.x-pos.x>260) {
@@ -674,7 +676,7 @@
   function openFire(e,dt,line) {
     if (e.type!=="infantry"&&e.type!=="armored" || e.mounted || e.rounds===0 || e.x>W-40) return false;
     const army=armies[armyOf(e)];
-    if (army.zulu ? !isZuluGunner(e) : army.irregular) return false;
+    if (army.zulu ? !isZuluGunner(e) : army.irregular && !army.firearms) return false;
     e.range??=rand(...VOLLEY.range);
     const lane=nearestLane(e.y);
     const men=line.filter(({d,pos})=>d.hp>0 && e.x-pos.x>28 && e.x-pos.x<e.range && nearestLane(pos.y)===lane);
@@ -748,14 +750,19 @@
     if (e.roam.t<=0) e.roam={y:clamp(e.home+rand(-.35,.35)*LANE_GAP,...FIELD), t:rand(2,6)};
     e.y+=clamp(e.roam.y-e.y,-16*dt,16*dt);
   }
-  // An attacker who has broken through the companies turns on the nearest of the officer and band.
-  const BREAKTHROUGH = {line:615, reach:240};
+  // An attacker who has got past the companies hunts down whoever still stands before he can touch the walls.
+  const BREAKTHROUGH = {line:615};
   function hunt(e,dt,drag) {
+    e.hunting=false;
     if (e.x>BREAKTHROUGH.line) return false;
-    let prey=null, near=BREAKTHROUGH.reach;
-    for (const m of staff()) if (m.hp>0 && distance(e,m)<near) { prey=m; near=distance(e,m); }
+    let prey=null, near=Infinity;
+    for (const d of defendersOnField()) {
+      if (d.hp<=0) continue;
+      const pos=positionOf(d), gap=distance(e,pos);
+      if (gap<near) { prey=pos; near=gap; }
+    }
     if (!prey) return false;
-    e.slot=undefined; e.face=prey.x>e.x?1:-1;
+    e.hunting=true; e.slot=undefined; e.face=prey.x>e.x?1:-1;
     const dx=prey.x-e.face*18-e.x, dy=prey.y-e.y, gap=Math.hypot(dx,dy);
     const step=Math.min(gap,Math.max(e.speed,40)*drag*dt);
     if (gap) { e.x+=dx/gap*step; e.y+=dy/gap*step; e.moving=true; }
@@ -781,7 +788,7 @@
       let soldier=null, soldierX=-Infinity;
       for (const s of state.soldiers) {
         const pos=soldierPosition(s);
-        if (s.hp>0 && Math.abs(e.y-pos.y)<24 && e.x>=pos.x-8 && e.x-pos.x<28 && pos.x>soldierX) { soldier=s; soldierX=pos.x; }
+        if (s.hp>0 && Math.abs(e.y-pos.y)<24 && e.x>=pos.x-(e.hunting?28:8) && e.x-pos.x<28 && pos.x>soldierX) { soldier=s; soldierX=pos.x; }
       }
       for (const m of staff()) if (m.hp>0 && Math.abs(e.y-m.y)<24 && Math.abs(e.x-m.x)<28 && m.x>soldierX) { soldier=m; soldierX=m.x; }
       e.moving=false; e.atWall=false; e.stance=undefined;

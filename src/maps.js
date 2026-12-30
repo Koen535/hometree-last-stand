@@ -21,6 +21,8 @@ window.HometreeMaps = (() => {
     liege:{sky:["#b2c6d4","#e8e4cf"], sun:"#f4eed2", halo:"#ede7c6", far:"#97a9ab", mid:"#7f977c", ground:["#a3b27e","#b7c08b","#95a472"], tuft:"#6c8050", trees:["#4b6b4e","#5c7b55"], tree:"pine", note:"the valley of the Meuse", sea:"#769aa6"},
     shandong:{sky:["#b4cdd8","#e6e3d0"], sun:"#f5efd8", halo:"#efe9cc", far:"#9fb0b4", mid:"#8b9c87", ground:["#aaad86","#bbba95","#9ca07c"], tuft:"#7d8560", trees:["#5d7a63","#6b8669"], tree:"pine", note:"Kiautschou bay", sea:"#7ea0b0"},
     bighorn:{sky:["#a9c8dd","#f1e6c4"], sun:"#fdf1bd", halo:"#f8eab2", far:"#b7ad8b", mid:"#a59c6c", ground:["#c2b473","#d0c384","#b3a564"], tuft:"#8d8445", trees:["#5f7d45","#728c4e"], tree:"willow", note:"the Greasy Grass", sea:"#7a9ca8"},
+    samana:{sky:["#9dbbd6","#f3ddba"], sun:"#fff0c0", halo:"#fbe4a8", far:"#a99a94", mid:"#97806a", ground:["#bfa276","#cbaf80","#b09468"], tuft:"#85774c", trees:["#66703f","#77814a"], tree:"thorn", note:"the Samana Ridge"},
+    baler:{sky:["#a3cbd8","#efe9c6"], sun:"#fdf2b8", halo:"#f8ecac", far:"#7f9f8c", mid:"#5f8a63", ground:["#9db36c","#b2c279","#8ea45e"], tuft:"#5f7d3c", trees:["#3f6e3c","#548246"], tree:"palm", note:"the bay of Baler", sea:"#5f9bab"},
     tannenberg:{sky:["#aecbe0","#eee8cd"], sun:"#f9efc4", halo:"#f4e9bd", far:"#8ea4a2", mid:"#728c72", ground:["#b6b77a","#cbc286","#a3a96d"], tuft:"#77824a", trees:["#3f6048","#52714f"], tree:"pine", note:"the Masurian lakes", sea:"#6f97ad"}
   };
 
@@ -32,6 +34,8 @@ window.HometreeMaps = (() => {
     lorraine:{face:"#b7ab92", dark:"#8c806a", light:"#d3c9b0", mass:[0,430, 360,430, 420,520, 436,H]},
     balkan:{face:"#a2805a", dark:"#795c3f", light:"#c3a277", mass:[0,350, 120,300, 250,336, 350,420, 424,540, 446,H]},
     natal:{face:"#b59b6a", dark:"#8d744b", light:"#d0ba88", mass:[0,470, 330,480, 430,560, 448,H]},
+    samana:{face:"#ab9270", dark:"#7f6a4e", light:"#cbb48f", mass:[0,380, 100,350, 260,372, 368,430, 432,550, 448,H]},
+    baler:{face:"#bcae92", dark:"#8c8069", light:"#dbd0b6", mass:[0,440, 300,440, 400,500, 436,600, 446,H]},
     sudan:{face:"#c19a68", dark:"#96734a", light:"#dcbc89", mass:[0,400, 340,400, 372,470, 432,560, 446,H]},
     peking:{face:"#8d8b84", dark:"#696862", light:"#b0aea5", mass:[0,320, 190,320, 190,372, 340,372, 392,450, 430,H]},
     liaodong:{face:"#a6a79c", dark:"#7c7e75", light:"#c5c6b9", mass:[0,290, 120,276, 240,318, 340,374, 430,500, 450,H]},
@@ -185,6 +189,36 @@ window.HometreeMaps = (() => {
       water(c, theme, 560, 1240);
       for (const x of [820, 960]) { oval(c, theme.mid, x, 404, 78, 28); oval(c, "#6f746b", x, 380, 24, 13); box(c, "#565a52", x + 14, 374, 30, 5); }
     },
+    // Fort Lockhart and Fort Gulistan on their crags either side, and the tribal camps below.
+    samana(c, theme) {
+      shape(c, theme.far, [430,400, 640,190, 700,236, 760,168, 900,400]);
+      shape(c, theme.far, [1280,400, 1470,176, 1530,226, 1590,200, 1790,400]);
+      shape(c, "#e9e4da", [735,196, 760,168, 790,204, 772,199, 761,210, 750,196]);
+      for (const [x, y] of [[640,192], [1590,202]]) {
+        box(c, "#8a7560", x - 34, y - 4, 68, 30); box(c, "#77634f", x - 40, y - 18, 18, 44); box(c, "#77634f", x + 22, y - 18, 18, 44);
+        for (let i = x - 40; i < x + 40; i += 12) box(c, "#77634f", i, y - 23, 7, 6);
+        line(c, x, y - 4, x, y - 34, "#5f4a2f", 2); box(c, "#b8322c", x, y - 34, 17, 10);
+      }
+      shape(c, theme.mid, [820,400, 1000,314, 1100,352, 1210,306, 1330,400]);
+      for (let i = 0; i < 9; i++) {
+        const x = 960 + i * 44, y = 394 - (i % 2) * 9;
+        shape(c, i % 3 ? "#d9ccae" : "#8d7a62", [x - 17, y, x - 4, y - 19, x + 6, y - 19, x + 18, y]);
+        if (i % 2) line(c, x + 24, y, x + 24, y - 34, "#5a4a35", 2), box(c, i % 4 === 1 ? "#2f5d42" : "#9e2f27", x + 24, y - 34, 15, 9);
+      }
+    },
+    // The bay, the nipa huts of the village and the siege trenches.
+    baler(c, theme) {
+      water(c, theme, 620, 720);
+      for (const x of [700, 760, 1300, 1356, 1600]) trees.palm(c, "#3f6e3c", x, 398, 80 + x % 37);
+      for (let i = 0; i < 8; i++) {
+        const x = 900 + i * 62, y = 398 - (i % 2) * 7;
+        for (const at of [x + 5, x + 35]) line(c, at, y - 12, at, y, "#6b4a2c", 3);
+        box(c, "#a98a58", x, y - 30, 40, 19); box(c, "#4a3726", x + 15, y - 25, 10, 14);
+        shape(c, "#8a7340", [x - 9, y - 28, x + 20, y - 54, x + 49, y - 28]);
+        for (let k = x - 4; k < x + 44; k += 7) line(c, k, y - 30, x + 20 + (k - x - 20) * .3, y - 46, "#6d5a30", 1);
+      }
+      for (let x = 1420; x < 1570; x += 24) oval(c, "#8a7348", x, 400, 17, 8);
+    },
     bighorn(c, theme) {
       shape(c, theme.mid, [520,402, 660,322, 760,312, 900,362, 1010,402]);
       water(c, theme, 800, 1000);
@@ -337,6 +371,43 @@ window.HometreeMaps = (() => {
       for (const x of [62, 230]) { arch(x, 290, 22, 26); arch(x, 372, 18, 34); }
       arch(146, 290, 24, 28);
     },
+    // The stone blockhouse of the post, its signal tower and the heliograph on top.
+    samana(c, m) {
+      const stones = (x, y, w, h) => {
+        box(c, m.face, x, y, w, h);
+        for (let row = 0; row * 17 < h - 8; row++) for (let i = x + 3 + (row % 2) * 11; i < x + w - 14; i += 25) box(c, (i + row) % 3 ? m.dark + "77" : m.light, i, y + 4 + row * 17, 20, 12);
+      };
+      stones(6, 290, 262, 190);
+      for (let x = 6; x < 260; x += 32) box(c, m.face, x, 272, 20, 19);
+      for (let x = 30; x < 250; x += 46) box(c, "#2f261b", x, 318, 6, 20);
+      stones(32, 176, 92, 116);
+      box(c, m.light, 26, 170, 104, 9);
+      for (let x = 30; x < 124; x += 24) box(c, m.face, x, 156, 15, 15);
+      for (const y of [204, 244]) box(c, "#2f261b", 74, y, 8, 22);
+      // Heliograph: a mirror on a tripod, flashing the news to Lockhart.
+      for (const x of [104, 112, 122]) line(c, 113, 142, x, 170, "#4c4132", 2);
+      oval(c, "#fdfbe8", 113, 139, 8); oval(c, "#cfe0e6", 113, 139, 5);
+      for (const [dx, dy] of [[22,-6], [16,-18], [18,8]]) line(c, 122, 136, 122 + dx, 136 + dy, "#fff7c8", 1.5);
+    },
+    // The church of San Luis de Tolosa: a plain stone front with its gable, arched door and belfry.
+    baler(c, m) {
+      box(c, m.face, 96, 250, 184, 224);
+      shape(c, m.face, [90,252, 188,190, 286,252]); line(c, 90, 252, 188, 190, m.dark, 7); line(c, 188, 190, 286, 252, m.dark, 7);
+      box(c, m.face, 10, 164, 88, 310); box(c, m.light, 4, 158, 100, 9); box(c, m.light, 4, 240, 100, 6);
+      shape(c, "#8d5a3f", [6,160, 54,118, 102,160]);
+      line(c, 54, 120, 54, 90, "#3f2e22", 4); line(c, 44, 100, 64, 100, "#3f2e22", 4);
+      line(c, 188, 190, 188, 162, "#3f2e22", 4); line(c, 179, 172, 197, 172, "#3f2e22", 4);
+      for (let i = 0; i < 70; i++) box(c, i % 2 ? m.dark + "55" : m.light + "99", 14 + (i * 47) % 252, 254 + (i * 29) % 200, 17, 8);
+      const arch = (x, y, w, h) => { box(c, "#3b2f24", x - w / 2, y, w, h); oval(c, "#3b2f24", x, y, w / 2); };
+      arch(54, 196, 30, 34); oval(c, "#c9a13f", 54, 206, 9, 11); box(c, "#c9a13f", 44, 214, 20, 4);
+      arch(188, 392, 56, 82);
+      c.strokeStyle = m.dark; c.lineWidth = 8; c.beginPath(); c.arc(188, 392, 34, Math.PI, TAU); c.stroke();
+      arch(188, 290, 30, 30);
+      for (const x of [128, 248]) arch(x, 326, 18, 34);
+      for (const x of [34, 74]) arch(x, 300, 14, 28);
+      // Sandbags in the windows.
+      for (const [x, y] of [[188,318], [128,360], [248,360]]) sacks(c, m, x - 20, y - 10, 46, 1);
+    },
     pennsylvania(c, m) { for (const [x, y, rx] of [[20,344,48], [150,326,38], [234,296,30], [360,330,34]]) { oval(c, m.dark, x, y, rx, rx * .7); oval(c, m.face, x - 4, y - 4, rx * .8, rx * .52); } },
     lorraine(c) { house(c, 16, 432, 150, 150, "#d5c8ab", "#a4503b"); house(c, 182, 432, 96, 96, "#c8bb9d", "#8f4636"); spire(c, 64, 282, 40); },
     balkan(c, m) { gabions(c, 4, 282, 116, 26); },
@@ -424,7 +495,7 @@ window.HometreeMaps = (() => {
   }
 
   // Where smoke rises in the distance, per theatre.
-  const smoke = {crimea:[1500,370], pennsylvania:[960,370], lorraine:[1530,372], balkan:[1410,370], natal:[196,350], sudan:[1400,360], peking:[900,380], liaodong:[895,270], mons:[1226,252], liege:[960,374], shandong:[842,372], bighorn:[1290,352], tannenberg:[1100,366], alamo:[1080,378]};
+  const smoke = {crimea:[1500,370], pennsylvania:[960,370], lorraine:[1530,372], balkan:[1410,370], natal:[196,350], sudan:[1400,360], peking:[900,380], liaodong:[895,270], mons:[1226,252], liege:[960,374], shandong:[842,372], bighorn:[1290,352], tannenberg:[1100,366], alamo:[1080,378], samana:[1150,370], baler:[1470,375]};
 
   // Small signs of life drawn over the still landscape every frame.
   function ambient(c, scenario, time) {
@@ -440,7 +511,7 @@ window.HometreeMaps = (() => {
       line(c, x - 7, y - wing, x, y, "#59665a", 1.5); line(c, x, y, x + 7, y - wing, "#59665a", 1.5);
     }
     // Drifting dust, petals or leaves.
-    const fleck = {balkan:"#b0763c", pennsylvania:"#c9d59a", forest:"#8faf6f", sudan:"#e9d29a", natal:"#d9c486", bighorn:"#d8c58a", alamo:"#d9c08a"}[scenario.theme];
+    const fleck = {balkan:"#b0763c", pennsylvania:"#c9d59a", forest:"#8faf6f", sudan:"#e9d29a", natal:"#d9c486", bighorn:"#d8c58a", alamo:"#d9c08a", samana:"#d9c08a", baler:"#8fbf6a"}[scenario.theme];
     if (fleck) for (let i = 0; i < 18; i++) {
       const x = W - (time * (22 + i % 5 * 7) + i * 211) % (W + 40), y = 200 + (i * 73) % 440 + Math.sin(time * 1.3 + i) * 14;
       oval(c, fleck, x, y, 3, 1.7);
