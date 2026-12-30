@@ -717,6 +717,23 @@ window.HometreeUniforms = (() => {
     }
   }
 
+  function bagpipe(c, a, beat) {
+    for (const [x,top] of [[-9,-57],[-6,-61],[-3,-54]]) {
+      stroke(c, "#30271e", 2.5, x+4, -26, x, top);
+      stroke(c, "#ded0ae", 2.8, x, top+3, x+.4, top+6);
+      oval(c, "#ded0ae", x, top, 1.8, 1.5);
+    }
+    oval(c, "#304d3c", 2, -25, 8, 6);
+    stroke(c, "#a4332b", 1.2, -3, -28, 7, -22);
+    stroke(c, "#30271e", 2, 4, -28, 5, -36);
+    stroke(c, "#30271e", 2.5, 6, -23, 12, -9);
+    stroke(c, a.coat, 3.5, -2, -28, 2, -21);
+    stroke(c, a.coat, 3.2, 2, -21, 8, -20+beat);
+    oval(c, a.skin||"#dcb592", 8, -20+beat, 1.8, 1.8);
+    stroke(c, a.coat, 3.4, 1, -28, 9, -24);
+    oval(c, a.skin||"#dcb592", 9, -24, 1.8, 1.8);
+  }
+
   function figure(c, a, kind, walk, kneel, hit, flash, since, charging, beat = 0, pose, firearm, stab, weapon) {
     const armored = kind === "armored", reach = thrust(stab);
     if (a.zulu) {
@@ -727,6 +744,12 @@ window.HometreeUniforms = (() => {
     if (a.irregular) return irregular(c, a, kind, walk, hit, charging, pose, beat, stab, flash);
     if (a.plains) return plains(c, a, kind, walk, hit, charging, flash, stab);
     if (kind !== "cavalry") legs(c, a, walk, kneel);
+    if (kind === "piper") {
+      shape(c, "#263e39", [-7,-17, 7,-17, 9,-7, -9,-7]);
+      for (const x of [-5,0,5]) stroke(c, "#56705a", 1, x, -16, x, -8);
+      for (const y of [-14,-10]) stroke(c, "#9a4940", .8, -7, y, 7, y);
+      oval(c, "#d4c7a2", 2, -10, 2.6, 3);
+    }
     c.save();
     if (kneel) c.translate(0, KNEEL_DROP);
     if (kind !== "cavalry") backpack(c, a);
@@ -736,7 +759,11 @@ window.HometreeUniforms = (() => {
       stroke(c, "#c9a34c", 1.2, -5, -16.5, 5, -16.5);
     }
     head(c, a);
-    headgear(c, a, kind === "cavalry");
+    if (kind === "piper") {
+      shape(c, "#26334a", [-7,-42, -6,-49, 3,-51, 8,-46, 7,-42]);
+      stroke(c, "#a43b36", 1.5, -7, -43, 7, -43);
+      oval(c, "#d8d1bd", 3, -46, 1.4, 1.4);
+    } else headgear(c, a, kind === "cavalry");
     if (a.general) regalia(c, a);
     if (kind === "flag") {
       stroke(c, a.coat, 3.5, 0, -27, 8, -23); oval(c, "#dcb592", 8, -23, 2, 2);
@@ -746,6 +773,8 @@ window.HometreeUniforms = (() => {
       if (stab === undefined) captain(c, a, a.coat, beat); else { captain(c, a, a.coat, beat, false); swordThrust(c, a, a.coat, reach); }
     } else if (kind === "drummer") {
       drum(c, a, beat);
+    } else if (kind === "piper") {
+      bagpipe(c, a, beat);
     } else if (kind === "bugler") {
       stroke(c, a.coat, 3.5, -1, -27, 6, -26); stroke(c, "#d9b354", 2.2, 5, -31, 13, -31);
       shape(c, "#e6c36a", [12,-32, 17,-35, 17,-27, 12,-30]);

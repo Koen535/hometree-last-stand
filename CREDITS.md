@@ -8,6 +8,8 @@ Recordings from Wikimedia Commons and the Internet Archive, as noted below. `too
 |---|---|---|
 | God Save the Queen / King | [United States Navy Band](https://commons.wikimedia.org/wiki/File:United_States_Navy_Band_-_God_Save_the_Queen.oga) | US Navy Band |
 | Rule, Britannia! | [United States Army Strings](https://commons.wikimedia.org/wiki/File:%27Rule,_Britannia!%27_(United_States_Army_Strings).oga) | US Army Strings |
+| Scotland the Brave | [Pipe band recording](https://commons.wikimedia.org/wiki/File:Scotland_the_Brave_-_United_States_Air_Force_Pipe_Band.oga) | United States Air Force Pipe Band; US government public domain |
+| The Mist Covered Mountains | [Pipe band recording](https://commons.wikimedia.org/wiki/File:The_Mist_Covered_Mountains_-_Pipe_Band_-_United_States_Air_Force_Reserve_Band.mp3) | United States Air Force Reserve Band; US government public domain |
 | La Marseillaise | [1914 recording](https://commons.wikimedia.org/wiki/File:La_Marseillaise_(1914_Recording).ogg) | Unknown |
 | Sambre et Meuse | [1909 cylinder](https://commons.wikimedia.org/wiki/File:Beaufort_regiment_de_sambre_et_1909_cd_1001.ogg) | Planquette and Cézano |
 | Hamidiye March | [Nedjib Pasha](https://commons.wikimedia.org/wiki/File:Hamidiye_March_by_Nedjib_Pasha.ogg) | Not listed |

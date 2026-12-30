@@ -39,6 +39,7 @@ window.HometreeScenarios = (() => {
   const tunes = {
     britain:{anthem:tune("britain-anthem", "God Save the Queen"), march:tune("britain-march", "Rule, Britannia!")},
     britain14:{anthem:tune("britain-anthem", "God Save the King"), march:tune("britain-march", "Rule, Britannia!")},
+    scotland:{anthem:tune("scotland-lament", "The Mist Covered Mountains"), march:tune("scotland-march", "Scotland the Brave")},
     france:{anthem:tune("france-anthem", "La Marseillaise"), march:tune("france-march", "Sambre et Meuse")},
     ottoman:{anthem:tune("ottoman-anthem", "the Hamidiye March"), march:tune("ottoman-march", "the Plevna March")},
     russia:{anthem:tune("russia-anthem", "God Save the Tsar"), march:tune("russia-march", "Farewell of Slavianka")},
@@ -323,7 +324,7 @@ window.HometreeScenarios = (() => {
       id:"mons", title:"Mons", place:"Belgium", year:"August 1914", at:[-19,54],
       blurb:"The British Expeditionary Force lines the Condé canal among the pit heads and slag heaps. Their rifle fire is so fast the Germans think they face machine guns.",
       hold:"The canal line at Nimy", fallen:"The canal is crossed and the long retreat begins.", spot:"FIRE POSITION", troops:"Old Contemptibles",
-      theme:"mons", defender:"british14", enemy:"german_liege", cavalry:true, gold:340, rifle:rifles.enfield, tunes:tunes.britain14, flagAt:[244,206],
+      theme:"mons", defender:"british14", enemy:"german_liege", cavalry:true, gold:340, rifle:rifles.enfield, tunes:tunes.scotland, piper:true, flagAt:[244,206],
       deck:["line", "grenadier", "cavalry", "great", "combined"],
       names:{line:"Field-grey lines", grenadier:"Close columns", cavalry:"Uhlan charge", great:"Massed assault", combined:"Brigade attack", bayonet:"Storm the bridge"},
       modifiers:["fog", "rain", "bombardment", "march", "veterans"],

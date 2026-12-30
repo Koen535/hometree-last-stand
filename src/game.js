@@ -34,7 +34,8 @@
   const SIEGE = {works:1.5, tree:.025, damage:1.6};
   // The drum band stands right behind the centre company. Larger bands fill more of these places.
   const BAND_PLACES = [["officer",582,3],["flag",556,-13],["drummer",558,21],["drummer",546,-35],["bugler",546,43],["drummer",522,-23],["bugler",522,31]].map(([kind,x,offset])=>[kind,x,LANES[1]+spread(offset)]);
-  const BAND_SIZE = [0,3,5,7], BAND_HP = {officer:130, flag:110, drummer:90, bugler:90};
+  const BAND_SIZE = [0,3,5,7], BAND_HP = {officer:130, flag:110, drummer:90, bugler:90, piper:90};
+  const heroPosition = () => ({x:520, y:LANES[1]-spread(75)});
   // On top of each scenario's own gold, so the first wave meets a gun and a firm line.
   const WAR_CHEST = 250, STARTING_MEN = 2;
   // Attackers grow tougher every wave, and faster towards the end of the campaign.
@@ -170,7 +171,7 @@
     ui.phase.textContent = state.phase === "prep" ? "PREPARATION" : state.phase === "battle" ? "BATTLE IN PROGRESS" : "THE LAST STAND";
     ui.count.textContent = state.phase === "battle" ? `${state.spawned} / ${state.quota} ARRIVED  ·  ${state.enemies.length} REMAIN` : "THE FIELD IS QUIET";
     updateSpecial();
-    ui.hint.textContent = state.phase === "battle" ? `POINT TO AIM · + OR 1-3 RECRUITS` : `+ RECRUITS BEHIND, IMPROVES WORKS AHEAD · HOVER ${aSpot()} FOR GUNS, THE BAND SPOT FOR MUSIC`;
+    ui.hint.textContent = state.phase === "battle" ? `POINT TO AIM · + OR 1-3 RECRUITS` : `+ RECRUITS BEHIND, IMPROVES WORKS AHEAD · HOVER ${aSpot()} FOR GUNS, BAND + HERO FOR SUPPORT`;
     syncStart();
     if (popup) renderPopup();
   }
@@ -227,7 +228,6 @@
   }
   function build(index, choice) {
     const w=weapons[choice], branch=state.branches[index];
-    if (state.hero?.slot===index) { message(`${scenario.hero.name} is holding this position.`); return; }
     if (!testMode && state.wave<w.wave) { message(`${w.name} unlocks at wave ${w.wave}.`); return; }
     if (branch.weapon===choice) { message(`${w.name} is already in this ${spotName()}.`); return; }
     if (!spend(w.price)) return;
@@ -235,14 +235,13 @@
     message(`${w.name} ready in ${spotName()} ${index+1}. Stand tall.`);
     sound("build"); sync();
   }
-  function deployHero(index) {
-    const b=state.branches[index], hero=scenario.hero;
+  function deployHero() {
+    const hero=scenario.hero;
     if (state.phase==="defeat" || state.heroUsed) return;
-    if (b.weapon!==null) { message("Choose an empty position for your unique defender."); return; }
     if (!spend(hero.cost)) return;
     state.heroUsed=true;
-    state.hero={kind:"hero", slot:index, x:b.x, y:b.y, hp:180, maxHp:180, reload:0, melee:0, since:99, seed:3};
-    message(`${hero.name} takes the position. ${hero.call}: ${hero.detail} while alive.`);
+    state.hero={kind:"hero", ...heroPosition(), hp:180, maxHp:180, reload:0, melee:0, since:99, seed:3};
+    message(`${hero.name} joins behind the line. ${hero.call}: ${hero.detail} while alive.`);
     sound("recruit"); sync();
   }
   function recruit(lane) {
@@ -269,21 +268,22 @@
     const before=BAND_SIZE[state.band.level++];
     for (let place=before; place<BAND_SIZE[state.band.level]; place++) musterBandsman(place);
     if (state.band.tune==="rest") state.band.tune="march";
-    message(`${rank.name} mustered behind the line. ${scenario.tunes[state.band.tune].title} rings out!`);
+    message(`${scenario.piper&&state.band.level===1?"Piper":rank.name} mustered behind the line. ${scenario.tunes[state.band.tune].title} rings out!`);
     sound("recruit"); updateMusic(); sync();
   }
   function musterBandsman(place) {
-    const [kind,x,y]=BAND_PLACES[place];
+    const [,x,y]=BAND_PLACES[place], kind=bandKind(place);
     state.band.men.push({place, kind, x, y, hp:BAND_HP[kind], maxHp:BAND_HP[kind], melee:rand(0,1), seed:place});
   }
+  const bandKind = place => scenario.piper && place===2 ? "piper" : BAND_PLACES[place][0];
   const bandAlive = kind => state.band.men.some(m=>m.kind===kind&&m.hp>0);
-  const hasMusicians = () => bandAlive("drummer")||bandAlive("bugler");
+  const hasMusicians = () => bandAlive("drummer")||bandAlive("bugler")||bandAlive("piper");
   const fallenPlaces = () => Array.from({length:BAND_SIZE[state.band.level]},(_,place)=>place).filter(place=>!state.band.men.some(m=>m.place===place));
   function replaceBandsmen() {
     const places=fallenPlaces();
     if (state.phase==="defeat" || !places.length || !spend(places.length*REPLACE_COST)) return;
     places.forEach(musterBandsman);
-    message("Fresh men take up the colours and drums.");
+    message("Fresh men take up the colours and instruments.");
     sound("recruit"); updateMusic(); sync();
   }
   // The officer makes the men hit harder; the flag steadies them so they take less harm.
@@ -292,6 +292,11 @@
   const harm = () => (bandAlive("flag")?.8:1)*(heroBonus("resilience")?.85:1);
   const staff = () => [...state.band.men, ...[state.officer,state.hero].filter(Boolean)];
   const defendersOnField = () => [...state.soldiers, ...staff()];
+  // The hero is not deliberately singled out while another defender is available.
+  const screened = men => {
+    const others=men.filter(({d})=>d.kind!=="hero");
+    return others.length ? others : men;
+  };
   // The fortress cannot be harmed while a single defender still stands before it.
   const standing = () => defendersOnField().some(d=>d.hp>0);
   const positionOf = d => d.kind ? d : soldierPosition(d);
@@ -350,9 +355,9 @@
   };
   // A gun fires only down its own lane: at the men holding it, or at the works behind if none are left.
   function gunTarget(lane) {
-    const men=defendersOnField().filter(d=>nearestLane(positionOf(d).y)===lane);
+    const men=screened(defendersOnField().filter(d=>d.hp>0 && nearestLane(positionOf(d).y)===lane).map(d=>({d,pos:positionOf(d)})));
     if (!men.length) { const y=LANES[lane]+rand(-GROUND.jitter,GROUND.jitter); return {x:walls.at(y)+10, y, works:true}; }
-    const at=positionOf(men[Math.floor(Math.random()*men.length)]);
+    const {pos:at}=men[Math.floor(Math.random()*men.length)];
     return {x:at.x, y:at.y};
   }
   // Laid and scattered like the defenders' pieces: shells burst at their mark, bullets are aimed at the chest.
@@ -705,7 +710,7 @@
     if (army.zulu ? !isZuluGunner(e) : army.irregular && !army.firearms) return false;
     e.range??=rand(...VOLLEY.range);
     const lane=nearestLane(e.y);
-    const men=line.filter(({d,pos})=>d.hp>0 && e.x-pos.x>28 && e.x-pos.x<e.range && nearestLane(pos.y)===lane);
+    const men=screened(line.filter(({d,pos})=>d.hp>0 && e.x-pos.x>28 && e.x-pos.x<e.range && nearestLane(pos.y)===lane));
     if (!men.length) return false;
     e.stance="aim";
     e.rounds??=VOLLEY.rounds; e.aim??=rand(.4,1.3); e.aim-=dt;
@@ -907,9 +912,9 @@
     for (const shot of state.barrage) { shot.t-=dt; if (shot.t<=0) explode(shot.x,shot.y,130,78); }
     state.barrage=state.barrage.filter(shot=>shot.t>0);
     state.hazard-=dt;
-    const exposed=state.plan.modifier==="marksmen"?defendersOnField():[];
+    const exposed=state.plan.modifier==="marksmen"?screened(defendersOnField().filter(d=>d.hp>0).map(d=>({d,pos:positionOf(d)}))):[];
     if (state.hazard<=0 && exposed.length) {
-      const victim=exposed[Math.floor(Math.random()*exposed.length)], pos=positionOf(victim);
+      const {d:victim,pos}=exposed[Math.floor(Math.random()*exposed.length)];
       victim.hp-=30*harm(); victim.cause=undefined; state.tracers.push({x1:1500, y1:330, x2:pos.x, y2:pos.y-24, life:.18});
       reactions.spray(state.fx,pos.x,pos.y,27,-1,6); sound("rifle",{x:1500}); state.hazard=rand(2.5,4);
     }
@@ -982,15 +987,7 @@
     // Higher platforms first, so the guns below sit in front of them.
     for(const b of [...state.branches].sort((a,z)=>a.y-z.y)) {
       ellipse(ctx,b.x,b.y+5,28,8,forest?"#68563c":"#4f4a3e"); ellipse(ctx,b.x,b.y+1,28,7,forest?"#a38351":"#9d947c");
-      if(state.hero && state.branches[state.hero.slot]===b) {
-        const h=state.hero;
-        drawUnit(h,h.x,h.y,{army:scenario.hero.army||scenario.defender,kind:"friendly",weapon:scenario.rifle.art,facing:1,moving:false,since:h.since,stab:stabbing(h)});
-        drawHealthBar(h.x,h.y-healthBarHeight("friendly")*figureSize()-8,h.hp,h.maxHp,22);
-        ctx.save();ctx.textAlign="center";ctx.font="bold 13px Georgia";ctx.fillStyle="#f8e2a2";ctx.strokeStyle="#283426";ctx.lineWidth=3;
-        ctx.strokeText("★ "+scenario.hero.name,h.x,h.y-healthBarHeight("friendly")*figureSize()-14);
-        ctx.fillText("★ "+scenario.hero.name,h.x,h.y-healthBarHeight("friendly")*figureSize()-14);ctx.restore();
-      }
-      else if(b.weapon===null) { ctx.save(); if(phone.matches){ctx.translate(b.x,b.y-10);ctx.scale(1.35,1.35);ctx.translate(-b.x,10-b.y);} ctx.strokeStyle="#efe7c5"; ctx.lineWidth=2; ctx.setLineDash([4,4]); ctx.beginPath(); ctx.arc(b.x,b.y-10,15,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]); line(ctx,b.x-5,b.y-10,b.x+5,b.y-10,"#f8f2d9",2);line(ctx,b.x,b.y-15,b.x,b.y-5,"#f8f2d9",2); ctx.restore(); }
+      if(b.weapon===null) { ctx.save(); if(phone.matches){ctx.translate(b.x,b.y-10);ctx.scale(1.35,1.35);ctx.translate(-b.x,10-b.y);} ctx.strokeStyle="#efe7c5"; ctx.lineWidth=2; ctx.setLineDash([4,4]); ctx.beginPath(); ctx.arc(b.x,b.y-10,15,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]); line(ctx,b.x-5,b.y-10,b.x+5,b.y-10,"#f8f2d9",2);line(ctx,b.x,b.y-15,b.x,b.y-5,"#f8f2d9",2); ctx.restore(); }
       else drawWeapon(b);
       if(popup?.kind==="branch"&&state.branches[popup.index]===b) { ctx.strokeStyle="#f5e4ad";ctx.lineWidth=2;ctx.beginPath();ctx.arc(b.x,b.y-12,31,0,Math.PI*2);ctx.stroke(); }
     }
@@ -1119,6 +1116,16 @@
     reactions.drawStains(ctx,state.fx);
     const actors=[];
     actors.push(...bandActors(), ...coverActors());
+    if(state.hero) {
+      const h=state.hero;
+      actors.push({y:h.y,draw:()=>{
+        drawUnit(h,h.x,h.y,{army:scenario.hero.army||scenario.defender,kind:"friendly",weapon:scenario.rifle.art,facing:1,moving:false,since:h.since,stab:stabbing(h)});
+        drawHealthBar(h.x,h.y-healthBarHeight("friendly")*figureSize()-8,h.hp,h.maxHp,22);
+        ctx.save();ctx.textAlign="center";ctx.font="bold 13px Georgia";ctx.fillStyle="#f8e2a2";ctx.strokeStyle="#283426";ctx.lineWidth=3;
+        ctx.strokeText("★ "+scenario.hero.name,h.x,h.y-healthBarHeight("friendly")*figureSize()-14);
+        ctx.fillText("★ "+scenario.hero.name,h.x,h.y-healthBarHeight("friendly")*figureSize()-14);ctx.restore();
+      }});
+    }
     for(const body of state.fx.bodies)actors.push({y:body.y-(body.airborne?0:8),draw:()=>drawBody(body)});
     for(const s of state.soldiers) {
       // A bayonet sortie runs the men out in front of the line and back again.
@@ -1194,7 +1201,7 @@
       drawHealthBar(officer.x,officer.y-healthBarHeight("officer")-3,officer.hp,officer.maxHp,14);
     }}]:[];
     return actors.concat(state.band.men.map(m=>({y:m.y,draw:()=>{
-      const {kind,x,y,seed}=m, playing=sounding&&(kind==="drummer"||kind==="bugler");
+      const {kind,x,y,seed}=m, playing=sounding&&(kind==="drummer"||kind==="bugler"||kind==="piper");
       drawUnit(m,x,y,{army:scenario.defender,kind,facing:1,moving:false,playing});
       drawHealthBar(x,y-healthBarHeight(kind)-3,m.hp,m.maxHp,14);
       if(!playing)return;
@@ -1240,7 +1247,7 @@
     });
     const {level}=state.band;
     const marker=bandMarker();
-    drawPlus(marker.x,marker.y,level?`BAND ${"★".repeat(level)}`:"DRUM BAND",{hot:hover?.kind==="band"});
+    drawPlus(marker.x,marker.y,level?`BAND ${"★".repeat(level)} + HERO`:"BAND + HERO",{hot:hover?.kind==="band"});
   }
   // An enemy field gun and its crew, laid on the defenders.
   function drawGun(e) {
@@ -1334,7 +1341,7 @@
   // One small menu on the battlefield serves the gun positions, the works and the band.
   const bandMarker = () => state.band.level?{x:545,y:LANES[1]+spread(57)}:{x:558,y:LANES[1]+1};
   // Between waves the bandsmen themselves open the menu too; in battle they must not get in the way of aiming.
-  const onBand = (p,reach) => distance(p,bandMarker())<reach || state.phase==="prep"&&state.band.men.some(m=>Math.hypot(p.x-m.x,p.y-(m.y-20))<18);
+  const onBand = (p,reach) => distance(p,bandMarker())<reach || state.phase==="prep"&&[...state.band.men,state.hero].filter(Boolean).some(m=>Math.hypot(p.x-m.x,p.y-(m.y-20))<18);
   function targetAt(p, reach) {
     const lane=RECRUIT_SPOTS.findIndex(spot=>distance(p,spot)<reach*.8);
     if (lane>=0) return {kind:"lane", index:lane};
@@ -1363,13 +1370,9 @@
   function popupContent() {
     if (popup.kind==="branch") {
       const b=state.branches[popup.index];
-      const hero=scenario.hero, occupied=state.hero?.slot===popup.index;
-      const heroStatus=state.heroUsed?(occupied?"HOLDING THIS POSITION":state.hero?"ALREADY DEPLOYED":"FALLEN · ONCE PER BATTLE"):
-        b.weapon!==null?"REQUIRES AN EMPTY POSITION":`✦ ${hero.cost} · ${hero.detail} WHILE ALIVE`;
-      const heroOption=option("data-hero",`★ ${hero.name}`,heroStatus,state.heroUsed||b.weapon!==null||state.gold<hero.cost,image(soldierSource(hero.army||scenario.defender,"friendly",{weapon:scenario.rifle.art})));
-      return [`${scenario.spot} ${String(popup.index+1).padStart(2,"0")}`, "CHOOSE A DEFENDER", heroOption+weapons.map((w,i)=>{
+      return [`${scenario.spot} ${String(popup.index+1).padStart(2,"0")}`, "CHOOSE A WEAPON", weapons.map((w,i)=>{
         const unlocked=testMode||state.wave>=w.wave, equipped=b.weapon===i;
-        return option(`data-menu-weapon="${i}"`, w.name, equipped?"EQUIPPED":occupied?"HERO HOLDS THIS POSITION":unlocked?`✦ ${w.price} · ${w.detail} · ${reloadText(w)} s`:`UNLOCKS WAVE ${w.wave}`, !unlocked||equipped||occupied, weaponImage(scenario.id,i));
+        return option(`data-menu-weapon="${i}"`, w.name, equipped?"EQUIPPED":unlocked?`✦ ${w.price} · ${w.detail} · ${reloadText(w)} s`:`UNLOCKS WAVE ${w.wave}`, !unlocked||equipped, weaponImage(scenario.id,i));
       }).join("")];
     }
     if (popup.kind==="works") {
@@ -1379,18 +1382,20 @@
       return [title, `IMPROVE THE WORKS · ${level+1} OF 2`, option("data-works", next.name, `✦ ${next.cost} · ${next.detail}`, state.gold<next.cost, worksImage(level))];
     }
     const {level,tune}=state.band, next=bandRanks[level];
+    const hero=scenario.hero, heroStatus=state.heroUsed?(state.hero?"BEHIND THE LINE":"FALLEN · ONCE PER BATTLE"):`✦ ${hero.cost} · ${hero.detail} WHILE ALIVE`;
+    const heroOption=option("data-hero",`★ ${hero.name}`,heroStatus,state.heroUsed||state.gold<hero.cost,image(soldierSource(hero.army||scenario.defender,"friendly",{weapon:scenario.rifle.art})));
     const bandsman=kind=>image(soldierSource(scenario.defender,kind));
-    const hire=next?option("data-hire", level?`Enlarge: ${next.name}`:"Muster a drum band", `✦ ${next.cost} · ${level?"two more men · stronger tunes":"officer, flag and drummer"}`, false, bandsman(["officer","bugler","drummer"][level])):"";
+    const hire=next?option("data-hire", level?`Enlarge: ${next.name}`:scenario.piper?"Muster a pipe band":"Muster a drum band", `✦ ${next.cost} · ${level?"two more men · stronger tunes":scenario.piper?"officer, flag and piper":"officer, flag and drummer"}`, false, bandsman(level?["officer","bugler","drummer"][level]:bandKind(2))):"";
     const fallen=fallenPlaces();
-    const replace=fallen.length?option("data-replace", `Replace the fallen (${fallen.length})`, `✦ ${fallen.length*REPLACE_COST}`, false, bandsman(BAND_PLACES[fallen[0]][0])):"";
+    const replace=fallen.length?option("data-replace", `Replace the fallen (${fallen.length})`, `✦ ${fallen.length*REPLACE_COST}`, false, bandsman(bandKind(fallen[0]))):"";
     const silent=!hasMusicians();
     const choices=level?[
-      option('data-tune="march"', scenario.tunes.march.title, `MARCH · reload ${10*level}% faster${silent?" · needs a drummer":""}`, tune==="march"),
-      option('data-tune="anthem"', scenario.tunes.anthem.title, `ANTHEM · heals ${(1.2*level).toFixed(1)} per second${silent?" · needs a drummer":""}`, tune==="anthem"),
+      option('data-tune="march"', scenario.tunes.march.title, `MARCH · reload ${10*level}% faster${silent?" · needs a musician":""}`, tune==="march"),
+      option('data-tune="anthem"', scenario.tunes.anthem.title, `HEALING · ${(1.2*level).toFixed(1)} per second${silent?" · needs a musician":""}`, tune==="anthem"),
       option('data-tune="rest"', "Rest the band", "SILENCE · officer and flag still help", tune==="rest")
     ].join(""):"";
     const boosts=[bandAlive("officer")&&"OFFICER +20% DAMAGE", bandAlive("flag")&&"FLAG −20% WOUNDS"].filter(Boolean).join(" · ");
-    return ["THE DRUM BAND", level?boosts||bandRanks[level-1].name.toUpperCase():"BOOSTS THE FIRING LINE", choices+replace+hire];
+    return [scenario.piper?"PIPE BAND & HERO":"BAND & HERO", level?boosts||bandRanks[level-1].name.toUpperCase():"BEHIND THE FIRING LINE", heroOption+choices+replace+hire];
   }
   function renderPopup() {
     const [title,subtitle,buttons]=popupContent();
@@ -1449,7 +1454,7 @@
     if(!button||!popup)return;
     const {menuWeapon,tune}=button.dataset;
     if(menuWeapon!==undefined) { const {index}=popup; closePopup(); build(index,Number(menuWeapon)); }
-    else if("hero" in button.dataset) { const {index}=popup; closePopup(); deployHero(index); }
+    else if("hero" in button.dataset) { closePopup(); deployHero(); }
     else if(tune) chooseTune(tune);
     else if("hire" in button.dataset) hireBand();
     else if("replace" in button.dataset) replaceBandsmen();
