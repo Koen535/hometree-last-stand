@@ -316,12 +316,14 @@
     message(`${w.name} ready in ${spotName()} ${index+1}. Stand tall.`);
     sound("build"); sync();
   }
+  // Newcomers come out of the fort and walk to their post.
+  const walkOut = unit => Object.assign(unit, {post:{x:unit.x, y:unit.y}, x:walls.at(unit.y)-20});
   function deployHero() {
     const hero=scenario.hero;
     if (state.phase==="defeat" || state.heroUsed) return;
     if (!spend(hero.cost,hero.name)) return;
     state.heroUsed=true;
-    state.hero={kind:"hero", ...heroPosition(), hp:180, maxHp:180, reload:0, melee:0, since:99, seed:3};
+    state.hero=walkOut({kind:"hero", ...heroPosition(), hp:180, maxHp:180, reload:0, melee:0, since:99, seed:3});
     message(`${hero.name} joins behind the line. ${hero.call}: ${hero.detail} while alive.`);
     sound("recruit"); sync();
   }
@@ -360,7 +362,7 @@
   }
   function musterBandsman(place) {
     const [,x,y]=BAND_PLACES[place], kind=bandKind(place);
-    state.band.men.push({place, kind, x, y, hp:BAND_HP[kind], maxHp:BAND_HP[kind], melee:rand(0,1), seed:place});
+    state.band.men.push(walkOut({place, kind, x, y, hp:BAND_HP[kind], maxHp:BAND_HP[kind], melee:rand(0,1), seed:place}));
   }
   const bandKind = place => scenario.piper && place===2 ? "piper" : BAND_PLACES[place][0];
   const bandAlive = kind => state.band.men.some(m=>m.kind===kind&&m.hp>0);
@@ -401,7 +403,7 @@
     report.waveStart({wave:state.wave, attack:state.plan.name, modifier:state.plan.modifier||null, ...muster()});
     rollInGuns(); enemyCall();
     // A fresh officer steps up for each wave.
-    state.officer??=newOfficer(); sync();
+    state.officer??=walkOut(newOfficer()); sync();
   }
   const enemyPark = () => artillery.park(enemyArmy(), scenario.id);
   // Chosen once per wave plan, so the scouts report what really turns up.
@@ -467,7 +469,7 @@
   }
   // An intact breastwork covers everyone behind it, the band and officers included, but not men out in front.
   function shelter(d) {
-    if (d.sortie||d.arrival) return 1;
+    if (d.sortie||d.arrival||d.post) return 1;
     const lane=d.lane??nearestLane(d.y);
     return state.cover[lane]>0 ? works.levels[state.works[lane]].shelter : 1;
   }
@@ -791,7 +793,7 @@
       hero.reload-=dt; hero.since+=dt;
       const target=state.enemies.filter(e=>e.hp>0&&e.x>hero.x+28&&e.type!=="gun"&&e.x-hero.x<RIFLE_RANGE+120)
         .reduce((best,e)=>!best||distance(hero,e)<distance(hero,best)?e:best,null);
-      if (target && hero.reload<=0) {
+      if (target && hero.reload<=0 && !hero.post) {
         const size=figureSize(), muzzle={x:hero.x+muzzleReach*size,y:hero.y-33*size};
         const angle=Math.atan2(target.y-21*size-muzzle.y,target.x-muzzle.x)+rand(-.012,.012);
         state.projectiles.push({x:hero.x+12,y:muzzle.y,px:hero.x,py:muzzle.y,vx:Math.cos(angle)*RIFLE_SPEED,vy:Math.sin(angle)*RIFLE_SPEED,kind:"rifle",damage:36*power,life:1.8,travel:0,source:scenario.hero.name,volley:++state.volley,floor:target.y+rand(0,12)});
@@ -1311,6 +1313,12 @@
         if (step>=gap) s.arrival=null;
       }
     }
+    for (const m of staff()) {
+      if (!m.post) continue;
+      const gap=distance(m,m.post), step=Math.min(gap,RECRUIT_SPEED*dt);
+      if (gap) { m.x+=(m.post.x-m.x)*step/gap; m.y+=(m.post.y-m.y)*step/gap; }
+      if (step>=gap) delete m.post;
+    }
     for (const t of state.tracers) t.life-=dt;
     state.tracers=state.tracers.filter(t=>t.life>0);
     if(state.party) celebrate(dt);
@@ -1504,7 +1512,7 @@
     if(state.hero) {
       const h=state.hero;
       actors.push({y:h.y,draw:()=>{
-        drawUnit(h,h.x,h.y,{army:scenario.hero.army||scenario.defender,kind:"friendly",weapon:scenario.rifle.art,facing:1,moving:false,since:h.since,stab:stabbing(h)});
+        drawUnit(h,h.x,h.y,{army:scenario.hero.army||scenario.defender,kind:"friendly",weapon:scenario.rifle.art,facing:1,moving:!!h.post,pose:h.post?"march":undefined,since:h.since,stab:stabbing(h)});
         drawHealthBar(h.x,h.y-healthBarHeight("friendly")*figureSize()-8,h.hp,h.maxHp,22);
         ctx.save();ctx.textAlign="center";ctx.font="bold 13px Georgia";ctx.fillStyle="#f8e2a2";ctx.strokeStyle="#283426";ctx.lineWidth=3;
         ctx.strokeText("★ "+scenario.hero.name,h.x,h.y-healthBarHeight("friendly")*figureSize()-14);
@@ -1583,12 +1591,12 @@
   function bandActors() {
     const sounding=state.band.tune!=="rest"&&state.phase!=="defeat";
     const officer=state.officer, actors=officer?[{y:officer.y,draw:()=>{
-      drawUnit(officer,officer.x,officer.y,{army:scenario.defender,kind:"officer",facing:1,moving:false,stab:stabbing(officer)});
+      drawUnit(officer,officer.x,officer.y,{army:scenario.defender,kind:"officer",facing:1,moving:!!officer.post,stab:stabbing(officer)});
       drawHealthBar(officer.x,officer.y-healthBarHeight("officer")-3,officer.hp,officer.maxHp,14);
     }}]:[];
     return actors.concat(state.band.men.map(m=>({y:m.y,draw:()=>{
-      const {kind,x,y,seed}=m, playing=sounding&&(kind==="drummer"||kind==="bugler"||kind==="piper");
-      drawUnit(m,x,y,{army:scenario.defender,kind,facing:1,moving:false,playing});
+      const {kind,x,y,seed}=m, playing=sounding&&!m.post&&(kind==="drummer"||kind==="bugler"||kind==="piper");
+      drawUnit(m,x,y,{army:scenario.defender,kind,facing:1,moving:!!m.post,playing});
       drawHealthBar(x,y-healthBarHeight(kind)-3,m.hp,m.maxHp,14);
       if(!playing)return;
       const rise=(state.time*.5+seed*.37)%1;
