@@ -461,7 +461,7 @@ window.HometreeScenarios = (() => {
         arm("shell", "fk96", 180, 1.8, 65, 2100, {name:"7.7 cm FK 96 n.A.", sub:"FIELD GUN", scatter:18, splash:52, sound:["fieldgun"], smoke:.55}),
         arm("bullets", "mg08", 270, .09, 6, 1700, {name:"MG 08", sub:"1908 · WATER-COOLED", spread:.011, sound:["machinegun",1.14], smoke:.12}),
         arm("mortar", "howitzer", 430, 3.3, 130, 0, {name:"10.5 cm leFH 98/09", sub:"LIGHT FIELD HOWITZER", scatter:32, splash:92, sound:["fieldgun",.82], smoke:1.05}),
-        arm("mortar", "howitzer", 580, 4.2, 180, 0, {name:"15 cm sFH 02", sub:"HEAVY FIELD HOWITZER", scatter:36, splash:104, sound:["fieldgun",.65], smoke:1.3})
+        arm("mortar", "sfh02", 580, 4.2, 180, 0, {name:"15 cm sFH 02", sub:"HEAVY FIELD HOWITZER", scatter:36, splash:104, sound:["fieldgun",.65], smoke:1.3})
       ],
       spots:[[392,540,"sacks",90],[252,530,"mound",110],[104,508,"sacks",100],[396,434,"mound",70],[216,418,"sacks",100],[74,384,"roof",110],[318,316,"tower",60],[176,264,"roof",80],[390,250,"deck",60]],
       special:{name:"Heavy howitzer barrage", kind:"barrage"},
@@ -527,9 +527,9 @@ window.HometreeScenarios = (() => {
   // The guns each attacker could really bring up: [field guns, machine guns, first wave they appear].
   // Those left out had no artillery at all.
   const batteries = {
-    hometree:[3,1,5], alamo:[2,0,7], sevastopol:[6,0,4], gettysburg:[2,0,7], gravelotte:[6,0,4], pleven:[5,1,4],
-    khartoum:[2,1,6], baler:[1,0,6], paardenberg:[5,1,6], peking:[2,0,6], portarthur:[4,2,4], mons:[4,2,4],
-    liege:[4,2,4], tsingtao:[4,1,5], tannenberg:[4,2,5], morhange:[4,1,5]
+    hometree:[2,1,5], alamo:[2,0,7], sevastopol:[5,0,4], gettysburg:[2,0,7], gravelotte:[6,0,4], pleven:[4,1,4],
+    khartoum:[2,1,6], baler:[1,0,6], paardenberg:[4,1,6], peking:[2,0,6], portarthur:[3,2,4], mons:[3,2,4],
+    liege:[3,2,4], tsingtao:[3,1,5], tannenberg:[3,2,5], morhange:[3,1,5]
   };
   for (const scenario of list) {
     const [field, mg, from] = batteries[scenario.id] || [0, 0, 1];

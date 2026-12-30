@@ -5,7 +5,7 @@ window.HometreeWorks = (() => {
   const TAU = Math.PI * 2;
   // What the breastwork takes before it is shot away, and how much enemy rifle and shell damage reaches the men behind it.
   // There is none until the first is built; the later levels add belts, not protection.
-  const wall = {hp:1500, shelter:.5};
+  const wall = {hp:1500, shelter:.2};
   const levels = [{hp:0, shelter:1}, wall, wall, wall, wall];
   const costs = [120, 180, 260, 340];
   // For each scenario: the plain breastwork (menu picture), the built one and the belt, each [drawing, name].

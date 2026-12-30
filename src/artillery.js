@@ -32,6 +32,7 @@ window.HometreeArtillery = (() => {
     rocket:{x:-2, y:-17, length:26, flash:1},
     mortar:{x:0, y:-10, length:19, flash:1.4, elevation:-1},
     howitzer:{x:-2, y:-17, length:30, flash:1.3, elevation:-.8},
+    sfh02:{x:-3, y:-19, length:42, flash:1.6, elevation:-.62},
     naval:{x:0, y:-21, length:50, flash:1.4},
     dogcart:{x:2, y:-17, length:30, flash:.6},
     cupola:{x:2, y:-19, length:32, flash:1.3, elevation:-.75},
@@ -551,6 +552,34 @@ window.HometreeArtillery = (() => {
       if (bring > 0 && bring < 1) box(c, "#d1aa52", -30 + bring * 16, -23, 9, 6);
     },
 
+    // The German 15 cm heavy field howitzer of 1902: no shield, a long fat barrel over its recoil
+    // cylinder, and flat plates hinged round the wheels to stop them sinking.
+    sfh02(c, g, {angle, p, kick, crew}) {
+      const slide = kick * 11, open = span(p, .1, .22) - span(p, .72, .84), bring = span(p, .28, .68);
+      gunner(c, -42, crew, bring > 0 && bring < 1 ? -34 + bring * 18 : -30, -20);
+      gunner(c, 17, crew, 8, -16, 6);
+      shape(c, "#4d5356", [-4, -19, 9, -14, -36, 0, -50, 0, -48, -7]);
+      shape(c, "#2f3336", [-50, -7, -55, 3, -45, 1]);
+      barrelFrame(c, g, angle, 0, () => {
+        box(c, "#3a4043", -15, 5, 40, 8); box(c, "#8a959a", -15, 5, 40, 1.6); box(c, "#24282a", 24, 6, 4, 6);
+        c.save(); c.translate(-slide, 0);
+        box(c, "#454c4f", -19, -10, 21, 16);
+        shape(c, "#626b6f", [2, -9, 22, -8, 22, -6.5, 42, -6, 42, 6, 22, 6.5, 22, 7, 2, 6]);
+        stroke(c, "#b0babd", 1.5, 3, -6.5, 40, -3.8);
+        for (const x of [3, 21]) box(c, "#353b3e", x, -10, 3, 18);
+        box(c, "#353b3e", 39, -7.5, 4, 15); oval(c, "#101213", 43, 0, 1.8, 5);
+        if (open > .2) box(c, "#17180f", -20, -8, 3, 11);
+        c.restore();
+      });
+      wheel(c, 1, -15, 15, "#6d7578", "#2a2e30");
+      for (let i = 0; i < 10; i++) {
+        c.save(); c.translate(1, -15); c.rotate(i * TAU / 10 + .2);
+        box(c, "#2a2e30", 14, -4.2, 4.5, 8.4); box(c, "#8a959a", 17.5, -4.2, 1, 8.4);
+        c.restore();
+      }
+      if (bring > 0 && bring < 1) { const x = -34 + bring * 18; box(c, "#3f4548", x - 6, -25, 12, 8); box(c, "#c9a34c", x - 6, -25, 3, 8); }
+    },
+
     // Belgian carabiniers hauled their Maxims on a little cart behind a pair of draught dogs.
     dogcart(c, g, {angle, firing, time, kick, crew}) {
       const shake = firing ? Math.sin(time * 90) : 0;
@@ -670,8 +699,36 @@ window.HometreeArtillery = (() => {
       brokenWheel(c, 24, 3, 12, wood, "#2f2b26", .35, .2);
       for (const [x, y] of [[-32, 4], [-25, 7], [38, 6]]) oval(c, "#33363a", x, y, 3);
     },
+    howitzer(c, paint) {
+      brokenWheel(c, -15, -9, 13, "#73785a", "#2e3025", .9, -.4);
+      shape(c, "#5c6045", [-38, 2, -35, -4, -8, -11, -2, -4]);
+      splinters(c, "#c9a877", [[-5, -7, 7, -4], [-3, -4, 7, 2]]);
+      fallen(c, 9, -4, .24, () => {
+        shape(c, "#6a7052", [-18, -7.5, -2, -7, 24, -6, 24, 6, -2, 7, -18, 7.5]);
+        stroke(c, "#a3a988", 1.5, -15, -4.5, 21, -3.5);
+        box(c, "#3b3e2d", 21, -7, 4, 14); oval(c, "#15160f", 25, 0, 1.6, 4.5);
+      });
+      // The shield, torn off and lying flat.
+      fallen(c, -22, 3, -.18, () => shape(c, "#646b47", [-12, -3, 10, -5, 14, 2, -9, 4]));
+      brokenWheel(c, 25, 3, 13, "#73785a", "#2e3025", .35, .25);
+      for (const x of [34, 42]) box(c, "#d1aa52", x, 4, 7, 4);
+    },
+    sfh02(c, paint) {
+      brokenWheel(c, -18, -10, 14, "#6d7578", "#2a2e30", .9, -.4);
+      shape(c, "#4d5356", [-44, 2, -40, -5, -8, -12, -2, -4]);
+      splinters(c, "#c9a877", [[-6, -8, 7, -5], [-4, -4, 8, 1]]);
+      // The fat barrel slid off its recoil cylinder.
+      fallen(c, 10, -4, .2, () => {
+        shape(c, "#626b6f", [-22, -8, 0, -7, 0, -6, 24, -5.5, 24, 5.5, 0, 6, 0, 7, -22, 8]);
+        stroke(c, "#b0babd", 1.6, -19, -5, 21, -3.5);
+        for (const x of [-20, -2]) box(c, "#353b3e", x, -8.5, 3, 17);
+        box(c, "#353b3e", 21, -7, 4, 14); oval(c, "#101213", 25, 0, 1.6, 4.5);
+      });
+      box(c, "#3a4043", -16, -1, 28, 7);
+      brokenWheel(c, 26, 3, 14, "#6d7578", "#2a2e30", .35, .25);
+      for (const [x, y] of [[-30, 5], [36, 7], [44, 5]]) box(c, "#2a2e30", x, y, 8, 3.5);
+    },
     krupp(c, paint) {
-      const wood = paint?.carriage || "#3f5470", rim = paint?.wheel || "#4b6182";
       brokenWheel(c, 14, -9, 11.5, rim, "#20272f", .85, .4);
       shape(c, wood, [-38, 0, -34, -5, -8, -10, -4, -4]); shape(c, wood, [-2, -6, 10, -13, 16, -8, 4, -1]);
       splinters(c, "#c9a877", [[-6, -8, 6, -5], [-4, -4, 7, 2]]);

@@ -45,22 +45,22 @@ The enemy brings its own light guns: field guns and machine guns (never heavy or
 
 | Battle | Enemy field guns | Enemy machine guns | From wave |
 |---|---|---|---|
-| The Hometree | 3 | 1 | 5 |
+| The Hometree | 2 | 1 | 5 |
 | The Alamo | 2 | – | 7 |
-| Sevastopol | 6 | – | 4 |
+| Sevastopol | 5 | – | 4 |
 | Little Round Top | 2 | – | 7 |
 | Gravelotte (Krupp C/64 only) | 6 | – | 4 |
-| Pleven | 5 | 1 | 4 |
+| Pleven | 4 | 1 | 4 |
 | Khartoum | 2 | 1 | 6 |
 | Baler | 1 | – | 6 |
-| Paardeberg | 5 | 1 | 6 |
+| Paardeberg | 4 | 1 | 6 |
 | Peking | 2 | – | 6 |
-| Port Arthur | 4 | 2 | 4 |
-| Mons | 4 | 2 | 4 |
-| Liège | 4 | 2 | 4 |
-| Tsingtao | 4 | 1 | 5 |
-| Tannenberg | 4 | 2 | 5 |
-| Morhange | 4 | 1 | 5 |
+| Port Arthur | 3 | 2 | 4 |
+| Mons | 3 | 2 | 4 |
+| Liège | 3 | 2 | 4 |
+| Tsingtao | 3 | 1 | 5 |
+| Tannenberg | 3 | 2 | 5 |
+| Morhange | 3 | 1 | 5 |
 
 Machine guns never arrive before wave 6. Little Bighorn, Rorke's Drift, Saragarhi and El Herri face no enemy artillery. The scouts name the battery beforehand.
 
@@ -68,7 +68,7 @@ Enemy guns stand out of rifle range behind steel shields: riflemen, the hero and
 
 Each piece unlimbers at the far end of the field as soon as it arrives, opens fire at once, and fires only down its own lane, at the men holding it or at the works behind if none are left. It has the same rate of fire and ammunition as a defender's gun of that pattern, with 60% more base damage (their machine guns don't get the defenders' extra shredding); your breastworks still shelter the men behind them until they are shot away (they are rebuilt between waves). Not every army has a machine gun. After 24 seconds of firing (18 for a machine gun) a piece runs out of ammunition, limbers up and leaves. Your guns can knock it out at any time. A destroyed gun leaves a wreck of its own type. The Zulu, the Plains nations, the Zaian, and the Afridi and Orakzai bring no guns, but about one Zulu warrior in seven carries a Martini-Henry rifle. The besiegers of Baler serve old bronze cannon.
 
-The **+** ahead of each company improves its works for good, in four levels. Nothing protects the company until you build. The first level (✦ 120) is a breastwork that halves enemy rifle, shell and grenade damage to the men behind it; it gives no help against blades in hand-to-hand fighting. The other three (✦ 180, ✦ 260, ✦ 340) are three successive rows of wire or other obstacles, each making attackers in that lane slow down farther out; they add no protection and do no harm. **Sappers** stop at the outermost row and cut it down in eighteen seconds (two sappers at one row work twice as fast), then move on to the next; shoot them while they work. Cut rows are repaired free when the wave is cleared. Sappers and generals are held back only half as far. Each scenario has its own, from mealie bags and thorn abatis at Rorke's Drift to concrete and wire knife-rests at Liège. Enemy bugles and war horns sound only while a man on the field is there to blow them, and stop the moment he falls. Cavalry go down in many ways: the horse rolls onto its side, noses into the ground, rears over backwards, is flung by a shell, pins its rider or bolts, sometimes dragging him. Shells and round shot can dismember, and the dead fade from the field after 15 seconds. About one in five men who are shot or cut down stays up a moment: they clutch their throat or chest and sink to their knees, or reel back with arms flung up, before they fall. The fallen let go of what they carried: rifles, spears, shields and instruments spin away and land on their own, and colours are shot through the staff, which breaks in two. Every rifle and musket carries a fixed bayonet at all times. In hand-to-hand fighting the two men stand a bayonet's length apart.
+The **+** ahead of each company improves its works for good, in four levels. Nothing protects the company until you build. The first level (✦ 120) is a breastwork that cuts enemy rifle, machine-gun, shell and grenade damage by 80% to the men behind it; it gives no help against blades in hand-to-hand fighting. The other three (✦ 180, ✦ 260, ✦ 340) are three successive rows of wire or other obstacles, each making attackers in that lane slow down farther out; they add no protection and do no harm. **Sappers** stop at the outermost row and cut it down in eighteen seconds (two sappers at one row work twice as fast), then move on to the next; shoot them while they work. Cut rows are repaired free when the wave is cleared. Sappers and generals are held back only half as far. Each scenario has its own, from mealie bags and thorn abatis at Rorke's Drift to concrete and wire knife-rests at Liège. Enemy bugles and war horns sound only while a man on the field is there to blow them, and stop the moment he falls. Cavalry go down in many ways: the horse rolls onto its side, noses into the ground, rears over backwards, is flung by a shell, pins its rider or bolts, sometimes dragging him. Shells and round shot can dismember, and the dead fade from the field after 15 seconds. About one in five men who are shot or cut down stays up a moment: they clutch their throat or chest and sink to their knees, or reel back with arms flung up, before they fall. The fallen let go of what they carried: rifles, spears, shields and instruments spin away and land on their own, and colours are shot through the staff, which breaks in two. Every rifle and musket carries a fixed bayonet at all times. In hand-to-hand fighting the two men stand a bayonet's length apart.
 
 Your riflemen only engage attackers within rifle range, and enemy riflemen halt inside that range, so every firefight runs both ways. Enemy foot soldiers with firearms halt short of halfway across the field, level their rifles and fire a few single rounds at the men in their lane, then charge; breastworks cut the damage, and spearmen and swordsmen only fight hand to hand. Every surge of an assault comes down all three lanes at once; the scouts only report where its weight falls (no lane gets less than about a quarter). Attackers also drift across the field rather than keeping to their lane. Each army carries its own long arm: Mosin-Nagant, Gewehr 98, Lee-Enfield, Arisaka, Mauser, Lebel, Chassepot, Dreyse, Berdan, falling-block rifles or muzzle-loading muskets. Once past the obstacle line, they advance at 40% of their own base speed, including when hunting defenders or advancing on the final wall; officer and bugle speed bonuses no longer apply there. This slowdown applies even without an obstacle upgrade.
 
