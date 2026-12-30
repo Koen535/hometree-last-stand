@@ -9,7 +9,7 @@ window.HometreeScenarios = (() => {
   // art picks the drawing in artillery.js, sound is [sample, playback rate], smoke is the size of the powder cloud.
   // Heavy guns trade a little blast radius for more damage.
   const HEAVY = {splash:90, damage:1.2, radius:.9};
-  const RAPID_RELOAD = .2, SHRED = 1.6;
+  const RAPID_RELOAD = .2, SHRED = 1.2;
   const arm = (mechanic, art, price, reload, damage, speed, extra) => {
     const w = balance({mechanic, art, price, reload, damage, speed, ...extra});
     if (w.splash >= HEAVY.splash) Object.assign(w, {damage:Math.round(w.damage * HEAVY.damage), splash:Math.round(w.splash * HEAVY.radius)});
@@ -502,6 +502,20 @@ window.HometreeScenarios = (() => {
     march:{name:"Forced march", note:"The enemy comes faster. Bounties are up."},
     veterans:{name:"Veteran troops", note:"Tougher foes, richer bounties."}
   };
+
+  // How hard each battle is: [share of their pattern's punch the defenders' pieces keep, size of the attacking armies].
+  // Strong arsenals face more men with weaker guns; weak or early ones get some help.
+  const difficulty = {
+    hometree:[.9, 1.05], alamo:[1.1, .8], sevastopol:[1.2, .75], gettysburg:[1.1, .8], bighorn:[.9, 1.05],
+    gravelotte:[1.4, .6], pleven:[1.2, .78], rorke:[.8, 1.2], khartoum:[.88, 1.18], saragarhi:[.84, 1.12],
+    baler:[1, .95], paardenberg:[.95, .97], peking:[.76, 1.32], portarthur:[1.16, .8], mons:[.72, 1.4],
+    liege:[.8, 1.2], tsingtao:[.96, 1.02], elherri:[.76, 1.32], tannenberg:[.9, 1.05]
+  };
+  for (const scenario of list) {
+    const [gunnery, strength] = difficulty[scenario.id];
+    scenario.strength = strength;
+    for (const w of scenario.arms) w.damage = Math.max(1, Math.round(w.damage * gunnery * 10) / 10);
+  }
 
   return {list, modifiers, get:id => list.find(s => s.id === id) || list[0]};
 })();

@@ -28,7 +28,7 @@
   // Sappers cut their way in, and generals shrug off half of each belt.
   const slowFrom = e => BELT_FROM + SLOW_STEP*Math.max(0,state.works[nearestLane(e.y)]-1)*(e.type==="boss"||e.type==="champion"||e.type==="sapper"?.5:1);
   const closePace = e => (e.slowed ||= e.x <= slowFrom(e)) ? CLOSE_PACE : 1;
-  const RECRUIT_COST = 45, RECRUIT_CAP = 24, RECRUIT_SPEED = 90, REPLACE_COST = 40;
+  const RECRUIT_COST = 45, RECRUIT_CAP = 16, RECRUIT_SPEED = 90, REPLACE_COST = 40;
   // Attackers bring only light field guns and machine guns, and unlimber them far back. They fire as fast as
   // the defenders' guns of the same pattern, for `supply` seconds, then run out of ammunition.
   const PIECES = {
@@ -45,12 +45,12 @@
   const WAR_CHEST = 250, STARTING_MEN = 2;
   // Attackers grow a little tougher each wave until wave eleven; after that only their numbers grow.
   const HP_GROWTH = .03, HP_PLATEAU = 10;
-  // The opening waves are green troops: weaker, and hitting softer, until wave six.
-  const greenness = wave => Math.min(1, .6+.08*(wave-1));
+  // The opening waves are green troops: a little weaker, and hitting softer, until wave five.
+  const greenness = wave => Math.min(1, .8+.05*(wave-1));
   // From wave eleven the attackers tire: each wave they hit a little softer.
   const WEARY = .035, weariness = wave => 1-WEARY*clamp(wave-10,0,10);
   // Each man is worth less as the armies swell, so the treasury never runs away.
-  const BOUNTY_FADE = .06;
+  const BOUNTY_FADE = .1;
   // Places from which attackers can strike the wall: two deep along its whole length.
   const SLOT_ROWS = 10, SLOT_COLUMNS = 2;
   const slotY = slot => GROUND.slotTop+Math.floor(slot/SLOT_COLUMNS)*GROUND.slotStep+(slot%SLOT_COLUMNS)*7;
@@ -62,16 +62,16 @@
     {name:"Regimental band", cost:300, volume:.8}
   ];
   const stats = {
-    infantry:{hp:75,speed:52,damage:2,gold:6},
-    armored:{hp:145,speed:38,damage:4,gold:12},
-    cavalry:{hp:92,speed:98,damage:3,gold:9},
-    flag:{hp:100,speed:52,damage:2,gold:11},
-    bugler:{hp:90,speed:52,damage:2,gold:10},
+    infantry:{hp:75,speed:70,damage:2,gold:6},
+    armored:{hp:145,speed:52,damage:4,gold:12},
+    cavalry:{hp:92,speed:128,damage:3,gold:9},
+    flag:{hp:100,speed:70,damage:2,gold:11},
+    bugler:{hp:90,speed:70,damage:2,gold:10},
     gun:{hp:240,speed:48,damage:0,gold:40},
-    boss:{hp:1500,speed:42,damage:10,gold:90},
-    sapper:{hp:105,speed:50,damage:4,gold:13},
-    officer:{hp:130,speed:52,damage:3,gold:20},
-    champion:{hp:9000,speed:24,damage:14,gold:500}
+    boss:{hp:1500,speed:52,damage:10,gold:90},
+    sapper:{hp:105,speed:66,damage:4,gold:13},
+    officer:{hp:130,speed:70,damage:3,gold:20},
+    champion:{hp:9000,speed:30,damage:14,gold:500}
   };
   const $ = id => document.getElementById(id);
   const canvas = $("battlefield"), ctx = canvas.getContext("2d");
@@ -102,7 +102,8 @@
   // Sappers stop to lob grenades, and their shovels carry them through the belts.
   const SAPPER = {bombs:3, range:[170,260]};
   const GRENADE = {radius:40, wound:42, men:4, works:45};
-  const RIFLE_SPEED = 1000;
+  // Companies hold their fire until the enemy is within effective range; only guns reach farther.
+  const RIFLE_SPEED = 1000, RIFLE_RANGE = 650, RIFLE_DAMAGE = 24;
   // Blasts weaken towards their edge: full force within this share of the radius, this much at the rim.
   const FALLOFF = {core:.4, edge:.5};
   let state, last = 0, popup = null, menuTimer;
@@ -148,7 +149,7 @@
     sync();
   }
   // The numbers a report was fought with, so reports from different versions can be told apart.
-  const balanceSheet = () => ({hpGrowth:HP_GROWTH, hpPlateau:HP_PLATEAU, weary:WEARY, bountyFade:BOUNTY_FADE, rifle:scenario.rifle.name,
+  const balanceSheet = () => ({hpGrowth:HP_GROWTH, hpPlateau:HP_PLATEAU, weary:WEARY, bountyFade:BOUNTY_FADE, strength:scenario.strength, rifleDamage:RIFLE_DAMAGE, rifle:scenario.rifle.name,
     enemies:stats, arms:weapons.map(({name,price,reload,damage,mechanic,splash,pellets,wave})=>({name,price,reload,damage,mechanic,splash,pellets,unlocks:wave}))});
   // How the field stands, for the report at the start and end of a wave.
   function muster() {
@@ -468,7 +469,7 @@
   }
   const soft = () => greenness(state.wave)*weariness(state.wave);
   const blastForce = off => 1-(1-FALLOFF.edge)*clamp((off-FALLOFF.core)/(1-FALLOFF.core),0,1);
-  const BLAST_VICTIMS = 8;
+  const BLAST_VICTIMS = 5;
   function blastTargets(units,at,radius,position) {
     return units.filter(unit=>unit.hp>0)
       .map(unit=>({unit,off:distance(position(unit),at)/radius}))
@@ -687,7 +688,7 @@
       if (s.arrival) continue;
       const pos=soldierPosition(s); s.reload-=dt*drill; s.melee-=dt; s.strike=Math.max(0,(s.strike||0)-dt);
       // Men turn about to fire on attackers who have got past them to the wall.
-      const targets=state.enemies.filter(e=>e.hp>0 && e.type!=="gun" && (e.x>pos.x-15 || e.hunting || e.x<walls.at(e.y)+100) && Math.abs(e.y-pos.y)<LANE_GAP*.45+GROUND.step);
+      const targets=state.enemies.filter(e=>e.hp>0 && e.type!=="gun" && (e.x>pos.x-15 || e.hunting || e.x<walls.at(e.y)+100) && e.x-pos.x<RIFLE_RANGE && Math.abs(e.y-pos.y)<LANE_GAP*.45+GROUND.step);
       let nearest=targets.reduce((best,e)=>!best||e.x<best.x?e:best,null);
       // With no attacker close, the standing rank turns on the nearest unlimbered gun, whichever lane it is in.
       if (!nearest || s.row===1&&nearest.x-pos.x>260) {
@@ -703,7 +704,9 @@
         const targetX=nearest.x-(nearest.moving?nearest.speed*Math.max(0,gap/1000):0);
         const size=figureSize(), muzzle={x:pos.x+muzzleReach*side*size, y:pos.y-(s.row?33:20)*size};
         const angle=Math.atan2(nearest.y-21*size-muzzle.y,targetX-muzzle.x)+rand(-.012,.012);
-        state.projectiles.push({x:pos.x+12*side,y:muzzle.y,px:pos.x,py:muzzle.y,vx:Math.cos(angle)*RIFLE_SPEED,vy:Math.sin(angle)*RIFLE_SPEED,kind:"rifle",atGun:nearest.type==="gun",damage:24*power,life:1.4,travel:0,source:"Riflemen",volley:++state.volley,floor:nearest.y+rand(0,12)});
+        // Quick-firing rifles hit a little lighter, so no nation's line is in a class of its own.
+        const weight=Math.sqrt((scenario.rifle.reload[0]+scenario.rifle.reload[1])/4);
+        state.projectiles.push({x:pos.x+12*side,y:muzzle.y,px:pos.x,py:muzzle.y,vx:Math.cos(angle)*RIFLE_SPEED,vy:Math.sin(angle)*RIFLE_SPEED,kind:"rifle",atGun:nearest.type==="gun",damage:RIFLE_DAMAGE*weight*power,life:1.4,travel:0,source:"Riflemen",volley:++state.volley,floor:nearest.y+rand(0,12)});
         reactions.smoke(state.fx,muzzle.x,muzzle.y,angle,scenario.rifle.smoke);
         s.reload=rand(...scenario.rifle.reload); report.shot("Riflemen"); s.since=0; sound("rifle",{x:pos.x,rate:scenario.rifle.pitch});
       }
@@ -1057,7 +1060,7 @@
       const key=`hometree-best-${scenario.id}`;
       record(key,Math.max(state.wave,Number(localStorage.getItem(key))||0));
     } catch (_) {}
-    const bonus=100+14*Math.min(state.wave,FINAL_WAVE), final=state.wave===FINAL_WAVE;
+    const bonus=90+10*Math.min(state.wave,FINAL_WAVE), final=state.wave===FINAL_WAVE;
     state.gold+=bonus; report.bonus(bonus); state.health=Math.min(100,state.health+10); report.waveEnd("cleared",muster());
     state.wave++; state.phase="prep"; state.projectiles=[]; state.grenades=[]; state.barrage=[]; state.rapid=0; state.cover=newCover(state.works); sound("clear");
     state.plan=planAttack(state.wave,state.plan,scenario);

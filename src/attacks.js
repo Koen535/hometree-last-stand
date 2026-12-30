@@ -44,8 +44,10 @@ window.HometreeAttacks = (() => {
 
   function plan(wave, previous, scenario) {
     const key = scenario.deck ? deckStyle(wave, scenario.deck, previous?.key) : styleFor(wave);
-    // A mounted wave is smaller: each rider is faster and hits harder.
-    const style = styles[key], quota = Math.round((14 + 5 * wave + .55 * wave * wave) * (style.mounted ? .65 : 1));
+    // A mounted wave is smaller: each rider is faster and hits harder. Early waves come in numbers, later ones grow gently.
+    // Over the first eight waves each battle is weighted to what its own arsenal can stop.
+    const weight = 1 + ((scenario.strength ?? 1) - 1) * Math.min(1, wave / 8);
+    const style = styles[key], quota = Math.round((22 + 6.5 * wave + .42 * wave * wave) * weight * (style.mounted ? .65 : 1));
     // The opening wave covers every lane; later ones never repeat the previous front.
     const front = style.front ?? (wave === 1 ? 0 : pick(fronts.map((_, i) => i).filter(i => i !== previous?.front)));
     const start = Math.floor(rand(0, 3)), roster = [];

@@ -1,4 +1,4 @@
-// Where the battle stands in the 1800 × 700 world. Phones give nearly all of it to the fighting.
+// Where the battle stands in the 1800 × 700 world. Most of it goes to the fighting, on phones nearly all.
 window.HometreeGround = (() => {
   "use strict";
 
@@ -8,5 +8,5 @@ window.HometreeGround = (() => {
     // rise: how far the landscape is lifted. step: depth between files. jitter: spread of attackers about a lane.
     // slotTop, slotStep: the places from which attackers strike the wall.
     ? {handset, lanes:[270, 443, 610], rise:270, wallTop:235, step:11, jitter:52, slotTop:258, slotStep:42, figure:1.85, gun:1.5}
-    : {handset, lanes:[385, 500, 615], rise:110, wallTop:360, step:7, jitter:30, slotTop:374, slotStep:30, figure:1, gun:1};
+    : {handset, lanes:[325, 468, 612], rise:200, wallTop:290, step:12, jitter:40, slotTop:308, slotStep:36, figure:1.3, gun:1.2};
 })();

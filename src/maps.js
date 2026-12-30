@@ -496,8 +496,8 @@ window.HometreeMaps = (() => {
     const bg = document.createElement("canvas"); bg.width = W; bg.height = H;
     const c = bg.getContext("2d");
     const sky = c.createLinearGradient(0, 0, 0, 500); sky.addColorStop(0, theme.sky[0]); sky.addColorStop(1, theme.sky[1]); box(c, sky, 0, 0, W, H);
-    // A phone has only a strip of sky, so the sun and clouds sit higher and smaller.
-    const [high, small] = handset ? [.35, .7] : [1, 1];
+    // There is only a strip of sky, so the sun and clouds sit higher and smaller, on phones most of all.
+    const [high, small] = handset ? [.35, .7] : [.6, .85];
     oval(c, theme.halo, 1370, 105 * high, 66 * small); oval(c, theme.sun, 1370, 105 * high, 49 * small);
     for (const [x, y, s] of [[770,87,1.3], [1580,185,.9], [1080,180,.7]].map(([x, y, s]) => [x, y * high, s * small])) {
       oval(c, "#f0eedd99", x, y, 55*s, 12*s); oval(c, "#f0eedd99", x + 35*s, y - 9*s, 38*s, 15*s); oval(c, "#f0eedd99", x - 30*s, y - 5*s, 29*s, 10*s);

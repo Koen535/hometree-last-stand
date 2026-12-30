@@ -5,7 +5,7 @@
   const phone = matchMedia("(max-height:500px) and (pointer:coarse)");
   const canvas = document.getElementById("battlefield"), frame = canvas.parentElement;
   // How far the field may be drawn taller than true, and how wide a screen may trim its sky.
-  const STRETCH = 1.15, PHONE_STRETCH = 1.2, WIDEST = 3;
+  const STRETCH = 1.25, PHONE_STRETCH = 1.2, WIDEST = 3;
 
   function apply() {
     const width = frame.clientWidth, height = frame.clientHeight;
