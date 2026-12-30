@@ -48,6 +48,7 @@ window.HometreeScenarios = (() => {
     texas:{anthem:tune("usa-anthem", "The Star-Spangled Banner"), march:tune("usa-march", "a frontier march")},
     coalition:{anthem:tune("usa-anthem", "The Star-Spangled Banner"), march:tune("britain-march", "Rule, Britannia!")},
     khartoum:{anthem:tune("britain-anthem", "God Save the Queen"), march:tune("ottoman-march", "a Khedival march")},
+    punjab:{anthem:tune("punjab-march", "the Punjaub March"), march:tune("punjab-march", "the Punjaub March")},
     spain:{anthem:tune("spain-anthem", "the Marcha Real"), march:tune("spain-march", "the Marcha de Cádiz")},
     forest:{anthem:tune("france-march", "Sambre et Meuse"), march:tune("forest-march", "Alte Kameraden")}
   };
@@ -242,7 +243,7 @@ window.HometreeScenarios = (() => {
       id:"saragarhi", title:"Saragarhi", place:"Samana Ridge, North-West Frontier", year:"September 1897", at:[66,24],
       blurb:"A little signal post between two forts, held by twenty-one Sikhs of the 36th. Ten thousand Afridi and Orakzai stand between them and relief. Havildar Ishar Singh will not leave the wall, and Sepoy Gurmukh Singh flashes the count to Fort Lockhart until the end. Jo Bole So Nihal, Sat Sri Akal!",
       hold:"The Saragarhi signal post", fallen:"The post is silent, but all twenty-one are remembered. Sat Sri Akal.", spot:"LOOPHOLE", troops:"Sikh sepoys",
-      theme:"samana", defender:"sikh36", enemy:"afridi", enemies:["afridi", "orakzai", "afridi", "pashtun_sword", "orakzai"], cavalry:false, gold:320, rifle:rifles.martini, tunes:tunes.britain, flagAt:[84,156],
+      theme:"samana", defender:"sikh36", enemy:"afridi", enemies:["afridi", "orakzai", "afridi", "pashtun_sword", "orakzai"], cavalry:false, gold:320, rifle:rifles.martini, tunes:tunes.punjab, flagAt:[84,156],
       deck:["line", "banzai", "impi", "great", "horns", "bayonet"],
       names:{line:"Jezail skirmishers", banzai:"Tulwar rush", impi:"Lashkar from the hills", great:"The whole of Tirah", horns:"Encirclement of the ridge", bayonet:"Breach in the wall", combined:"Assault from both spurs"},
       modifiers:["night", "fog", "march", "veterans", "marksmen"],

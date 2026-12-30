@@ -2,7 +2,7 @@
 
 ## Music and calls
 
-Recordings from Wikimedia Commons, each marked public domain there when checked. `tools/build_music.py` trims and re-encodes them into `assets/music/` and `src/call-bank.js`. The horns and beaten shields are synthesised by the same script.
+Recordings from Wikimedia Commons and the Internet Archive, as noted below. `tools/build_music.py` trims and re-encodes them into `assets/music/` and `src/call-bank.js`. The horns and beaten shields are synthesised by the same script.
 
 | Used for | Recording | Performer or author as listed |
 |---|---|---|
@@ -22,6 +22,7 @@ Recordings from Wikimedia Commons, each marked public domain there when checked.
 | Union march | [Star Spangled Banner, 1854](https://commons.wikimedia.org/wiki/File:Star_Spangled_Banner_1854.ogg) | G. W. E. Friederich |
 | Marcha Real | [Recording, 1915](https://commons.wikimedia.org/wiki/File:Marcha_Real_%281915%29.ogg) | Banda española, Odeon Barcelona |
 | Marcha de Cádiz | [Cádiz, recorded 1907](https://archive.org/details/loc-jukebox-6866-c-diz) (Library of Congress National Jukebox, public domain) | Banda de Policía de México; Chueca and Valverde |
+| Punjaub March | [1916 recording](https://archive.org/details/78_punjaub-march_regimental-band-of-hm-welsh-guards-chas-payne-andrew-harris_gbia3035068a) | Charles Payne; Regimental Band of H.M. Welsh Guards, conducted by Andrew Harris |
 | Enemy charge call | [Carica](https://commons.wikimedia.org/wiki/File:Segnali_-_Carica_ossia_Tacco.ogg) | Bandmaster, 1st Bersaglieri |
 | Enemy assembly call | [Assembly](https://commons.wikimedia.org/wiki/File:Assembly_bugle_call.ogg) | Sgt. Codie Lynn Williams, USMC |
 | Enemy drums | [Military drum beat](https://commons.wikimedia.org/wiki/File:Militarydrumbeat.ogg) | SvonHalenbach |

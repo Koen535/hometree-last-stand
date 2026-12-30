@@ -31,7 +31,7 @@
     mg:{hp:.7, speed:80, stop:[1450,1600], supply:18, gold:40, size:1}
   };
   // How hard enemy fire hits breastworks and the tree, for each point of its damage.
-  const SIEGE = {works:1.5, tree:.025};
+  const SIEGE = {works:1.5, tree:.025, damage:1.6};
   // The drum band stands right behind the centre company. Larger bands fill more of these places.
   const BAND_PLACES = [["officer",582,3],["flag",556,-13],["drummer",558,21],["drummer",546,-35],["bugler",546,43],["drummer",522,-23],["bugler",522,31]].map(([kind,x,offset])=>[kind,x,LANES[1]+spread(offset)]);
   const BAND_SIZE = [0,3,5,7], BAND_HP = {officer:130, flag:110, drummer:90, bugler:90};
@@ -54,16 +54,16 @@
     {name:"Regimental band", cost:300, volume:.8}
   ];
   const stats = {
-    infantry:{hp:75,speed:38,damage:2,gold:6},
-    armored:{hp:145,speed:27,damage:4,gold:12},
-    cavalry:{hp:92,speed:85,damage:3,gold:9},
-    flag:{hp:100,speed:38,damage:2,gold:11},
-    bugler:{hp:90,speed:38,damage:2,gold:10},
+    infantry:{hp:75,speed:52,damage:2,gold:6},
+    armored:{hp:145,speed:38,damage:4,gold:12},
+    cavalry:{hp:92,speed:98,damage:3,gold:9},
+    flag:{hp:100,speed:52,damage:2,gold:11},
+    bugler:{hp:90,speed:52,damage:2,gold:10},
     gun:{hp:240,speed:48,damage:0,gold:40},
-    boss:{hp:1500,speed:30,damage:10,gold:90},
-    sapper:{hp:105,speed:36,damage:4,gold:13},
-    officer:{hp:130,speed:38,damage:3,gold:20},
-    champion:{hp:9000,speed:16,damage:14,gold:500}
+    boss:{hp:1500,speed:42,damage:10,gold:90},
+    sapper:{hp:105,speed:50,damage:4,gold:13},
+    officer:{hp:130,speed:52,damage:3,gold:20},
+    champion:{hp:9000,speed:24,damage:14,gold:500}
   };
   const $ = id => document.getElementById(id);
   const canvas = $("battlefield"), ctx = canvas.getContext("2d");
@@ -83,7 +83,7 @@
   const spotName = () => scenario.spot.toLowerCase();
   const aSpot = () => `${/^[AEIOU]/.test(scenario.spot)?"AN":"A"} ${scenario.spot}`;
   // Enemy officers drive on everyone near them; the rallying does not stack with a bugle call.
-  const RALLY = {radius:170, pace:1.5}, BUGLE_PACE = 1.35;
+  const RALLY = {radius:170, pace:1.7}, BUGLE_PACE = 1.35;
   // The final rush with the bayonet: it starts once their rounds are fired, or `from` this far short of the works.
   const CHARGE = {from:330, pace:1.7, cap:2.3, ready:.7};
   const CHARGERS = new Set(["infantry","armored","cavalry","officer"]);
@@ -345,7 +345,7 @@
   }
   // Laid and scattered like the defenders' pieces: shells burst at their mark, bullets are aimed at the chest.
   function fireGun(e) {
-    const w=e.spec, from=muzzleOf(e), mark=e.target;
+    const w={...e.spec, damage:e.spec.damage*SIEGE.damage}, from=muzzleOf(e), mark=e.target;
     const aim={x:mark.x, y:mark.y-(w.mechanic==="shell"?6:22)*figureSize()};
     const reach=(w.scatter||0)*clamp(distance(from,aim)/900,.35,1.4);
     const target={x:aim.x+scatter()*reach, y:aim.y+scatter()*reach*.22};
@@ -671,7 +671,7 @@
   }
   // Foot soldiers with firearms halt when they are close, fire a few rounds at the men in their lane, then charge.
   const nearestLane = y => LANES.reduce((best,at,i)=>Math.abs(at-y)<Math.abs(LANES[best]-y)?i:best,0);
-  const VOLLEY = {rounds:3, damage:18, odds:.42, range:[230,420]};
+  const VOLLEY = {rounds:3, damage:18, odds:.42, range:[500,650]};
   const isZuluGunner = e => e.type==="infantry" && e.seed<ZULU_GUNS && !!armies[armyOf(e)].zulu;
   function openFire(e,dt,line) {
     if (e.type!=="infantry"&&e.type!=="armored" || e.mounted || e.rounds===0 || e.x>W-40) return false;
@@ -764,7 +764,7 @@
     if (!prey) return false;
     e.hunting=true; e.slot=undefined; e.face=prey.x>e.x?1:-1;
     const dx=prey.x-e.face*18-e.x, dy=prey.y-e.y, gap=Math.hypot(dx,dy);
-    const step=Math.min(gap,Math.max(e.speed,40)*drag*dt);
+    const step=Math.min(gap,Math.max(e.speed,40)*(e.rallied?RALLY.pace:1)*drag*dt);
     if (gap) { e.x+=dx/gap*step; e.y+=dy/gap*step; e.moving=true; }
     return true;
   }
@@ -811,8 +811,9 @@
         const boosted=buglers.some(b=>b!==e && Math.abs(b.x-e.x)<140 && distance(b,e)<140);
         const gait=state.plan.gait, rushing=e.x<gait.at;
         e.charging=e.storm || e.rallied || (rushing?gait.rush>1:gait.base>1.4);
-        let pace=(rushing?gait.rush:gait.base)*(e.rallied?RALLY.pace:boosted?BUGLE_PACE:1);
+        let pace=(rushing?gait.rush:gait.base)*(e.rallied?1:boosted?BUGLE_PACE:1);
         if (e.storm) pace=Math.min(CHARGE.cap,Math.max(pace*1.25,CHARGE.pace));
+        if (e.rallied) pace*=RALLY.pace;
         if (e.storm && Math.random()<dt*3) addEffect(e.x+10,e.y-2,"dust");
         e.x=Math.max(goal.x,e.x-e.speed*pace*drag*dt); e.moving=true;
         wander(e,dt);
@@ -1072,11 +1073,11 @@
     if(state.shake>0)ctx.translate(rand(-state.shake,state.shake),rand(-state.shake,state.shake));
     ctx.drawImage(landscape,0,0);
     maps.ambient(ctx,scenario,state.time);
+    drawTrenches();
+    for(const slice of walls.slices(scenario.theme,maps.material(scenario.theme),state.health))slice.draw(ctx);
     drawDefences();
     reactions.drawStains(ctx,state.fx);
     const actors=[];
-    for(const slice of walls.slices(scenario.theme,maps.material(scenario.theme),state.health))actors.push({y:slice.y,draw:()=>slice.draw(ctx)});
-    drawTrenches();
     actors.push(...bandActors(), ...coverActors());
     for(const body of state.fx.bodies)actors.push({y:body.y-(body.airborne?0:8),draw:()=>drawBody(body)});
     for(const s of state.soldiers) {

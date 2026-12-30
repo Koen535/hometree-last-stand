@@ -70,7 +70,7 @@ window.HometreeUniforms = (() => {
     mexican:{name:"Mexican", style:"british", hat:"shako36", mounted:"cuirassier", flag:"Mexican", sabre:true, pennon:["#c8332d","#f5f2e8"],
       coat:"#27396b", trim:"#c5352d", pants:"#d9d4c2", boots:"#2a211b", strap:"#f1eddc", pack:"#4a3b2a", horse:"#4f382a", cavalry:"#27396b"},
     // 36th Sikhs on the Samana Ridge: khaki drill, tall khaki turbans with a red fringe, puttees and Martini-Henrys.
-    sikh36:{name:"Punjab", style:"plain", hat:"turban", turban:"#c2a66b", turbanBand:"#a5332a", tall:true, flag:"British", lever:true, gaiters:"#6f6346",
+    sikh36:{name:"Punjab", style:"plain", hat:"turban", turban:"#c2a66b", turbanBand:"#a5332a", tall:true, flag:"IndiaColonial", lever:true, gaiters:"#6f6346",
       beard:"#1d1713", skin:"#b47a50", coat:"#a68d58", trim:"#a5332a", pants:"#b39b68", boots:"#2e241a", strap:"#5a4129", pack:"#7d6b45"},
     // Tirah tribesmen: their own loose clothes, sheepskin coats, jezails and captured Martinis, then the tulwar.
     afridi:{name:"Afridi", irregular:true, firearms:true, hat:"turban", turban:"#3b4768", turbanBand:"#b9c0d6", tall:true, flag:"Tirah",
@@ -140,6 +140,14 @@ window.HometreeUniforms = (() => {
       box(c, "#f5f2e8", 25, 0, 10, 30); box(c, "#f5f2e8", 0, 10, 60, 10);
       box(c, "#c22f2b", 27, 0, 6, 30); box(c, "#c22f2b", 0, 12, 60, 6);
       c.restore();
+    } else if (name === "IndiaColonial") {
+      // The colonial Indian red ensign with the crowned Star of India.
+      box(c, "#b8322c", 0, 0, 60, 40);
+      c.save(); c.scale(.5, .5); paintFlag(c, "British"); c.restore();
+      oval(c, "#e5bf62", 45, 22, 8, 8);
+      oval(c, "#6a92b1", 45, 22, 6, 6);
+      shape(c, "#f5f2e8", [45,16, 46.5,20, 51,20, 47.5,23, 49,28, 45,25, 41,28, 42.5,23, 39,20, 43.5,20]);
+      shape(c, "#e5bf62", [39,13, 40,9, 43,11, 45,7, 47,11, 50,9, 51,13]);
     } else if (name === "Romanov") {
       box(c, "#1c1b19", 0, 0, 60, 14); box(c, "#e0ab2c", 0, 14, 60, 13); box(c, "#f5f2e8", 0, 27, 60, 13);
     } else if (name === "RussianTricolour") {

@@ -33,6 +33,7 @@ TUNES = {
     "spain-anthem": ("Marcha Real (1915).ogg", 0, 80),
     # A full address is fetched as it stands: Library of Congress National Jukebox, recorded 1907.
     "spain-march": ("https://archive.org/download/loc-jukebox-6866-c-diz/jukebox-6866_c-diz.mp3", 0, 90),
+    "punjab-march": ("https://archive.org/download/78_punjaub-march_regimental-band-of-hm-welsh-guards-chas-payne-andrew-harris_gbia3035068a/PUNJAUB%20MARCH%20-%20REGIMENTAL%20BAND%20OF%20H.M.%20WELSH%20GUARDS.mp3", 0, 90),
 }
 CALLS = {
     "charge-call": "Segnali - Carica ossia Tacco.ogg",
