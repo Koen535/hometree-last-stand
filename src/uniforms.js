@@ -74,6 +74,12 @@ window.HometreeUniforms = (() => {
       coat:"#27304a", trim:"#b8382c", pants:"#596277", boots:"#1f1a16", strap:"#2a2017", pack:"#5a4a33"},
     german_liege:{name:"German", style:"plain", hat:"covered", capColor:"#77775c", number:true, mounted:"czapka_covered", flag:"German", highBoots:true,
       pennon:["#1c1b19","#f5f2e8"], coat:"#6f7a6b", trim:"#b23a32", pants:"#687264", boots:"#5a3f27", strap:"#6d5130", pack:"#8a6a44", horse:"#5d4532"},
+    // Jäger of 1914: field grey with green facings and the covered Tschako of the light infantry.
+    jager14:{name:"German", style:"plain", hat:"tschako", capColor:"#7b806a", number:true, mounted:"czapka_covered", flag:"German", highBoots:true,
+      coat:"#697565", trim:"#3f7a42", pants:"#626b5d", boots:"#4a3422", strap:"#5d4528", pack:"#8a6a44", horse:"#5d4532"},
+    // The French went to war in August 1914 still in blue greatcoats, red trousers and red képis.
+    french14:{name:"French", style:"french", hat:"kepi", capColor:"#bd3a2e", band:"#23304e", mounted:"cuirassier", flag:"French", gaiters:"#33251a", sabre:true, cuirass:true,
+      coat:"#2c3a5e", trim:"#c23b30", pants:"#bd3a2e", boots:"#1f1b17", strap:"#4a3423", pack:"#6c5640", horse:"#4a372a", cavalry:"#2b3a57"},
     // The Alamo garrison had no uniform: settlers, Tennesseans in fur caps and the grey-jacketed New Orleans Greys.
     texian:{name:"Texian", style:"forest", hat:"campaign", capColor:"#6a4f34", flag:"LoneStar",
       coat:"#8a6240", trim:"#c9ab78", pants:"#6f6049", boots:"#3a2a1b", strap:"#4a3523", pack:"#9b8c68"},
@@ -102,7 +108,7 @@ window.HometreeUniforms = (() => {
       coat:"#c9b48c", trim:"#b8382c", pants:"#e6dfcc", boots:"#9c6a45", skin:"#a56f48"}
   };
   // What each army's sappers throw: an iron ball with a fuse unless listed here.
-  const grenades = {german14:"stick", german_liege:"stick", russian14:"stick", british14:"tin", japan04:"tin", japan14:"tin", mahdist:"pot", boxer:"pot", kansu:"pot",
+  const grenades = {german14:"stick", german_liege:"stick", jager14:"stick", russian14:"stick", british14:"tin", japan04:"tin", japan14:"tin", mahdist:"pot", boxer:"pot", kansu:"pot",
     afridi:"pot", orakzai:"pot", pashtun_sword:"pot"};
   for (const [key, a] of Object.entries(armies)) {
     a.horse = a.horse || "#6f4c33"; a.cavalry = a.cavalry || a.coat; a.grenade = grenades[key] || "ball";
@@ -112,8 +118,8 @@ window.HometreeUniforms = (() => {
     musket:["russian55", "french55", "union63", "confederate", "mexican"],
     dreyse:["prussian"], chassepot:["french"], berdan:["russian", "russian77"],
     martini:["ottoman", "british", "colonial", "sikh36"], remington:["egyptian"], trapdoor:["cavalry7"],
-    mosin:["russian04", "russian14"], gewehr98:["german14", "german_liege"], mauser:["boer", "boer2", "belgian", "spanish98", "usmc", "kansu"],
-    enfield:["british14", "british99"], arisaka:["japan04", "japan14"], lebel:["frenchcolonial", "tirailleur"]
+    mosin:["russian04", "russian14"], gewehr98:["german14", "german_liege", "jager14"], mauser:["boer", "boer2", "belgian", "spanish98", "usmc", "kansu"],
+    enfield:["british14", "british99"], arisaka:["japan04", "japan14"], lebel:["frenchcolonial", "tirailleur", "french14"]
   };
   for (const [arm, keys] of Object.entries(armoury)) for (const key of keys) armies[key].arm = arm;
   // Breech-loaders opened with a lever or hammer under the block instead of a bolt.
@@ -351,6 +357,9 @@ window.HometreeUniforms = (() => {
     } else if (hat === "shako") { // Belgian infantry, oilcloth covered
       shape(c, "#161514", [-5,-36, -4,-47, 5,-46, 6,-36]); box(c, "#2b2a28", -4, -47, 9, 2);
       shape(c, "#161514", [4,-36, 11,-34, 4,-34]); oval(c, "#d4ad51", 2, -42, 1.3, 1.3);
+    } else if (hat === "tschako") { // Jäger shako under its cloth cover, with the battalion number
+      shape(c, a.capColor, [-5.5,-36, -4.5,-45, 5,-44, 6.5,-36]); oval(c, a.capColor, .3, -44.5, 4.8, 1.8);
+      shape(c, "#2a2a22", [4,-36, 11,-34, 4,-34]); box(c, "#3f7a42", 1.5, -41, 1, 3); box(c, "#3f7a42", 3.5, -41, 1.5, 3);
     } else if (hat === "peaked") { // 1914 service dress cap
       shape(c, a.capColor, [-7,-38, -5.5,-43, 6,-43.5, 7,-39, 5.5,-36, -5,-36]);
       box(c, "#6f6340", -5, -37.5, 11, 2); shape(c, "#3a2a1b", [4,-36, 11,-33.5, 4,-33.5]); oval(c, "#d4ad51", 1.5, -40, 1.2, 1.2);
@@ -795,16 +804,12 @@ window.HometreeUniforms = (() => {
         stroke(c, "#8d9092", 1.8, length-2, -4.4, length+2, -4.4); stroke(c, "#e4e6de", 1.1, length+1, -4.4, length+16, -3.6);
       } else if (model.bayonet === "knife") {
         stroke(c, "#3b3c3e", 2.6, length-3, -.8, length+1, -.8); shape(c, "#dde0d8", [length+1,-2.2, length+9,-2, length+12,-.6, length+1,.8]);
-      } else if (model.bayonet === "yataghan") { // the Chassepot's sword bayonet: brass grip, hooked guard and a long, gently recurved blade
+      } else if (model.bayonet === "yataghan") { // the Chassepot's sword bayonet: brass grip, short crossguard and a long straight blade
         stroke(c, "#c79a3c", 2.8, length-4.5, -.4, length+.8, -.4);
         for (const x of [length-3.4, length-1.8, length-.2]) stroke(c, "#7d5c1e", .6, x, -1.7, x+.6, .9);
-        stroke(c, "#a4a8aa", 1.5, length+1.4, -4.6, length+1.4, 1.6);
-        c.strokeStyle = "#a4a8aa"; c.lineWidth = 1.2; c.beginPath(); c.moveTo(length+1.4, 1.6); c.quadraticCurveTo(length+2, 5.4, length+4.6, 3.6); c.stroke();
-        c.fillStyle = "#e6e8e2"; c.beginPath(); c.moveTo(length+2, -2);
-        c.bezierCurveTo(length+9, -1.4, length+15, -1.5, length+22, -2.6);
-        c.bezierCurveTo(length+19, -.2, length+12, .6, length+2, .2);
-        c.closePath(); c.fill();
-        stroke(c, "#8d9294", .5, length+3, -.8, length+15, -.6);
+        stroke(c, "#a4a8aa", 1.5, length+1.4, -4.6, length+1.4, 1.8);
+        shape(c, "#e6e8e2", [length+2,-2.1, length+19,-2.1, length+23,-1.1, length+19,-.1, length+2,-.1]);
+        stroke(c, "#8d9294", .5, length+3, -1.1, length+18, -1.1);
       } else {
         stroke(c, "#3b3c3e", 2.6, length-3, -.8, length+1, -.8); shape(c, "#e4e6de", [length+1,-1.8, length+15,-1.2, length+1,.2]);
         if (model.hook) stroke(c, "#8d9092", 1.2, length+1, .2, length+3, 3);

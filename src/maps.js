@@ -25,7 +25,8 @@ window.HometreeMaps = (() => {
     baler:{sky:["#a3cbd8","#efe9c6"], sun:"#fdf2b8", halo:"#f8ecac", far:"#7f9f8c", mid:"#5f8a63", ground:["#9db36c","#b2c279","#8ea45e"], tuft:"#5f7d3c", trees:["#3f6e3c","#548246"], tree:"palm", note:"the bay of Baler", sea:"#5f9bab"},
     elherri:{sky:["#b5cad8","#eedcc0"],sun:"#f9e6b9",halo:"#f3dbac",far:"#a99a83",mid:"#968b69",ground:["#b6a477","#c4b487","#a8996b"],tuft:"#887c50",trees:["#687650","#78835b"],tree:"thorn",note:"the Middle Atlas",sea:"#819ba0"},
     paardenberg:{sky:["#adc9d9","#f0dfc0"],sun:"#fbebba",halo:"#f6e0a9",far:"#aa9e83",mid:"#9b906e",ground:["#b9aa78","#c8b98a","#a99a6b"],tuft:"#8b8055",trees:["#707b4c","#818a59"],tree:"willow",note:"the Modder River",sea:"#819895"},
-    tannenberg:{sky:["#aecbe0","#eee8cd"], sun:"#f9efc4", halo:"#f4e9bd", far:"#8ea4a2", mid:"#728c72", ground:["#b6b77a","#cbc286","#a3a96d"], tuft:"#77824a", trees:["#3f6048","#52714f"], tree:"pine", note:"the Masurian lakes", sea:"#6f97ad"}
+    tannenberg:{sky:["#aecbe0","#eee8cd"], sun:"#f9efc4", halo:"#f4e9bd", far:"#8ea4a2", mid:"#728c72", ground:["#b6b77a","#cbc286","#a3a96d"], tuft:"#77824a", trees:["#3f6048","#52714f"], tree:"pine", note:"the Masurian lakes", sea:"#6f97ad"},
+    morhange:{sky:["#b4c9d6","#eee5c8"], sun:"#f8ecbc", halo:"#f3e6b4", far:"#98a89c", mid:"#86955f", ground:["#b9b46f","#ccbd78","#a5a562"], tuft:"#7d7f45", trees:["#506b42","#647d4b"], tree:"poplar", note:"the Morhange heights", sea:"#7599a6"}
   };
 
   // Stone, earth or concrete of each position, and the outline of the mass behind the guns.
@@ -47,7 +48,8 @@ window.HometreeMaps = (() => {
     liege:{face:"#9da095", dark:"#74776e", light:"#bfc2b5", mass:[0,400, 110,360, 270,390, 380,450, 446,600, 456,H]},
     shandong:{face:"#9b9a86", dark:"#74735f", light:"#bcbaa2", mass:[0,330, 130,300, 250,360, 372,412, 432,540, 448,H]},
     bighorn:{face:"#b29a66", dark:"#8a7346", light:"#cdb985", mass:[0,300, 90,262, 200,254, 300,322, 384,424, 440,548, 450,H]},
-    tannenberg:{face:"#a39062", dark:"#776744", light:"#c5b485", mass:[0,420, 140,392, 260,430, 372,470, 434,560, 448,H]}
+    tannenberg:{face:"#a39062", dark:"#776744", light:"#c5b485", mass:[0,420, 140,392, 260,430, 372,470, 434,560, 448,H]},
+    morhange:{face:"#a89260", dark:"#7c6943", light:"#cab884", mass:[0,400, 130,372, 270,418, 380,465, 434,556, 448,H]}
   };
 
   function box(c, color, x, y, w, h) { c.fillStyle = color; c.fillRect(x, y, w, h); }
@@ -273,6 +275,17 @@ window.HometreeMaps = (() => {
       shape(c, "#8a6b47", [1376,400, 1388,336, 1412,336, 1424,400]); oval(c, "#5f4a2f", 1400, 336, 14, 9);
       for (const [dx, dy] of [[34,-30], [30,34], [-34,30], [-30,-34]]) { line(c, 1400, 338, 1400 + dx, 338 + dy, "#4f3f2a", 3); line(c, 1400 + dx * .35, 338 + dy * .35, 1400 + dx - dy * .18, 338 + dy + dx * .18, "#e6dcc0", 6); }
     },
+    morhange(c, theme) {
+      // Rolling Lorraine: a pond in the Dieuze flats, the village on its ridge and August stooks in the fields.
+      water(c, theme, 1400, 300);
+      shape(c, theme.mid, [560,402, 700,352, 860,330, 1010,350, 1150,402]);
+      for (let i = 0; i < 7; i++) house(c, 760 + i * 44, 358 - (i % 3) * 5, 36, 22 + i % 2 * 7, i % 2 ? "#e0d3b4" : "#c9a27c", "#a4503b");
+      spire(c, 912, 352, 70);
+      for (let i = 0; i < 9; i++) {
+        const x = 610 + i * 38 + (i % 3) * 9, y = 400 - (i % 2) * 6;
+        shape(c, "#d8bd66", [x - 9, y, x - 2, y - 17, x + 2, y - 17, x + 9, y]); line(c, x - 4, y - 11, x + 4, y - 11, "#9a7d38", 2);
+      }
+    },
     shandong(c, theme) {
       box(c, theme.sea, 700, 330, 1100, 62);
       warship(c, 1160, 364, .65); warship(c, 1560, 374, .8);
@@ -471,6 +484,7 @@ window.HometreeMaps = (() => {
     },
     liaodong(c, m) { shape(c, m.face, [0,292, 0,226, 40,210, 130,210, 168,280]); box(c, m.light, 0, 206, 138, 9); box(c, "#22241f", 30, 236, 60, 14); },
     tannenberg(c) { house(c, 8, 430, 150, 112, "#a2654d", "#a4503b"); house(c, 178, 440, 104, 76, "#d5c8ab", "#8f4636"); spire(c, 130, 300, 34); },
+    morhange(c) { house(c, 8, 420, 140, 106, "#d5c8ab", "#a4503b"); house(c, 170, 444, 108, 80, "#c9a27c", "#8f4636"); spire(c, 140, 312, 46); },
     mons(c) { house(c, 4, 474, 128, 120, "#a2654d", "#55565c"); house(c, 148, 474, 110, 86, "#b0765c", "#4c4d52"); box(c, "#7a4a3a", 22, 260, 18, 70); },
     liege(c, m) { oval(c, m.face, 120, 374, 120, 34); oval(c, "#6c726c", 70, 344, 38, 24); box(c, "#4b504b", 96, 332, 46, 7); },
     shandong(c, m) { shape(c, m.face, [0,332, 0,238, 40,222, 140,222, 180,318]); box(c, m.light, 0, 218, 150, 9); oval(c, "#6f7268", 76, 222, 36, 22); box(c, "#565a52", 104, 208, 46, 6); }
@@ -537,7 +551,7 @@ window.HometreeMaps = (() => {
   }
 
   // Where smoke rises in the distance, per theatre.
-  const smoke = {crimea:[1500,370], pennsylvania:[960,370], lorraine:[1530,372], balkan:[1410,370], natal:[196,350], sudan:[1400,360], peking:[900,380], liaodong:[895,270], mons:[1226,252], liege:[960,374], shandong:[842,372], bighorn:[1290,352], tannenberg:[1100,366], alamo:[1080,378], samana:[1150,370], baler:[1470,375]};
+  const smoke = {crimea:[1500,370], pennsylvania:[960,370], lorraine:[1530,372], balkan:[1410,370], natal:[196,350], sudan:[1400,360], peking:[900,380], liaodong:[895,270], mons:[1226,252], liege:[960,374], shandong:[842,372], bighorn:[1290,352], tannenberg:[1100,366], alamo:[1080,378], samana:[1150,370], baler:[1470,375], morhange:[1240,372]};
 
   // Small signs of life drawn over the still landscape every frame.
   function ambient(c, scenario, time) {

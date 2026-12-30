@@ -448,6 +448,26 @@ window.HometreeScenarios = (() => {
       commander:"Russian colonel",
       champion:{name:"General Samsonov", title:"Commander of the Russian Second Army", army:"russian14", hp:10000, mounted:true,
         look:{coat:"#77713f", trim:"#e2c064", horse:"#d9d4c8", cavalry:"#77713f", beard:"#6b6259", mounted:"peaked"}}
+    },
+    {
+      id:"morhange", title:"Morhange", place:"Lorraine, German Empire", year:"August 1914", at:[-19,66],
+      blurb:"The French Second Army, with Foch's XX Corps, storms up into German Lorraine in blue coats and red trousers. Bavarian Jäger wait on the heights in dug trenches, with the heavy howitzers ranged on every slope below.",
+      hold:"The Morhange heights", fallen:"The heights are lost and the French pour into Lorraine.", spot:"BATTERY", troops:"Jäger",
+      theme:"morhange", defender:"jager14", enemy:"french14", cavalry:true, gold:340, rifle:rifles.gewehr, tunes:tunes.germany, flagAt:[48,190],
+      deck:["line", "bayonet", "grenadier", "banzai", "combined", "cavalry"],
+      names:{line:"Red-trousered lines", bayonet:"À la baïonnette!", grenadier:"Massed columns", banzai:"The élan charge", combined:"Corps offensive", cavalry:"Cuirassier charge", great:"The grand offensive"},
+      modifiers:["night", "fog", "bombardment", "march", "veterans"],
+      arms:[
+        arm("shell", "fk96", 180, 1.8, 65, 2100, {name:"7.7 cm FK 96 n.A.", sub:"FIELD GUN", scatter:18, splash:52, sound:["fieldgun"], smoke:.55}),
+        arm("bullets", "mg08", 270, .09, 6, 1700, {name:"MG 08", sub:"1908 · WATER-COOLED", spread:.011, sound:["machinegun",1.14], smoke:.12}),
+        arm("mortar", "howitzer", 430, 3.3, 130, 0, {name:"10.5 cm leFH 98/09", sub:"LIGHT FIELD HOWITZER", scatter:32, splash:92, sound:["fieldgun",.82], smoke:1.05}),
+        arm("mortar", "howitzer", 580, 4.2, 180, 0, {name:"15 cm sFH 02", sub:"HEAVY FIELD HOWITZER", scatter:36, splash:104, sound:["fieldgun",.65], smoke:1.3})
+      ],
+      spots:[[392,540,"sacks",90],[252,530,"mound",110],[104,508,"sacks",100],[396,434,"mound",70],[216,418,"sacks",100],[74,384,"roof",110],[318,316,"tower",60],[176,264,"roof",80],[390,250,"deck",60]],
+      special:{name:"Heavy howitzer barrage", kind:"barrage"},
+      commander:"French colonel",
+      champion:{name:"General Ferdinand Foch", title:"Commander of the French XX Corps", army:"french14", hp:10000, mounted:true,
+        look:{coat:"#23304e", trim:"#e2c064", horse:"#d9d4c8", cavalry:"#23304e", beard:"#d8d5cc", mounted:"kepi", cuirass:false}}
     }
   ];
 
@@ -481,7 +501,8 @@ window.HometreeScenarios = (() => {
     mons:{name:"Lieutenant Maurice Dease", title:"Machine-gun officer at Nimy Bridge", bonus:"drill", call:"Nimy Bridge"},
     liege:{name:"General Gérard Leman", title:"Commander of the fortified position", bonus:"resilience", call:"Fortress resolve"},
     tsingtao:{name:"Governor Meyer-Waldeck", title:"Commander of the Tsingtao garrison", bonus:"power", call:"Coastal defence"},
-    tannenberg:{name:"General Paul von Hindenburg", title:"Commander of the Eighth Army", bonus:"power", call:"Eighth Army"}
+    tannenberg:{name:"General Paul von Hindenburg", title:"Commander of the Eighth Army", bonus:"power", call:"Eighth Army"},
+    morhange:{name:"Crown Prince Rupprecht", title:"Commander of the German Sixth Army", bonus:"resilience", call:"Hold the heights"}
   };
   const heroBonuses = {power:"+15% riflemen damage", drill:"+15% riflemen firing speed", resilience:"−15% defender wounds"};
   for (const scenario of list) {
@@ -509,7 +530,7 @@ window.HometreeScenarios = (() => {
     hometree:[.9, 1.05], alamo:[1.1, .8], sevastopol:[1.2, .75], gettysburg:[1.1, .8], bighorn:[.9, 1.05],
     gravelotte:[1.4, .6], pleven:[1.2, .78], rorke:[.8, 1.2], khartoum:[.88, 1.18], saragarhi:[.84, 1.12],
     baler:[1, .95], paardenberg:[.95, .97], peking:[.76, 1.32], portarthur:[1.16, .8], mons:[.72, 1.4],
-    liege:[.8, 1.2], tsingtao:[.96, 1.02], elherri:[.76, 1.32], tannenberg:[.9, 1.05]
+    liege:[.8, 1.2], tsingtao:[.96, 1.02], elherri:[.76, 1.32], tannenberg:[.9, 1.05], morhange:[.8, 1.2]
   };
   for (const scenario of list) {
     const [gunnery, strength] = difficulty[scenario.id];

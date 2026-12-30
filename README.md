@@ -29,6 +29,7 @@ The game opens on a war map. Pick a battle and take command. The ⚑ button retu
 | Tsingtao, 1914 | Germans | Japanese | 8.8 cm naval gun, MG 08, FK 96, 15 cm howitzer | Coastal battery |
 | Tannenberg, 1914 | Germans | Russians and Cossacks | FK 96, MG 08, 10.5 cm howitzer, 10 cm K 04 | Artillery by rail |
 | El Herri, 1914 | French-led colonial column | Zaian Confederation | Lebel volley, 65 mm mountain gun, Hotchkiss, French 75 | Hold the square |
+| Morhange, 1914 | Bavarian Jäger | French Second Army | FK 96, MG 08, 10.5 cm howitzer, 15 cm sFH 02 | Heavy howitzer barrage |
 
 Weapon sets are representative of each war rather than an exact order of battle; the real garrisons at Rorke's Drift and Saragarhi had no artillery, and Custer left his Gatling guns and artillery behind.
 The Vickers and MG 08 use the Hometree Maxim's artwork with a steel-grey finish.
@@ -37,6 +38,8 @@ At Mons a Highland piper plays *Scotland the Brave* for the march and *The Mist 
 At Paardeberg both band effects use Pryor's Band's 1904 recording *National Songs of Holland*, a medley of *Wien Neerlandsch Bloed* and *Wilhelmus*. The band's presence is a gameplay convention, not a claim that one played in the laager.
 
 El Herri depicts the French-led rearguard after its attack on the Zaian encampment: the wounded reached Khénifra, while the rearguard and its guns were overrun. Paardeberg begins with the British attacks on the Boer laager; the historical siege ended with Cronjé's surrender. Both are alternate-history last stands. See [El Herri](https://en.wikipedia.org/wiki/Battle_of_El_Herri) and [Paardeberg](https://www.britishbattles.com/great-boer-war/battle-of-paardeberg/).
+
+At Morhange, on 20 August 1914, the French attacked up into prepared German positions in Lorraine and were broken by their fire; here General Foch, commander of the XX Corps, leads the last assault. See [Morhange](https://en.wikipedia.org/wiki/Battle_of_Morhange).
 
 From wave 5 the enemy brings its own light guns: one piece, then two from wave 10 and three from wave 16, with one more in the final wave or a bombardment (which can bring a gun earlier), up to three. They are only small-calibre field guns and machine guns, never heavy or siege artillery, and each faction serves its own historical patterns (the Germans an MG 08, not a British Vickers; the Japanese a Type 31 or Type 38; and so on). At Paardeberg the British bring 15-pounders and pom-poms. The mix is drawn afresh each wave from what that army used, and the scouts name it beforehand:
 
@@ -88,4 +91,4 @@ Sound effects are CC0 recordings and the music is public domain, listed in [CRED
 
 Each battle is a campaign: a limited war chest, two riflemen already posted in each lane, gentler opening waves, and weapons that unlock as the waves go by. The battlefield fills the screen, with the fort's health, the wave, the treasury and the buttons along the top; ♫ toggles sound.
 
-The unique defenders are Captain Rowan (fictional, Hometree), Davy Crockett (Alamo), Stepan Khrulyov (Sevastopol), Joshua Chamberlain (Little Round Top), Tom Custer (Little Bighorn), François Canrobert (Gravelotte), Osman Pasha (Pleven), John Chard (Rorke's Drift), Charles Gordon (Khartoum), Ishar Singh (Saragarhi), Martín Cerezo (Baler), Piet Cronjé (Paardeberg), John T. Myers (Peking), Roman Kondratenko (Port Arthur), Maurice Dease (Mons), Gérard Leman (Liège), Meyer-Waldeck (Tsingtao), René Laverdure (El Herri), and Paul von Hindenburg (Tannenberg). Their bonuses are game mechanics, not historical claims.
+The unique defenders are Captain Rowan (fictional, Hometree), Davy Crockett (Alamo), Stepan Khrulyov (Sevastopol), Joshua Chamberlain (Little Round Top), Tom Custer (Little Bighorn), François Canrobert (Gravelotte), Osman Pasha (Pleven), John Chard (Rorke's Drift), Charles Gordon (Khartoum), Ishar Singh (Saragarhi), Martín Cerezo (Baler), Piet Cronjé (Paardeberg), John T. Myers (Peking), Roman Kondratenko (Port Arthur), Maurice Dease (Mons), Gérard Leman (Liège), Meyer-Waldeck (Tsingtao), René Laverdure (El Herri), Paul von Hindenburg (Tannenberg), and Crown Prince Rupprecht (Morhange). Their bonuses are game mechanics, not historical claims.

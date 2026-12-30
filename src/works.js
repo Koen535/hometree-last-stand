@@ -28,7 +28,8 @@ window.HometreeWorks = (() => {
     mons:["earth", ["slag", "Pit-slag parapet"], ["wire", "Farm-wire entanglement"]],
     liege:["earth", ["concrete", "Concrete breastwork"], ["knives", "Wire knife-rests"]],
     tsingtao:["earth", ["concrete", "Concrete infantry line"], ["ditch", "Ditch and iron fence"]],
-    tannenberg:["earth", ["timber", "Log-and-earth trench"], ["doubled", "Double wire entanglement"]]
+    tannenberg:["earth", ["timber", "Log-and-earth trench"], ["doubled", "Double wire entanglement"]],
+    morhange:["earth", ["timber", "Dug Jäger trench"], ["wire", "Farm-wire entanglement"]]
   };
   const plan = id => plans[id] || plans.hometree;
   // The upgrade offered to a company whose works stand at this level.

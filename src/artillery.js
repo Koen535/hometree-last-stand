@@ -880,6 +880,7 @@ window.HometreeArtillery = (() => {
     japan04:gun("Type 31 75 mm gun", "krupp", quickShell, {carriage:"#7d6f42", wheel:"#948452"}),
     japan14:gun("Type 38 75 mm field gun", "type38", shrapnel, {carriage:"#80713f", shine:"#a39256"}),
     german_liege:gun("7.7 cm FK 96 n.A.", "fk96", shrapnel, {carriage:"#5f6a5e", shine:"#849082"}),
+    french14:gun("75 mm Mle 1897", "fieldgun", shrapnel, {carriage:"#707b60"}),
     russian14:gun("76 mm M1902 Putilov gun", "putilov", fieldShell, {carriage:"#4e6340", shine:"#728a5c"})
   };
 
@@ -898,6 +899,7 @@ window.HometreeArtillery = (() => {
     japan04:{mg:gun("Hotchkiss M1897 machine gun", "hotchkiss", automatic)},
     japan14:{mg:gun("Type 3 machine gun", "type3", automatic)},
     german_liege:{mg:gun("MG 08", "mg08", automatic)},
+    french14:{mg:gun("Hotchkiss M1914 machine gun", "hotchkiss", automatic)},
     russian14:{mg:gun("PM M1910 Maxim", "pm1910", automatic)}
   };
   // The French of 1855 had neither the mitrailleuse nor the guns of 1870.
