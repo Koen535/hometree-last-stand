@@ -1150,9 +1150,11 @@
     // A man already levelling his rifle isn't put off by being knocked back a pace.
     const reach=e.range+(e.aim===undefined?0:60);
     const inReach=line.filter(({d,pos})=>d.hp>0 && e.x-pos.x>28 && e.x-pos.x<reach);
-    const ahead=inReach.filter(({pos})=>nearestLane(pos.y)===lane);
-    // A skirmisher with nobody to his front picks a mark to either side.
-    const men=screened(e.light&&!ahead.length?inReach:ahead);
+    // Men fire to their front; with nobody there, into the lane next door, never clear across the field.
+    const inLane=i=>inReach.filter(({pos})=>nearestLane(pos.y)===i);
+    const ahead=inLane(lane);
+    const beside=[lane-1,lane+1].filter(i=>LANES[i]!==undefined).sort((a,b)=>Math.abs(LANES[a]-e.y)-Math.abs(LANES[b]-e.y));
+    const men=screened(ahead.length?ahead:beside.map(inLane).find(found=>found.length)||[]);
     if (!men.length) return false;
     e.halts??=e.light||Math.random()<VOLLEY.halt;
     if (!e.halts) {
