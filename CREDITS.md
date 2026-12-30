@@ -62,6 +62,7 @@ All recordings are used under [CC0](https://creativecommons.org/publicdomain/zer
 | Gulls and eagles | [166710](https://freesound.org/s/166710/), [437968](https://freesound.org/s/437968/) craigsmith |
 | Jackals, coyotes, hyenas, dogs | [737879](https://freesound.org/s/737879/), [164268](https://freesound.org/s/164268/), [680844](https://freesound.org/s/680844/), [885679](https://freesound.org/s/885679/) |
 | Cicadas, jungle, frogs, desert wind | [320113](https://freesound.org/s/320113/), [423711](https://freesound.org/s/423711/), [570306](https://freesound.org/s/570306/), [697217](https://freesound.org/s/697217/) |
+| Harbour water and creaking timbers (Miyako Bay) | [758858](https://freesound.org/s/758858/) (water lapping under a boardwalk), [384360](https://freesound.org/s/384360/) (waves against a breakwater), [218163](https://freesound.org/s/218163/) (wooden creaks) |
 
 `tools/build_sounds.py` trims, filters, layers and re-encodes these OpenGameArt packs into `src/sound-bank.js`.
 

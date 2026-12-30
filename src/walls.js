@@ -14,7 +14,7 @@ window.HometreeWalls = (() => {
     pennsylvania:{kind:"rubble"}, lorraine:{kind:"blocks"}, peking:{kind:"blocks", merlons:true},
     sudan:{kind:"blocks", merlons:true}, mons:{kind:"blocks", bags:true}, tannenberg:{kind:"sacks"},
     samana:{kind:"rubble"}, baler:{kind:"blocks", bags:true},
-    elherri:{kind:"rubble"}, paardenberg:{kind:"sacks"}, morhange:{kind:"sacks"}
+    elherri:{kind:"rubble"}, paardenberg:{kind:"sacks"}, morhange:{kind:"sacks"}, kotetsu:{kind:"plating"}
   };
 
   function shape(c, color, points) {
@@ -59,6 +59,20 @@ window.HometreeWalls = (() => {
       for (let j = 0; j < Math.round(h / 7); j++) {
         const sx = x - 13 + noise(i * 7 + j) * 10 - 5 - j * .6, sy = y - 5 - j * 7;
         oval(c, m.dark, sx, sy, 12, 7); oval(c, (i + j) % 3 ? m.face : m.light, sx - 1, sy - 2, 9.5, 5);
+      }
+    },
+    // Riveted armour of the casemate, with a gunport every few plates.
+    plating(c, m, x, y, i, h) {
+      const far = y - STEP, top = h + 14;
+      shape(c, m.light, [x - 26, far - top, x - 8, far - top, x - 8, y - top, x - 26, y - top]);
+      shape(c, m.face, [x - 8, far - top, x - 8, y - top, x + 2, y, x + 2, far]);
+      shape(c, m.dark, [x - 26, y - top, x - 8, y - top, x + 2, y, x - 26, y]);
+      line(c, x - 8, far - top, x + 2, far, "#1d2226", 1.5);
+      for (let row = 8; row < top; row += 10) oval(c, "#b8c0c2", x - 4 + 5 * row / top, far - top + row + 3, 1.3);
+      line(c, x - 26, y - top, x - 8, y - top, "#c6cfd1", 1.5);
+      if (i % 4 === 2 && h > 20) {
+        shape(c, "#171a1d", [x - 6, far - top + 10, x - 1, far - top + 15, x - 1, far - top + 25, x - 6, far - top + 20]);
+        line(c, x - 4, far - top + 17, x + 12, far - top + 21, "#22272b", 5);
       }
     },
     blocks(c, m, x, y, i, h, style) {

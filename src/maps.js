@@ -26,7 +26,8 @@ window.HometreeMaps = (() => {
     elherri:{sky:["#b5cad8","#eedcc0"],sun:"#f9e6b9",halo:"#f3dbac",far:"#a99a83",mid:"#968b69",ground:["#b6a477","#c4b487","#a8996b"],tuft:"#887c50",trees:["#687650","#78835b"],tree:"thorn",note:"the Middle Atlas",sea:"#819ba0"},
     paardenberg:{sky:["#adc9d9","#f0dfc0"],sun:"#fbebba",halo:"#f6e0a9",far:"#aa9e83",mid:"#9b906e",ground:["#b9aa78","#c8b98a","#a99a6b"],tuft:"#8b8055",trees:["#707b4c","#818a59"],tree:"willow",note:"the Modder River",sea:"#819895"},
     tannenberg:{sky:["#aecbe0","#eee8cd"], sun:"#f9efc4", halo:"#f4e9bd", far:"#8ea4a2", mid:"#728c72", ground:["#b6b77a","#cbc286","#a3a96d"], tuft:"#77824a", trees:["#3f6048","#52714f"], tree:"pine", note:"the Masurian lakes", sea:"#6f97ad"},
-    morhange:{sky:["#b4c9d6","#eee5c8"], sun:"#f8ecbc", halo:"#f3e6b4", far:"#98a89c", mid:"#86955f", ground:["#b9b46f","#ccbd78","#a5a562"], tuft:"#7d7f45", trees:["#506b42","#647d4b"], tree:"poplar", note:"the Morhange heights", sea:"#7599a6"}
+    morhange:{sky:["#b4c9d6","#eee5c8"], sun:"#f8ecbc", halo:"#f3e6b4", far:"#98a89c", mid:"#86955f", ground:["#b9b46f","#ccbd78","#a5a562"], tuft:"#7d7f45", trees:["#506b42","#647d4b"], tree:"poplar", note:"the Morhange heights", sea:"#7599a6"},
+    kotetsu:{sky:["#8fb4d0","#f6d9bd"], sun:"#fde6ae", halo:"#f8d59a", far:"#8ea0b4", mid:"#5f7a78", ground:["#b08a5c","#bd9868","#a67f52"], tuft:"#6f5636", trees:["#3f6048","#52714f"], tree:"pine", note:"Miyako harbour", sea:"#3f7590"}
   };
 
   // Stone, earth or concrete of each position, and the outline of the mass behind the guns.
@@ -49,7 +50,8 @@ window.HometreeMaps = (() => {
     shandong:{face:"#9b9a86", dark:"#74735f", light:"#bcbaa2", mass:[0,330, 130,300, 250,360, 372,412, 432,540, 448,H]},
     bighorn:{face:"#b29a66", dark:"#8a7346", light:"#cdb985", mass:[0,300, 90,262, 200,254, 300,322, 384,424, 440,548, 450,H]},
     tannenberg:{face:"#a39062", dark:"#776744", light:"#c5b485", mass:[0,420, 140,392, 260,430, 372,470, 434,560, 448,H]},
-    morhange:{face:"#a89260", dark:"#7c6943", light:"#cab884", mass:[0,400, 130,372, 270,418, 380,465, 434,556, 448,H]}
+    morhange:{face:"#a89260", dark:"#7c6943", light:"#cab884", mass:[0,400, 130,372, 270,418, 380,465, 434,556, 448,H]},
+    kotetsu:{face:"#4f585e", dark:"#353c42", light:"#7a858b", mass:[0,400, 450,400, 450,H]}
   };
 
   function box(c, color, x, y, w, h) { c.fillStyle = color; c.fillRect(x, y, w, h); }
@@ -614,6 +616,7 @@ window.HometreeMaps = (() => {
 
   // The parts that never change: the land, clear above the hills, and the works in front of the haze.
   function scenery(scenario) {
+    if (scenario.ship) return window.HometreeShip.scenery();
     const theme = themes[scenario.theme];
     const land = layer(), front = layer();
     const c = land.getContext("2d");

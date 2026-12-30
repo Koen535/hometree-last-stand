@@ -13,10 +13,10 @@ window.HometreeAudio = (() => {
     // The enemy's signals from across the valley.
     bugle:[.5,2,2,.02], drum:[.55,2,2,.03], horn:[.55,2,2,.03], shields:[.55,2,2,.03],
     // Wildlife, heard from a distance.
-    ...Object.fromEntries(["owl","greatowl","rooster","dove","cuckoo","crow","gull","eagle","jackal","coyote","hyena","dog"]
+    ...Object.fromEntries(["owl","greatowl","rooster","dove","cuckoo","crow","gull","eagle","jackal","coyote","hyena","dog","creak"]
       .map(name => [name, [.24,1,2,.05]]))
   };
-  const loopMix = {march:.34, gallop:.5, crowd:.3, wind:.3, birds:.45, crickets:.3, cicadas:.3, jungle:.45, frogs:.4, desert:.35};
+  const loopMix = {march:.34, gallop:.5, crowd:.3, wind:.3, birds:.45, crickets:.3, cicadas:.3, jungle:.45, frogs:.4, desert:.35, lapping:.55, waves:.4};
   const clips = {}, loops = {}, voices = {}, last = {};
   // The band has its own output: through the battle limiter, gunfire ducked it to near silence.
   const DUCK = .75;

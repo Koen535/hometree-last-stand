@@ -26,6 +26,12 @@ window.HometreeUniforms = (() => {
       coat:"#77795f", trim:"#b23a32", pants:"#696b54", boots:"#2e261d", strap:"#4a3823", pack:"#7c6645"},
     japan04:{name:"Japanese", style:"plain", hat:"cap", capColor:"#1f2740", band:"#d9a93a", flag:"Japanese", gaiters:"#ece9dc", officer:true,
       coat:"#242d49", trim:"#d9a93a", pants:"#222a42", boots:"#211d19", strap:"#8a6a48", pack:"#9b7b50", horse:"#4a372a", cavalry:"#242d49", sabre:true},
+    // Boshin War: the Imperial forces in dark Western drill and lacquered war hats.
+    japan69:{name:"Japanese", style:"plain", hat:"jingasa", flag:"Japanese", gaiters:"#e6e0ce", officer:true,
+      coat:"#27314f", trim:"#c8332d", pants:"#3a3f55", boots:"#2a211b", strap:"#efe9da", pack:"#8a6a48", sabre:true},
+    // The Republic of Ezo: black coats, white head cloths, and the sword never far behind the rifle.
+    ezo:{name:"Ezo", style:"plain", hat:"hachimaki", flag:"Ezo", sabre:true, noSappers:true,
+      coat:"#26252a", trim:"#c9ccd4", pants:"#4a4750", boots:"#1d1a17", strap:"#a8402f", pack:"#4a3b2a", horse:"#2f2620", cavalry:"#26252a"},
     japan14:{name:"Japanese", style:"plain", hat:"cap", capColor:"#9a8a57", band:"#b8382c", flag:"Japanese", officer:true,
       coat:"#a08f5c", trim:"#b8382c", pants:"#918052", boots:"#3a2d1f", strap:"#5d4528", pack:"#806a44", horse:"#4a372a", cavalry:"#a08f5c", sabre:true},
     zulu:{name:"Zulu", zulu:true, coat:"#70442b", pants:"#70442b", boots:"#5a3421", trim:"#e9e2cc"},
@@ -133,8 +139,8 @@ window.HometreeUniforms = (() => {
   // The long arm each army carried. Warriors with their own mix of weapons have none listed.
   const armoury = {
     musket:["russian55", "french55", "union63", "confederate", "mexican", "chasseur55", "mexican_cazador", "confederate_sharp"],
-    dreyse:["prussian", "prussian_jager"], chassepot:["french"], berdan:["russian", "russian77", "russian_strelki"],
-    martini:["ottoman", "british", "colonial", "sikh36"], remington:["egyptian"], trapdoor:["cavalry7"],
+    dreyse:["prussian", "prussian_jager"], chassepot:["french", "ezo"], berdan:["russian", "russian77", "russian_strelki"],
+    martini:["ottoman", "british", "colonial", "sikh36"], remington:["egyptian"], trapdoor:["cavalry7", "japan69"],
     mosin:["russian04", "russian14", "russian14_rifles"], gewehr98:["german14", "german_liege", "jager14"], mauser:["boer", "boer2", "belgian", "spanish98", "usmc", "kansu"],
     enfield:["british14", "british99", "british_light"], arisaka:["japan04", "japan14"], lebel:["frenchcolonial", "tirailleur", "french14", "chasseur14"]
   };
@@ -209,6 +215,17 @@ window.HometreeUniforms = (() => {
       oval(c, "#6a92b1", 45, 22, 6, 6);
       shape(c, "#f5f2e8", [45,16, 46.5,20, 51,20, 47.5,23, 49,28, 45,25, 41,28, 42.5,23, 39,20, 43.5,20]);
       shape(c, "#e5bf62", [39,13, 40,9, 43,11, 45,7, 47,11, 50,9, 51,13]);
+    } else if (name === "Ezo") {
+      // The Republic of Ezo: a red star within a yellow chrysanthemum on deep blue.
+      box(c, "#1f2f63", 0, 0, 60, 40);
+      for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; oval(c, "#e8c14a", 30 + Math.cos(a) * 9, 20 + Math.sin(a) * 9, 3.6, 3.6); }
+      oval(c, "#e8c14a", 30, 20, 9, 9);
+      c.fillStyle = "#c22f2b"; c.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 3.2 : 8;
+        c[i ? "lineTo" : "moveTo"](30 + Math.cos(a) * r, 20 + Math.sin(a) * r);
+      }
+      c.closePath(); c.fill();
     } else if (name === "Romanov") {
       box(c, "#1c1b19", 0, 0, 60, 14); box(c, "#e0ab2c", 0, 14, 60, 13); box(c, "#f5f2e8", 0, 27, 60, 13);
     } else if (name === "Transvaal") {
@@ -436,6 +453,16 @@ window.HometreeUniforms = (() => {
     } else if (hat === "cap") {
       shape(c, a.capColor, [-5.5,-37, -6,-43, 6,-42, 6,-37]); box(c, a.band, -5.5, -39, 11.5, 2.5);
       shape(c, "#161514", [4,-36, 10.5,-34, 4,-34]); oval(c, "#e2c064", 2, -38, 1, 1);
+    } else if (hat === "jingasa") { // low lacquered war hat with the gold crest
+      shape(c, "#161514", [-10.5,-36, -3,-43, .5,-44.5, 4,-43, 11.5,-36]); stroke(c, "#8d2f27", 1.2, -9.5,-36.4, 10.5,-36.4);
+      oval(c, "#e2c064", 2.5, -40, 1.6, 1.6);
+    } else if (hat === "hachimaki") { // white head cloth knotted behind, dark hair
+      oval(c, "#17130f", 0, -38.5, 5.6, 4.4); box(c, "#f1ede2", -5, -39, 11, 2.6);
+      stroke(c, "#f1ede2", 1.6, -5, -38, -10, -33); stroke(c, "#f1ede2", 1.4, -5, -38, -11, -37);
+      oval(c, "#c8332d", 3.4, -37.8, 1, 1);
+    } else if (hat === "shaguma") { // the flowing bear-hair mane worn by Imperial officers
+      oval(c, "#c8332d", .5, -39.5, 7.5, 5.5); shape(c, "#c8332d", [-4,-42, -13,-33, -12,-22, -8,-28, -7,-20, -3,-36]);
+      shape(c, "#161514", [1,-40, 11,-35.5, 1,-37]); oval(c, "#e2c064", 3, -40.5, 1.4, 1.4);
     } else { // defenders' slouch hat with a sprig
       oval(c, "#3f5737", .5, -36, 9, 2.5); oval(c, "#3f5737", 0, -39, 5.5, 4.5);
       shape(c, "#c2b766", [-3,-40, -9,-47, -4,-45]);

@@ -29,7 +29,8 @@ window.HometreeWorks = (() => {
     liege:[["earth", "Earth breastwork"], ["concrete", "Concrete breastwork"], ["knives", "Wire knife-rests"]],
     tsingtao:[["earth", "Earth rampart"], ["concrete", "Concrete infantry line"], ["ditch", "Ditch and iron fence"]],
     tannenberg:[["earth", "Shallow trench"], ["timber", "Log-and-earth trench"], ["doubled", "Double wire entanglement"]],
-    morhange:[["earth", "Jäger rifle scrapes"], ["timber", "Dug Jäger trench"], ["wire", "Farm-wire entanglement"]]
+    morhange:[["earth", "Jäger rifle scrapes"], ["timber", "Dug Jäger trench"], ["wire", "Farm-wire entanglement"]],
+    miyako:[["hammocks", "Hammock nettings"], ["plating", "Iron bulwark"], ["chevaux", "Boarding pikes and nets"]]
   };
   const plan = id => plans[id] || plans.hometree;
   const cut = level => Math.round((1 - levels[level].shelter) * 100);
@@ -112,6 +113,18 @@ window.HometreeWorks = (() => {
       for (let row = 0; row < 3; row++) box(c, x - 8 + row % 2 * 4, y - 6 - row * 6, 13, 5.5, row % 2 ? "#9a5a45" : "#83493a");
       sack(c, x + 1, y - 21, i % 2 ? "#6b3f56" : "#46607a", i % 2 ? "#a76a8a" : "#7493ad");
       if (i % 4 === 0) line(c, x - 9, y - 2, x + 9, y - 24, "#5f4a2e", 3.5);
+    },
+    hammocks(c, x, y, i) {
+      line(c, x - 7, y, x - 7, y - 20, "#2f3336", 2);
+      for (let row = 0; row < 3; row++) {
+        ellipse(c, x + row % 2 * 2 - 1, y - 4 - row * 6, 9, 4.5, "#b9ad8c"); ellipse(c, x + row % 2 * 2 - 2, y - 5.5 - row * 6, 7, 2.6, "#ded4b4");
+        line(c, x - 2 + i % 3, y - 8 - row * 6, x + i % 3, y - 1 - row * 6, "#6b5c40", 1.2);
+      }
+    },
+    plating(c, x, y, i) {
+      box(c, x - 8, y - 22, 16, 23, "#4a5257"); box(c, x - 9, y - 26, 18, 5, "#7b858a"); box(c, x + 4, y - 21, 4, 22, "#333a3f");
+      for (const [dx, dy] of [[-5,-17], [1,-17], [-5,-4], [1,-4]]) ellipse(c, x + dx, y + dy, 1.3, 1.3, "#aab3b6");
+      if (i % 3 === 1) box(c, x - 6, y - 13, 9, 3.5, "#1b1f22");
     },
     concrete(c, x, y, i) {
       box(c, x - 7, y - 20, 15, 21, "#9b9d93"); box(c, x - 9, y - 25, 18, 6, "#b8bab0"); box(c, x + 4, y - 19, 4, 20, "#80827a");

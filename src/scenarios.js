@@ -40,7 +40,8 @@ window.HometreeScenarios = (() => {
     assorted:rifle("service rifle", 1.9, 2.4, .12),
     mauser93:rifle("Mauser M1893", 1.6, 2, .08, 1.08),
     mauser95:rifle("Mauser M1895", 1.7, 2, .08, 1.05),
-    lebel:rifle("Lebel M1886", 1.8, 2.2, .1, 1)
+    lebel:rifle("Lebel M1886", 1.8, 2.2, .1, 1),
+    snider:rifle("Snider-Enfield rifle", 2.1, 2.5, .3, .92)
   };
 
   const tune = (file, title) => ({file, title});
@@ -470,6 +471,28 @@ window.HometreeScenarios = (() => {
       commander:"French colonel",
       champion:{name:"General Ferdinand Foch", title:"Commander of the French XX Corps", army:"french14", hp:10000, mounted:true,
         look:{coat:"#23304e", trim:"#e2c064", horse:"#d9d4c8", cavalry:"#23304e", beard:"#d8d5cc", mounted:"kepi", cuirass:false}}
+    },
+    {
+      id:"miyako", title:"Miyako Bay", place:"Iwate, Japan", year:"May 1869", at:[140,36],
+      blurb:"At dawn the Ezo Republic's paddle steamer Kaiten runs in under an American flag, hoists her own colours and rams the ironclad Kōtetsu. Shinsengumi swordsmen leap down onto your deck. Hold the ship with your riflemen and the Gatling gun between the companies.",
+      hold:"The Kōtetsu", fallen:"The Kōtetsu is taken and the Republic of Ezo rules the northern seas.", spot:"DECK GUN", troops:"Imperial infantry",
+      theme:"kotetsu", ship:true, defender:"japan69", enemy:"ezo", cavalry:false, gold:340, rifle:rifles.snider, tunes:tunes.forest, flagAt:[232,44],
+      deck:["line", "bayonet", "banzai", "grenadier", "combined"],
+      names:{line:"Boarding parties", bayonet:"Sword charge", banzai:"Shinsengumi death charge", grenadier:"Massed boarders", combined:"All hands boarding", great:"The great boarding"},
+      modifiers:["night", "fog", "rain", "march", "veterans"],
+      arms:[
+        gatling("1861 PATTERN · SIX BARRELS"),
+        arm("canister", "cannon", 300, 3.2, 58, 800, {name:"Armstrong 12-pounder", sub:"DECK GUN · CANISTER", scatter:60, pellets:13, sound:["canister"], smoke:1.4}),
+        arm("shell", "naval", 450, 3.6, 130, 900, {name:"Armstrong 300-pounder", sub:"THE KŌTETSU'S GREAT GUN", scatter:30, splash:80, sound:["fieldgun",.75], smoke:1.6})
+      ],
+      // The guns stand on the open planks between and ahead of the companies, where boarders can get at them.
+      // Deck guns stand in the alleys between the companies, which lie differently on phones.
+      spots:[720,900].flatMap(x=>(window.HometreeGround.handset?[356,526,660]:[268,410,554]).map(y=>[x,y,"deck",60])),
+      start:[[1,0]],
+      special:{name:"Fire by ranks!", kind:"rapid"},
+      commander:"Shinsengumi captain",
+      champion:{name:"Hijikata Toshizō", title:"Vice-commander of the Shinsengumi", army:"ezo", hp:9000, mounted:false,
+        look:{coat:"#1f2330", trim:"#c9b97a"}}
     }
   ];
 
@@ -504,7 +527,8 @@ window.HometreeScenarios = (() => {
     liege:{name:"General Gérard Leman", title:"Commander of the fortified position", bonus:"resilience", call:"Fortress resolve"},
     tsingtao:{name:"Governor Meyer-Waldeck", title:"Commander of the Tsingtao garrison", bonus:"power", call:"Coastal defence"},
     tannenberg:{name:"General Paul von Hindenburg", title:"Commander of the Eighth Army", bonus:"power", call:"Eighth Army"},
-    morhange:{name:"Crown Prince Rupprecht", title:"Commander of the German Sixth Army", bonus:"resilience", call:"Hold the heights"}
+    morhange:{name:"Crown Prince Rupprecht", title:"Commander of the German Sixth Army", bonus:"resilience", call:"Hold the heights"},
+    miyako:{name:"Lieutenant Tōgō Heihachirō", title:"Gunnery officer of the Kasuga, later admiral", bonus:"power", call:"Repel boarders"}
   };
   const heroBonuses = {power:"+15% riflemen damage", drill:"+15% riflemen firing speed", resilience:"−15% defender wounds"};
   for (const scenario of list) {
@@ -544,7 +568,7 @@ window.HometreeScenarios = (() => {
     hometree:[.9, 1.05], alamo:[1.1, .8], sevastopol:[1.2, .75], gettysburg:[1.1, .8], bighorn:[.9, 1.05],
     gravelotte:[1.4, .6], pleven:[1.2, .78], rorke:[.8, 1.2], khartoum:[.88, 1.18], saragarhi:[.84, 1.12],
     baler:[1, .95], paardenberg:[.95, .97], peking:[.76, 1.32], portarthur:[1.16, .8], mons:[.72, 1.4],
-    liege:[.8, 1.2], tsingtao:[.96, 1.02], elherri:[.76, 1.32], tannenberg:[.9, 1.05], morhange:[.86, 1.02]
+    liege:[.8, 1.2], tsingtao:[.96, 1.02], elherri:[.76, 1.32], tannenberg:[.9, 1.05], morhange:[.86, 1.02], miyako:[1, 1]
   };
   for (const scenario of list) {
     const [gunnery, strength] = difficulty[scenario.id];
