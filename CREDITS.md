@@ -50,6 +50,16 @@ All recordings are used under [CC0](https://creativecommons.org/publicdomain/zer
 | Wind, night crickets | [215853](https://freesound.org/s/215853/) and [479041](https://freesound.org/s/479041/) felix.blume |
 | Birdsong | [547901](https://freesound.org/s/547901/) nicotep |
 
+`tools/build_nature.py` does the same for the sounds of each land, packed into `src/nature-bank.js`:
+
+| Used for | Recordings (Freesound id, uploader) |
+|---|---|
+| Owls | [450214](https://freesound.org/s/450214/) (uploader 9336600), [479588](https://freesound.org/s/479588/) craigsmith |
+| Farm and forest birds | [435508](https://freesound.org/s/435508/) (rooster), [559884](https://freesound.org/s/559884/) (dove), [874340](https://freesound.org/s/874340/) (cuckoo), [741366](https://freesound.org/s/741366/) (crow) |
+| Gulls and eagles | [166710](https://freesound.org/s/166710/), [437968](https://freesound.org/s/437968/) craigsmith |
+| Jackals, coyotes, hyenas, dogs | [737879](https://freesound.org/s/737879/), [164268](https://freesound.org/s/164268/), [680844](https://freesound.org/s/680844/), [885679](https://freesound.org/s/885679/) |
+| Cicadas, jungle, frogs, desert wind | [320113](https://freesound.org/s/320113/), [423711](https://freesound.org/s/423711/), [570306](https://freesound.org/s/570306/), [697217](https://freesound.org/s/697217/) |
+
 `tools/build_sounds.py` trims, filters, layers and re-encodes these OpenGameArt packs into `src/sound-bank.js`.
 
 | Used for | Pack | Submitted by |

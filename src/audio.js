@@ -11,9 +11,12 @@ window.HometreeAudio = (() => {
     pain:[.34,.16,3,.1], death:[.46,.11,5,.1], charge:[.6,2,2,.04], tree:[.55,.15,3,.1],
     build:[.5,.05,2,.03], recruit:[.5,.05,2,.05], clear:[.55,.5,1,0],
     // The enemy's signals from across the valley.
-    bugle:[.5,2,2,.02], drum:[.55,2,2,.03], horn:[.55,2,2,.03], shields:[.55,2,2,.03]
+    bugle:[.5,2,2,.02], drum:[.55,2,2,.03], horn:[.55,2,2,.03], shields:[.55,2,2,.03],
+    // Wildlife, heard from a distance.
+    ...Object.fromEntries(["owl","greatowl","rooster","dove","cuckoo","crow","gull","eagle","jackal","coyote","hyena","dog"]
+      .map(name => [name, [.24,1,2,.05]]))
   };
-  const loopMix = {march:.34, gallop:.5, crowd:.3, wind:.3, birds:.45, crickets:.3};
+  const loopMix = {march:.34, gallop:.5, crowd:.3, wind:.3, birds:.45, crickets:.3, cicadas:.3, jungle:.45, frogs:.4, desert:.35};
   const clips = {}, loops = {}, voices = {}, last = {};
   // The band has its own output: through the battle limiter, gunfire ducked it to near silence.
   const DUCK = .75;
@@ -23,12 +26,12 @@ window.HometreeAudio = (() => {
   const decode = data => decodeBytes(Uint8Array.from(atob(data), ch => ch.charCodeAt(0)).buffer);
 
   function load() {
-    const bank = window.HometreeSoundBank, field = window.HometreeFieldBank;
-    for (const [name, list] of Object.entries({...bank.clips, ...window.HometreeCallBank, ...window.HometreeRifleBank, ...field.clips})) {
+    const bank = window.HometreeSoundBank, field = window.HometreeFieldBank, nature = window.HometreeNatureBank;
+    for (const [name, list] of Object.entries({...bank.clips, ...window.HometreeCallBank, ...window.HometreeRifleBank, ...field.clips, ...nature.clips})) {
       clips[name] = [];
       list.forEach(data => decode(data).then(buffer => clips[name].push(buffer)).catch(fail));
     }
-    for (const [name, loop] of Object.entries({...bank.loops, ...field.loops})) {
+    for (const [name, loop] of Object.entries({...bank.loops, ...field.loops, ...nature.loops})) {
       decode(loop.data).then(buffer => {
         const source = context.createBufferSource(), gain = context.createGain();
         source.buffer = buffer; source.loop = true;

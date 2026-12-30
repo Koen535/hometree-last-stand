@@ -171,7 +171,7 @@
       soldiers:[], enemies:[], projectiles:[], effects:[], fx:reactions.create(),
       tracers:[], barrage:[], special:0, rapid:0, works:[0,0,0], cut:[0,0,0], cutting:[0,0,0], cover:newCover([0,0,0]),
       band:{level:0, tune:"march", men:[]}, hover:null,
-      aim:{x:1200,y:500,active:false}, shake:0, sound:state?state.sound:true, volley:0, cryClock:0, callClock:5,
+      aim:{x:1200,y:500,active:false}, shake:0, sound:state?state.sound:true, volley:0, cryClock:0,       callClock:5, wildClock:2,
       countdown:0, clock:0, won:false, bugles:[], officer:newOfficer(), grenades:[], hero:null, heroUsed:false, party:null
     };
     for (let lane=0;lane<3;lane++) for (let i=0;i<STARTING_MEN;i++) enlist(lane);
@@ -277,14 +277,46 @@
       call.stop(); return false;
     });
   }
-  // Wind all day, birds by daylight that fall quiet under fire, and crickets by night.
+  // What each land sounds like: beds that play throughout, and calls heard now and then at dawn, by day or after dark.
+  const land=(wind,day,night,dawn,noon,dark)=>({wind,day,night,calls:{dawn,day:noon,night:dark}});
+  const FARMLAND=land(.55,{birds:1},{crickets:.6},["rooster","cuckoo"],["cuckoo","crow"],["owl","owl","dog"]);
+  const FOREST=land(.6,{birds:1},{crickets:.6},["cuckoo"],["cuckoo","crow"],["owl","owl","greatowl"]);
+  const SOUNDSCAPES={
+    lorraine:FARMLAND, mons:FARMLAND, liege:FARMLAND, morhange:FARMLAND, forest:FOREST, tannenberg:FOREST,
+    pennsylvania:land(.5,{birds:.8,cicadas:.5},{crickets:1},["rooster"],["crow"],["greatowl","dog"]),
+    crimea:land(.9,{birds:.3},{crickets:.5},["gull","rooster"],["gull","gull","crow"],["owl","dog"]),
+    liaodong:land(.9,{cicadas:.3},{frogs:.6},["gull","rooster"],["gull","gull","crow"],["dog","owl"]),
+    shandong:land(.8,{birds:.3,cicadas:.6},{frogs:1},["gull","rooster"],["gull","crow"],["dog","owl"]),
+    peking:land(.35,{cicadas:1},{frogs:.5,crickets:.6},["rooster","dove"],["crow","dove"],["dog","dog","owl"]),
+    balkan:land(.6,{birds:.4,cicadas:.7},{crickets:1},["rooster","dove"],["eagle","crow"],["owl","jackal"]),
+    baler:land(.3,{jungle:1},{frogs:1,crickets:.5},["rooster","dove"],["dove"],["dog"]),
+    sudan:land(.3,{desert:1},{desert:.6,crickets:.3},["dove"],["eagle"],["jackal","jackal","hyena"]),
+    elherri:land(.3,{desert:.8,cicadas:.2},{desert:.5,crickets:.5},["rooster","dove"],["eagle"],["jackal","jackal","owl"]),
+    samana:land(.8,{desert:.7},{desert:.3,crickets:.6},["dove"],["eagle","eagle","crow"],["jackal","owl"]),
+    natal:land(.6,{birds:.3,cicadas:.9},{crickets:1,frogs:.4},["dove","rooster"],["dove","eagle"],["hyena","jackal"]),
+    paardenberg:land(.55,{cicadas:.8},{crickets:.8,frogs:.6},["dove"],["dove","crow"],["jackal","hyena","owl"]),
+    alamo:land(.5,{birds:.3,cicadas:.8},{crickets:1},["rooster","dove"],["eagle","crow"],["coyote","coyote","greatowl"]),
+    bighorn:land(.85,{birds:.4,cicadas:.5},{crickets:.8},["eagle"],["eagle","crow"],["coyote","coyote","greatowl"])
+  };
+  const soundscape=()=>SOUNDSCAPES[scenario.theme]||FARMLAND;
+  // The beds cross over as the light goes: the night ones start to come in with sundown.
   function countryside() {
-    const weather=weatherNow(), night=air.night>.5;
-    return {
-      wind:weather==="dust"||weather==="rain"?1:.55,
-      birds:night?0:(state.phase==="battle"?.35:1)*(weather?.5:1),
-      crickets:night?1:0
-    };
+    const weather=weatherNow(), {wind,day:light,night:dark}=soundscape();
+    const night=clamp((air.night-.25)/.6,0,1), evening=Math.max(night,state.clock%4>1.5?day.glow*.6:0);
+    const levels={wind:weather==="dust"||weather==="rain"?1:wind};
+    const quiet=(state.phase==="battle"?.4:1)*(weather?.5:1);
+    for (const [name,level] of Object.entries(light)) levels[name]=level*(1-Math.max(night,evening*.7))*quiet;
+    for (const [name,level] of Object.entries(dark)) levels[name]=Math.max(levels[name]||0,level*evening);
+    return levels;
+  }
+  function wildlife(dt) {
+    state.wildClock-=dt;
+    if (state.wildClock>0) return;
+    const hour=state.clock%4, dark=air.night>.5;
+    state.wildClock=dark?rand(3,7):rand(5,11);
+    if (state.phase==="defeat"||weatherNow()==="rain") return;
+    const pool=soundscape().calls[dark?"night":hour<.6||hour>3.5?"dawn":"day"];
+    sound(pool[Math.random()*pool.length|0],{x:rand(0,W),gain:state.phase==="battle"?.7:1});
   }
   // Marching, galloping and shouting follow how many attackers are on the field.
   function updateAmbience(dt) {
@@ -297,6 +329,7 @@
     const charging=state.phase==="battle"&&!!state.plan.shout;
     const level=(count,full)=>count?Math.min(1,.3+.7*count/full):0;
     audio.ambience({march:level(foot,50),gallop:level(horse,18),crowd:level(total,90)*(charging?1:.7),...countryside()},charging?1.45:1.1);
+    wildlife(dt);
     state.cryClock-=dt;
     if (total>8 && state.cryClock<=0) { sound("charge",{x:cryX/total}); state.cryClock=charging?rand(4,6):rand(9,14); }
     state.callClock-=dt;
