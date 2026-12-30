@@ -512,33 +512,96 @@ window.HometreeMaps = (() => {
     dust:{sky:["#bda27c","#e3cfa6"], cloud:"#cdb38699", sun:"#efdcae", haze:"212,188,146"},
     rain:{sky:["#8b96a3","#c2c7c6"], cloud:"#747f8c", haze:"170,178,182"}
   };
+  // Where the sun and moon go down behind the hills.
+  const HORIZON = 250;
   // The moon hangs where the sun does by day.
   const moon = handset ? {x:1170, y:105 * .35, r:29} : {x:1170, y:105 * .6, r:36};
+  const clamp01 = n => Math.max(0, Math.min(1, n));
+  // It climbs out of the hills in the second half of dusk.
+  const moonAt = night => ({x:moon.x, r:moon.r, y:HORIZON + (moon.y - HORIZON) * Math.sin(clamp01((night - .4) / .6) * Math.PI / 2)});
 
-  function background(scenario, weather) {
-    const theme = themes[scenario.theme], air = skies[weather];
-    const bg = document.createElement("canvas"); bg.width = W; bg.height = H;
-    const c = bg.getContext("2d");
-    const colours = air?.sky || theme.sky;
-    const sky = c.createLinearGradient(0, 0, 0, weather === "night" ? 260 : 500); sky.addColorStop(0, colours[0]); sky.addColorStop(1, colours[1]); box(c, sky, 0, 0, W, H);
+  const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+  const blend = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+  const paint = (colour, alpha = 1) => `rgba(${colour.map(Math.round)},${alpha})`;
+  const dusk = ["#66598c", "#f0975c"];
+
+  // The sky's two colours part way into any mix of weather; night is reached by way of a red dusk.
+  function skyColours(scenario, air) {
+    let colours = themes[scenario.theme].sky.map(rgb);
+    for (const kind of ["fog", "dust", "rain"]) if (air[kind]) colours = colours.map((colour, i) => blend(colour, rgb(skies[kind].sky[i]), air[kind]));
+    const n = air.night;
+    if (!n) return colours;
+    return colours.map((colour, i) => n < .5 ? blend(colour, rgb(dusk[i]), n * 2) : blend(rgb(dusk[i]), rgb(skies.night.sky[i]), n * 2 - 1));
+  }
+
+  function puff(c, x, y, s) {
+    c.beginPath();
+    for (const [dx, dy, rx, ry] of [[0, 0, 55, 12], [35, -9, 38, 15], [-30, -5, 29, 10]]) {
+      c.moveTo(x + (dx + rx) * s, y + dy * s); c.ellipse(x + dx * s, y + dy * s, rx * s, ry * s, 0, 0, TAU);
+    }
+    c.fill();
+  }
+
+  // Painted afresh every frame, so the sun can set and the clouds roll in. `air` holds how far each weather has set in, 0 to 1.
+  function paintSky(c, scenario, air, time) {
+    const theme = themes[scenario.theme], n = air.night, murk = Math.max(air.fog, air.dust, air.rain), glow = Math.sin(n * Math.PI);
+    const [top, bottom] = skyColours(scenario, air);
+    const gradient = c.createLinearGradient(0, 0, 0, 500 - 240 * n); gradient.addColorStop(0, paint(top)); gradient.addColorStop(1, paint(bottom)); box(c, gradient, 0, 0, W, H);
     // There is only a strip of sky, so the sun and clouds sit higher and smaller, on phones most of all.
     const [high, small] = handset ? [.35, .7] : [.6, .85];
-    if (weather === "night") {
+    c.save();
+    if (n > .55) {
+      c.globalAlpha = clamp01((n - .55) / .4) * (1 - murk);
       for (let i = 0; i < 150; i++) oval(c, i % 4 ? "#dfe6ff" : "#ffffff", (i * 733 + i * i * 17) % W, (i * 89 + i * i * 7) % (handset ? 130 : 240), i % 13 ? 1.2 : 2.3);
-      const {x, y, r} = moon;
+    }
+    if (n > .4) {
+      const {x, y, r} = moonAt(n);
+      c.globalAlpha = 1 - murk;
       oval(c, "#c9d6ff2e", x, y, r * 1.7); oval(c, "#fbf8e6", x, y, r);
       for (const [dx, dy, size] of [[-.35,-.2,.24], [.22,.3,.18], [.3,-.38,.11], [-.12,.45,.09], [.55,.05,.08]]) oval(c, "#d9d6c4", x + dx * r, y + dy * r, size * r);
-    } else {
-      if (!air) oval(c, theme.halo, 1370, 105 * high, 66 * small);
-      if (weather !== "rain") oval(c, air?.sun || theme.sun, 1370, 105 * high, 49 * small);
-      const clouds = [[770,87,1.3], [1580,185,.9], [1080,180,.7]];
-      // Overcast: a bank of cloud from one side of the sky to the other.
-      if (air) for (let i = 0; i < 16; i++) clouds.push([i * 125 + (i * 61) % 70, 25 + (i * 53) % 130, 1.5 + i % 3 * .4]);
-      for (const [x, y, s] of clouds.map(([x, y, s]) => [x, y * high, s * small])) {
-        const tone = air?.cloud || "#f0eedd99";
-        oval(c, tone, x, y, 55*s, 12*s); oval(c, tone, x + 35*s, y - 9*s, 38*s, 15*s); oval(c, tone, x - 30*s, y - 5*s, 29*s, 10*s);
-      }
     }
+    if (n < .75) {
+      const sink = clamp01(n / .65), y = 105 * high + (HORIZON - 105 * high) * sink * sink;
+      const setting = colour => paint(blend(rgb(colour), rgb("#ef7f3d"), clamp01(n * 2.5)));
+      const thin = 1 - Math.max(air.fog, air.dust);
+      c.globalAlpha = 1 - murk; oval(c, setting(theme.halo), 1370, y, (66 + 20 * sink) * small);
+      c.globalAlpha = thin * (1 - air.rain); oval(c, setting(theme.sun), 1370, y, 49 * small);
+      for (const kind of ["fog", "dust"]) if (air[kind]) { c.globalAlpha = air[kind] * (1 - air.rain); oval(c, setting(skies[kind].sun), 1370, y, 49 * small); }
+    }
+    c.globalAlpha = 1;
+    const fair = (1 - n) * (1 - murk);
+    if (fair > 0) {
+      c.fillStyle = paint(blend(rgb("#f0eedd"), rgb("#f4a47c"), glow), .6 * fair);
+      for (const [x, y, s] of [[770,87,1.3], [1580,185,.9], [1080,180,.7]]) puff(c, (x + time * 3 + 100) % (W + 200) - 100, y * high, s * small);
+    }
+    // Overcast: a bank of cloud that drifts in from the right until it covers the sky.
+    for (const kind of ["fog", "dust", "rain"]) {
+      const w = air[kind];
+      if (!w) continue;
+      c.globalAlpha = w * (skies[kind].cloud.length > 7 ? parseInt(skies[kind].cloud.slice(7), 16) / 255 : 1);
+      c.fillStyle = skies[kind].cloud.slice(0, 7);
+      for (let i = 0; i < 16; i++) puff(c, i * 125 + (i * 61) % 70 + (1 - w) * (W + 200 - i * 40), (25 + (i * 53) % 130) * high, (1.5 + i % 3 * .4) * small);
+    }
+    c.restore();
+  }
+
+  // Murk swallows the distance.
+  function haze(c, air) {
+    for (const kind of ["fog", "dust", "rain"]) {
+      if (!air[kind]) continue;
+      const murk = c.createLinearGradient(0, 180 - RISE, 0, 540 - RISE), thick = (kind === "rain" ? .35 : .8) * air[kind];
+      for (const [stop, alpha] of [[0, 0], [.4, thick * .75], [.65, thick], [1, 0]]) murk.addColorStop(stop, `rgba(${skies[kind].haze},${alpha})`);
+      c.fillStyle = murk; c.fillRect(0, 180 - RISE, W, 360);
+    }
+  }
+
+  const layer = () => { const canvas = document.createElement("canvas"); canvas.width = W; canvas.height = H; return canvas; };
+
+  // The parts that never change: the land, clear above the hills, and the works in front of the haze.
+  function scenery(scenario) {
+    const theme = themes[scenario.theme];
+    const land = layer(), front = layer();
+    const c = land.getContext("2d");
     // The landscape is painted low and then raised, to give the battle more ground and less sky.
     c.save(); c.translate(0, -RISE);
     const foot = H + RISE;
@@ -560,15 +623,9 @@ window.HometreeMaps = (() => {
       if (i % 11 === 0) oval(c, i % 2 ? "#eee6bd" : "#d6b77d", x + 2, y - s, 2);
     }
     c.fillStyle = "#f7f3e0"; c.font = "italic 15px Georgia"; c.fillText(theme.note, 1500, 423);
-    // Murk swallows the distance.
-    if (air?.haze) {
-      const murk = c.createLinearGradient(0, 180, 0, 540), thick = weather === "rain" ? .35 : .8;
-      for (const [stop, alpha] of [[0, 0], [.4, thick * .75], [.65, thick], [1, 0]]) murk.addColorStop(stop, `rgba(${air.haze},${alpha})`);
-      c.fillStyle = murk; c.fillRect(0, 180, W, 360);
-    }
     c.restore();
-    works(c, scenario);
-    return bg;
+    works(front.getContext("2d"), scenario);
+    return {land, front};
   }
 
   // The colours flying over the works; drop lowers them down the pole.
@@ -583,7 +640,8 @@ window.HometreeMaps = (() => {
   const smoke = {crimea:[1500,370], pennsylvania:[960,370], lorraine:[1530,372], balkan:[1410,370], natal:[196,350], sudan:[1400,360], peking:[900,380], liaodong:[895,270], mons:[1226,252], liege:[960,374], shandong:[842,372], bighorn:[1290,352], tannenberg:[1100,366], alamo:[1080,378], samana:[1150,370], baler:[1470,375], morhange:[1240,372]};
 
   // Small signs of life drawn over the still landscape every frame.
-  function ambient(c, scenario, time, weather) {
+  // `clear` fades the birds away as the weather closes in.
+  function ambient(c, scenario, time, clear) {
     const at = smoke[scenario.theme] && [smoke[scenario.theme][0], smoke[scenario.theme][1] - (smoke[scenario.theme][0] > 450 ? RISE : 0)];
     if (at) for (let i = 0; i < 6; i++) {
       const age = (time * .09 + i / 6) % 1;
@@ -593,10 +651,12 @@ window.HometreeMaps = (() => {
     c.globalAlpha = 1;
     // Birds keep to the strip of sky above the hills.
     const [ceiling, spread] = handset ? [14, 7] : [22, 9];
-    for (let i = 0; i < (weather ? 0 : 5); i++) {
+    c.globalAlpha = clear;
+    for (let i = 0; i < (clear > 0 ? 5 : 0); i++) {
       const x = (time * (14 + i * 3) + i * 397) % (W + 120) - 60, y = ceiling + i * spread + Math.sin(time * .7 + i) * 6, wing = Math.sin(time * 6 + i * 2) * 3;
       line(c, x - 6, y - wing, x, y, "#59665a", 1.5); line(c, x, y, x + 6, y - wing, "#59665a", 1.5);
     }
+    c.globalAlpha = 1;
     // Drifting dust, petals or leaves.
     const fleck = {balkan:"#b0763c", pennsylvania:"#c9d59a", forest:"#8faf6f", sudan:"#e9d29a", natal:"#d9c486", bighorn:"#d8c58a", alamo:"#d9c08a", samana:"#d9c08a", baler:"#8fbf6a"}[scenario.theme];
     if (fleck) for (let i = 0; i < 18; i++) {
@@ -610,12 +670,11 @@ window.HometreeMaps = (() => {
 
   // The colour at the top of the painted sky, under the same veil the weather lays over the field.
   const veils = {night:[10,18,44,.64], rain:[48,62,86,.2]};
-  function sky(scenario, weather) {
-    const top = (skies[weather] || themes[scenario.theme]).sky[0], veil = veils[weather];
-    if (!veil) return top;
-    const [r, g, b, alpha] = veil, hex = top.replace("#", "");
-    return `rgb(${[r, g, b].map((v, i) => Math.round(parseInt(hex.slice(i * 2, i * 2 + 2), 16) * (1 - alpha) + v * alpha))})`;
+  function sky(scenario, air) {
+    let top = skyColours(scenario, air)[0];
+    for (const [kind, [r, g, b, alpha]] of Object.entries(veils)) top = blend(top, [r, g, b], alpha * air[kind]);
+    return paint(top);
   }
 
-  return {background, banner, ambient, material, sky, moon};
+  return {scenery, paintSky, haze, banner, ambient, material, sky, moonAt};
 })();

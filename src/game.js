@@ -82,10 +82,12 @@
   };
   const $ = id => document.getElementById(id);
   const canvas = $("battlefield"), ctx = canvas.getContext("2d");
-  let scenario = scenarios[0], weapons = scenario.arms, landscape = maps.background(scenario), painted = null, paused = false;
-  // Day turns to night, or fog rolls in, over a few seconds: the old sky and weather fade out as the new fade in.
-  const WEATHER_TURN = 2500;
-  let turning = null;
+  let scenario = scenarios[0], weapons = scenario.arms, landscape = maps.scenery(scenario), paused = false;
+  // Seconds for the sun to set or rise, or for fog, dust or rain to roll in or clear.
+  const WEATHER_TURN = {night:9, fog:7, dust:7, rain:7};
+  // How far each weather has set in, 0 to 1, and the same eased for drawing.
+  const setIn = {night:0, fog:0, dust:0, rain:0}, air = {...setIn};
+  let airClock = 0, skyShade = "";
   // Shell holes stay in the ground for the rest of the battle.
   const craterField = document.createElement("canvas"); craterField.width = W; craterField.height = H;
   const craters = [];
@@ -133,13 +135,27 @@
   const ui = {gold:$("gold"), health:$("health"), bar:$("health-bar"), wave:$("wave"), army:$("army"), type:$("wave-type"), message:$("message"), count:$("battle-count"), hint:$("canvas-hint"), special:$("special")};
   // Phone screens are small, so men and guns are drawn larger there.
   const figureSize = () => GROUND.figure, gunSize = () => GROUND.gun;
-  const modifierOf = plan => plan.modifier && {...modifiers[plan.modifier], ...scenario.modifierText?.[plan.modifier]};
+  // Weather is shown in the sky rather than announced.
+  const WEATHERS = new Set(["night","fog","rain"]);
+  const modifierOf = plan => plan.modifier && !WEATHERS.has(plan.modifier) && {...modifiers[plan.modifier], ...scenario.modifierText?.[plan.modifier]};
   // The weather over the field: only while a wave is being fought. Some fogs are dust.
   const weatherNow = () => {
     const modifier=state.phase==="battle" ? state.plan.modifier : null;
     if (modifier==="fog" && scenario.modifierText?.fog?.name==="Dust cloud") return "dust";
-    return ["night","fog","rain"].includes(modifier) ? modifier : null;
+    return WEATHERS.has(modifier) ? modifier : null;
   };
+  function turnWeather() {
+    const now=performance.now(), passed=Math.min((now-airClock)/1000,.1), weather=weatherNow();
+    airClock=now;
+    for (const kind in setIn) {
+      const step=passed/WEATHER_TURN[kind];
+      setIn[kind]=clamp(setIn[kind]+(weather===kind?step:-step),0,1);
+      air[kind]=setIn[kind]*setIn[kind]*(3-2*setIn[kind]);
+    }
+    // The sky above the painted field is the same colour as its top edge.
+    const shade=maps.sky(scenario,air);
+    if (shade!==skyShade) canvas.parentElement.style.backgroundColor=skyShade=shade;
+  }
 
   const newCover = levels => levels.map(level=>works.levels[level].hp);
   function reset() {
@@ -164,8 +180,7 @@
     // The same name and year as the battle's label on the war map.
     $("hold-name").textContent = scenario.title;
     $("hold-year").textContent = scenario.at ? scenario.year.replace(/^[A-Za-z]+ /,"") : "LEGEND";
-    // The sky above the painted field is the same colour as its top edge.
-    canvas.parentElement.style.backgroundColor = maps.sky(scenario, weatherNow());
+    for (const kind in setIn) setIn[kind]=air[kind]=0;
     craterField.getContext("2d").clearRect(0,0,W,H); craters.length=0;
     $("fallen-text").textContent = scenario.fallen;
     canvas.setAttribute("aria-label",`${scenario.title} battlefield. Press 1, 2 or 3 to recruit to a lane. Hover or tap a gun position to choose a weapon, and point at enemies to fire.`);
@@ -183,7 +198,7 @@
       band:state.band.men.length, hero:!!state.hero};
   }
   function load(id) {
-    scenario=getScenario(id); weapons=scenario.arms; landscape=maps.background(scenario); painted=null; turning=null;
+    scenario=getScenario(id); weapons=scenario.arms; landscape=maps.scenery(scenario);
     reset();
   }
   function scoutReport() {
@@ -219,7 +234,6 @@
     ui.type.textContent = `· ${state.plan.name.toUpperCase()}${modifier?` · ${modifier.name.toUpperCase()}`:""}`;
     ui.count.classList.toggle("hidden",state.phase!=="battle");
     syncCount();
-    canvas.parentElement.style.backgroundColor = maps.sky(scenario, weatherNow());
     updateSpecial();
     ui.hint.textContent = state.phase === "prep" ? `+ RECRUITS BEHIND, IMPROVES WORKS AHEAD · HOVER ${aSpot()} FOR GUNS, BAND + HERO FOR SUPPORT` : "";
     syncStart();
@@ -1435,17 +1449,13 @@
   function draw() {
     ctx.save();
     if(state.shake>0)ctx.translate(rand(-state.shake,state.shake),rand(-state.shake,state.shake));
-    const weather=weatherNow();
-    if (weather!==painted) {
-      turning={landscape, weather:painted, at:performance.now()};
-      painted=weather; landscape=maps.background(scenario,weather);
-    }
-    const turned=turning?clamp((performance.now()-turning.at)/WEATHER_TURN,0,1):1;
-    if (turned>=1) turning=null;
-    if (turning) { ctx.drawImage(turning.landscape,0,0); ctx.globalAlpha=turned; }
-    ctx.drawImage(landscape,0,0); ctx.globalAlpha=1;
+    turnWeather();
+    maps.paintSky(ctx,scenario,air,state.time);
+    ctx.drawImage(landscape.land,0,0);
+    maps.haze(ctx,air);
+    ctx.drawImage(landscape.front,0,0);
     ctx.drawImage(craterField,0,0);
-    maps.ambient(ctx,scenario,state.time,weather);
+    maps.ambient(ctx,scenario,state.time,1-Math.max(...Object.values(air)));
     for(const slice of walls.slices(scenario.theme,maps.material(scenario.theme),state.health))slice.draw(ctx);
     drawDefences();
     reactions.drawStains(ctx,state.fx);
@@ -1490,8 +1500,7 @@
       ctx.save();ctx.translate(hat.x,hat.y);ctx.rotate(state.time*hat.spin);
       ellipse(ctx,0,2,9,3,"#2a241e");ctx.fillStyle=hat.color;ctx.fillRect(-5,-6,10,8);ctx.restore();
     }
-    if (turning) drawWeather(turning.weather,1-turned);
-    drawWeather(weather,turned);
+    for (const kind in air) drawWeather(kind,air[kind]);
     drawControls();
     drawChampionBar();
     if(state.party) drawVictoryTitle();
@@ -1663,16 +1672,21 @@
   }
   const darkness=document.createElement("canvas"); darkness.width=W/4; darkness.height=H/4;
   function drawWeather(weather,strength) {
-    if(!weather||strength<=0)return;
+    if(strength<=0)return;
     ctx.save();ctx.globalAlpha=strength;
     if(weather==="night") {
+      // Low red light washes over the field as the sun goes down or comes up.
+      ctx.globalCompositeOperation="multiply";ctx.globalAlpha=Math.sin(strength*Math.PI)*.6;
+      ctx.fillStyle="#ffa66b";ctx.fillRect(0,0,W,H);
+      ctx.globalCompositeOperation="source-over";ctx.globalAlpha=clamp((strength-.2)/.8,0,1);
       // A dark veil with holes cut by lanterns, muzzle flashes and shell bursts.
       const c=darkness.getContext("2d");
       c.globalCompositeOperation="source-over";c.clearRect(0,0,W/4,H/4);c.fillStyle="rgba(10,18,44,.64)";c.fillRect(0,0,W/4,H/4);
       c.globalCompositeOperation="destination-out";
       const light=(x,y,r,strength=1)=>{const g=c.createRadialGradient(x/4,y/4,0,x/4,y/4,r/4);g.addColorStop(0,`rgba(0,0,0,${strength})`);g.addColorStop(1,"rgba(0,0,0,0)");c.fillStyle=g;c.fillRect((x-r)/4,(y-r)/4,r/2,r/2);};
-      light(maps.moon.x,maps.moon.y,maps.moon.r*3);
-      light(maps.moon.x,maps.moon.y,maps.moon.r*1.6);
+      const moon=maps.moonAt(strength), risen=clamp((strength-.5)/.5,0,1);
+      light(moon.x,moon.y,moon.r*3,risen);
+      light(moon.x,moon.y,moon.r*1.6,risen);
       light(200,430,420,.8);
       for(const y of LANES) light(620,y,170,.75);
       for(const b of state.branches) if(b.since<.15) light(b.x+60,b.y,260);
@@ -1685,6 +1699,8 @@
       const tone=weather==="dust"?"212,188,146":"226,229,220";
       const g=ctx.createLinearGradient(700,0,W,0);g.addColorStop(0,`rgba(${tone},0)`);g.addColorStop(.55,`rgba(${tone},.62)`);g.addColorStop(1,`rgba(${tone},.9)`);
       const near=LANES[0]-15;
+      // The bank advances from the enemy's side.
+      ctx.translate((1-strength)*(W-700),0);
       ctx.fillStyle=g;
       // The bank thins out upward, so it has no hard edge against the hills.
       for(let i=0;i<14;i++){ctx.globalAlpha=(i+1)/15*strength;ctx.fillRect(700,near-190+i*9,W-700,9);}
@@ -1693,7 +1709,8 @@
     } else if(weather==="rain") {
       ctx.fillStyle="rgba(48,62,86,.2)";ctx.fillRect(0,0,W,H);
       ctx.strokeStyle="rgba(214,226,240,.55)";ctx.lineWidth=1.2;ctx.beginPath();
-      for(let i=0;i<220;i++){const x=(i*137+state.time*220)%(W+100)-50,y=(i*311+state.time*900)%H;ctx.moveTo(x,y);ctx.lineTo(x-5,y+20);}
+      // A few drops at first, then a downpour.
+      for(let i=0;i<220*strength;i++){const x=(i*137+state.time*220)%(W+100)-50,y=(i*311+state.time*900)%H;ctx.moveTo(x,y);ctx.lineTo(x-5,y+20);}
       ctx.stroke();
     }
     ctx.restore();

@@ -15,7 +15,7 @@ canvas{display:block;touch-action:none;cursor:crosshair}
 
 /* The battlefield fills the screen; camera.js sizes and places the canvas. */
 .app{position:relative;width:100%;height:100dvh;overflow:hidden}
-.battle-frame{position:absolute;inset:0;overflow:hidden;transition:background-color 2.5s}
+.battle-frame{position:absolute;inset:0;overflow:hidden}
 #battlefield{position:absolute}
 
 /* In-game information */
