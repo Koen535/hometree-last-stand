@@ -88,8 +88,8 @@
   // How far each weather has set in, 0 to 1, and the same eased for drawing.
   const setIn = {night:0, fog:0, dust:0, rain:0}, air = {...setIn};
   let airClock = 0, skyShade = "";
-  // Shell holes stay in the ground for the rest of the battle.
-  const craterField = document.createElement("canvas"); craterField.width = W; craterField.height = H;
+  // Shell holes linger for half a minute, then fade back into the field.
+  const CRATER = {stays:30, fade:8};
   const craters = [];
   const rand = (a,b) => a + Math.random() * (b-a);
   const clamp = (n,a,b) => Math.max(a,Math.min(b,n));
@@ -181,7 +181,7 @@
     $("hold-name").textContent = scenario.title;
     $("hold-year").textContent = scenario.at ? scenario.year.replace(/^[A-Za-z]+ /,"") : "LEGEND";
     for (const kind in setIn) setIn[kind]=air[kind]=0;
-    craterField.getContext("2d").clearRect(0,0,W,H); craters.length=0;
+    craters.length=0;
     $("fallen-text").textContent = scenario.fallen;
     canvas.setAttribute("aria-label",`${scenario.title} battlefield. Press 1, 2 or 3 to recruit to a lane. Hover or tap a gun position to choose a weapon, and point at enemies to fire.`);
     message(scoutReport());
@@ -604,8 +604,9 @@
     reactions.smoke(state.fx,from.x,from.y,smokeAngle,w.smoke);
     if (w.mechanic!=="bullets") state.shake=Math.max(state.shake,1.5);
     const [name,rate]=w.sound;
-    // Rifle squads with smokeless powder crack rather than boom.
-    sound(name==="rifle"&&w.smoke<.3?"smokeless":name,{x:branch.x,rate});
+    // Riflemen on the works sound like the companies in front of them.
+    if (w.art==="squad"||w.art==="scout") rifleShot(scenario.defender,{x:branch.x, rate:scenario.rifle.pitch});
+    else sound(name,{x:branch.x,rate});
   }
   // Sends one discharge on its way. Guns of both sides fire through here, so their shot behaves alike.
   function launch(w,from,target,floor,tag) {
@@ -669,10 +670,20 @@
   function crater(x,y,splash) {
     if (!(splash>=48) || y<LANES[0]-30 || x<TREE+90) return;
     const r=clamp(splash*.28,13,32)*rand(.85,1.15);
-    // A second hit in the same spot barely changes the hole, and dense fire mustn't turn the ground black.
-    if (craters.length>=260 || craters.some(o=>Math.hypot(o.x-x,(o.y-y)*2)<Math.max(r,o.r)*.8)) return;
-    craters.push({x,y,r});
-    paintCrater(craterField.getContext("2d"),x,y+4,r);
+    // A second hit in the same spot only freshens the hole, so dense fire doesn't turn the ground black.
+    const old=craters.find(o=>Math.hypot(o.x-x,(o.y-y)*2)<Math.max(r,o.r)*.8);
+    if (old) { old.born=state.time; return; }
+    const art=document.createElement("canvas"); art.width=Math.ceil(r*4.6); art.height=Math.ceil(r*2.2);
+    paintCrater(art.getContext("2d"),art.width/2,art.height/2,r);
+    craters.push({x,y,r,art,born:state.time});
+  }
+  function drawCraters() {
+    while (craters.length && state.time-craters[0].born>=CRATER.stays+CRATER.fade) craters.shift();
+    for (const o of craters) {
+      ctx.globalAlpha=clamp((CRATER.stays+CRATER.fade-(state.time-o.born))/CRATER.fade,0,1);
+      if (ctx.globalAlpha>0) ctx.drawImage(o.art,o.x-o.art.width/2,o.y+4-o.art.height/2);
+    }
+    ctx.globalAlpha=1;
   }
   function paintCrater(c,x,y,r) {
     const oval=(color,px,py,rx,ry)=>{c.fillStyle=color;c.beginPath();c.ellipse(px,py,rx,ry,0,0,Math.PI*2);c.fill();};
@@ -1454,7 +1465,7 @@
     ctx.drawImage(landscape.land,0,0);
     maps.haze(ctx,air);
     ctx.drawImage(landscape.front,0,0);
-    ctx.drawImage(craterField,0,0);
+    drawCraters();
     maps.ambient(ctx,scenario,state.time,1-Math.max(...Object.values(air)));
     for(const slice of walls.slices(scenario.theme,maps.material(scenario.theme),state.health))slice.draw(ctx);
     drawDefences();
@@ -1528,13 +1539,18 @@
       const actors=level?Array.from({length:pieces},(_,i)=>{
         const across=-6+i*12/(pieces-1), x=661+across*3.4, y=lane+across*GROUND.step;
         const standing=(i*5%pieces+.5)/pieces<state.cover[index]/works.levels[level].hp;
-        return {y:y+2, draw:()=>works.drawParapet(ctx,scenario.id,level,x,y+3,i,standing)};
+        // Two overlapping courses close the gaps, so the cover reads as one solid wall.
+        const size=(level>1?1.45:1.3)*figureSize()/1.3;
+        return {y:y+2, draw:()=>{
+          works.drawParapet(ctx,scenario.id,level,x-2,y-4,i*2,standing,size);
+          works.drawParapet(ctx,scenario.id,level,x,y+3,i*2+1,standing,size);
+        }};
       }):[];
       // Each belt stands just inside the ground where it first slows the attackers.
       for (let row=1;row<=level-works.walls;row++) for (let i=0;i<stakes;i++) {
         const across=-5+i*10/(stakes-1), x=BELT_FROM+row*SLOW_STEP-20+across*3.4, y=lane+across*GROUND.step;
         // Rows the sappers have cut lie flattened until the wave is over.
-        actors.push({y, draw:()=>row<=rowsIn(index)?works.drawBelt(ctx,scenario.id,x,y+3,i,state.time):works.drawParapet(ctx,scenario.id,level,x,y+3,i,false)});
+        actors.push({y, draw:()=>row<=rowsIn(index)?works.drawBelt(ctx,scenario.id,x,y+3,i,state.time,figureSize()):works.drawParapet(ctx,scenario.id,level,x,y+3,i,false)});
       }
       return actors;
     });

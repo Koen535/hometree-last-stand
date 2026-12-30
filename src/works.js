@@ -68,7 +68,7 @@ window.HometreeWorks = (() => {
       ellipse(c, x - 2, y - 22 + i % 2 * 2, 6, 4, "#a9a798");
     },
     horses(c, x, y, i) {
-      if (i % 3 === 1) {
+      if (i % 6 === 1) {
         ellipse(c, x, y - 7, 16, 9, "#6f4a31"); line(c, x - 9, y - 9, x - 18, y - 2, "#6f4a31", 7); ellipse(c, x - 19, y - 2, 6, 3.5, "#5a3a26");
         line(c, x + 6, y - 6, x + 19, y - 14, "#4a3020", 3); line(c, x + 9, y - 3, x + 22, y - 5, "#4a3020", 3); line(c, x + 13, y - 8, x + 20, y + 1, "#1f1a15", 2.5);
       } else {
@@ -120,10 +120,12 @@ window.HometreeWorks = (() => {
   };
 
   /** One piece of a company's breastwork at this level, or the rubble where it was shot away. */
-  function drawParapet(c, id, level, x, y, i, standing) {
+  function drawParapet(c, id, level, x, y, i, standing, size = 1) {
     if (!standing) { ellipse(c, x - 3, y, 7, 2.5, "#6d5a3c"); ellipse(c, x + 5, y + 2, 4, 2, "#8a7650"); return; }
-    ellipse(c, x + 2, y + 1, 10 + level, 3 + level * .5, "#2f3a2444");
-    parapets[plan(id)[level < walls ? 0 : 1][0]](c, x, y, i);
+    ellipse(c, x + 2, y + 1, (10 + level) * size, (3 + level * .5) * size, "#2f3a2444");
+    c.save(); c.translate(x, y); c.scale(size, size);
+    parapets[plan(id)[level < walls ? 0 : 1][0]](c, 0, 0, i);
+    c.restore();
   }
 
   const obstacles = {
@@ -194,7 +196,11 @@ window.HometreeWorks = (() => {
     }
   };
 
-  function drawBelt(c, id, x, y, i, time = 0) { obstacles[plan(id)[2][0]](c, x, y, i, time); }
+  function drawBelt(c, id, x, y, i, time = 0, size = 1) {
+    c.save(); c.translate(x, y); c.scale(size, size);
+    obstacles[plan(id)[2][0]](c, 0, 0, i, time);
+    c.restore();
+  }
 
   return {levels, walls, upgrade, drawParapet, drawBelt};
 })();
