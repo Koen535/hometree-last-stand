@@ -429,7 +429,7 @@
     message(`${next.name} raised before the ${laneNames[lane]} company.`);
     sound("build"); sync();
   }
-  // Enemy fire is softened for green troops, by the flag and by breastworks.
+  // Enemy fire is softened for green troops, by the flag and by breastworks, which are no help hand to hand.
   function hurt(d,damage,source) {
     report.taken(source,Math.min(Math.max(d.hp,0),damage),d.hp>0&&d.hp<=damage);
     d.hp-=damage;
@@ -837,7 +837,9 @@
     if (army.zulu ? !isZuluGunner(e) : army.irregular && !army.firearms) return false;
     e.range??=rand(...VOLLEY.range);
     const lane=nearestLane(e.y);
-    const men=screened(line.filter(({d,pos})=>d.hp>0 && e.x-pos.x>28 && e.x-pos.x<e.range && nearestLane(pos.y)===lane));
+    // A man already levelling his rifle isn't put off by being knocked back a pace.
+    const reach=e.range+(e.aim===undefined?0:60);
+    const men=screened(line.filter(({d,pos})=>d.hp>0 && e.x-pos.x>28 && e.x-pos.x<reach && nearestLane(pos.y)===lane));
     if (!men.length) return false;
     e.stance="aim";
     e.rounds??=VOLLEY.rounds; e.aim??=rand(.4,1.3); e.aim-=dt;
@@ -928,7 +930,9 @@
   const BREAKTHROUGH = {line:BELT_FROM};
   function hunt(e,dt) {
     e.hunting=false;
-    if (e.x>BREAKTHROUGH.line) return false;
+    // Once through he stays on the hunt, or he would dither back and forth across the line.
+    if (!e.broke && e.x>BREAKTHROUGH.line) return false;
+    e.broke=true;
     let prey=null, near=Infinity;
     for (const d of defendersOnField()) {
       if (d.hp<=0) continue;
@@ -980,7 +984,7 @@
         // Anyone who has pushed in too close gives ground until there is room to thrust.
         if (Math.abs(e.x-soldierX)<reach-6) e.x+=clamp(soldierX+side*(reach-4)-e.x,-40*dt,40*dt);
         if(e.attack<=0) {
-          hurt(soldier,(e.type==="champion"?110:e.type==="boss"?60:e.type==="armored"?22:e.mounted?18:14)*harshness*harm()*shelter(soldier),"Enemy blades"); e.attack=1.15; e.strike=STRIKE;
+          hurt(soldier,(e.type==="champion"?110:e.type==="boss"?60:e.type==="armored"?22:e.mounted?18:14)*harshness*harm(),"Enemy blades"); e.attack=1.15; e.strike=STRIKE;
           sound("melee",{x:e.x});
           soldier.lean=-.25; soldier.cause=undefined; reactions.spray(state.fx,soldierX,positionOf(soldier).y,27,-1,7); if(Math.random()<.5) sound("pain",{x:soldierX,rate:1.05});
         }
@@ -1297,7 +1301,10 @@
     const size=figureSize();
     ellipse(ctx,x,y+2,(options.kind==="cavalry"||options.mounted?26:13)*(options.scale||1)*size,4*size,"#2f3a2444");
     ctx.save();ctx.translate(x,y-(unit.z||0));ctx.rotate(unit.lean||0);ctx.scale(size,size);
-    drawSoldier(ctx,0,0,{...options,time:state.time,seed:unit.seed});
+    // The stride is carried from frame to frame, so the legs don't jump when a march turns into a charge.
+    const now=state.time, pace=options.charging?12:7;
+    unit.stride=(unit.stride??now*pace)+clamp(now-(unit.strideAt??now),0,.1)*pace; unit.strideAt=now;
+    drawSoldier(ctx,0,0,{...options,time:now,stride:unit.stride,seed:unit.seed});
     ctx.restore();
   }
   function paintBody(c,body,x,y) {
@@ -1513,12 +1520,15 @@
     const kind=boss?"flag":champion?"infantry":drawnAs(e.type);
     const top=e.y-(e.z||0)-healthBarHeight(kind,e.mounted)*scale*figureSize();
     const facing=e.face||-1;
+    // Brief halts and nudges don't snap his legs straight and back again.
+    if(e.moving) e.movedAt=state.time;
+    const moving=state.time-e.movedAt<.15;
     // A sapper raises his grenade just before he lets fly, and swings his shovel at close quarters.
     const sniping=!state.party&&hidden(e);
     const pose=state.party&&!e.moving?"cheer":e.type!=="sapper"?e.stance:e.strike||e.atWall||e.cutting?"dig":e.aim<.6&&e.bombs>0&&!e.moving?"throw":"carry";
     if(e.type==="officer"&&!state.party) drawRally(e);
     if(e.appear) ctx.globalAlpha=1-e.appear/APPEAR;
-    drawUnit(e,e.x,e.y,{army:armyOf(e),kind,pose,mounted:e.mounted,kneel:pose==="aim"&&(sniping||kneels(e)),rifle:!state.party&&!e.storm&&!e.atWall&&(e.type==="sniper"||isZuluGunner(e)),charging:pose===undefined&&((e.charging&&e.moving)||(e.atWall&&!e.mounted)),moving:e.moving,facing,hit:e.hit,flash:e.flash>0?1:0,scale,stab:stabbing(e)});
+    drawUnit(e,e.x,e.y,{army:armyOf(e),kind,pose,mounted:e.mounted,kneel:pose==="aim"&&(sniping||kneels(e)),rifle:!state.party&&!e.storm&&!e.atWall&&(e.type==="sniper"||isZuluGunner(e)),charging:pose===undefined&&((e.charging&&moving)||(e.atWall&&!e.mounted)),moving,facing,hit:e.hit,flash:e.flash>0?1:0,scale,stab:stabbing(e)});
     ctx.globalAlpha=1;
     if(state.party) return;
     if(sniping) drawHide(e);
