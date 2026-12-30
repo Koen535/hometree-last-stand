@@ -42,12 +42,14 @@
   const heroPosition = () => ({x:520, y:LANES[1]-spread(75)});
   // On top of each scenario's own gold, so the first wave meets a gun and a firm line.
   const WAR_CHEST = 250, STARTING_MEN = 2;
-  // Attackers grow tougher every wave, and faster towards the end of the campaign.
-  const HP_GROWTH = .05, HP_SURGE = .006;
+  // Attackers grow a little tougher each wave until wave eleven; after that only their numbers grow.
+  const HP_GROWTH = .03, HP_PLATEAU = 10;
   // The opening waves are green troops: weaker, and hitting softer, until wave six.
   const greenness = wave => Math.min(1, .6+.08*(wave-1));
+  // From wave eleven the attackers tire: each wave they hit a little softer.
+  const WEARY = .035, weariness = wave => 1-WEARY*clamp(wave-10,0,10);
   // Each man is worth less as the armies swell, so the treasury never runs away.
-  const BOUNTY_FADE = .09;
+  const BOUNTY_FADE = .06;
   // Places from which attackers can strike the wall: two deep along its whole length.
   const SLOT_ROWS = 10, SLOT_COLUMNS = 2;
   const slotY = slot => GROUND.slotTop+Math.floor(slot/SLOT_COLUMNS)*GROUND.slotStep+(slot%SLOT_COLUMNS)*7;
@@ -333,8 +335,8 @@
   function gunCount() {
     if (!enemyPark().field) return 0;
     const {wave, plan}=state;
-    const battery=wave<5 ? 0 : wave<9 ? 1 : wave<14 ? 2 : 3;
-    return Math.min(4, battery+(plan.modifier==="bombardment"||wave===FINAL_WAVE ? 1 : 0));
+    const battery=wave<5 ? 0 : wave<10 ? 1 : wave<16 ? 2 : 3;
+    return Math.min(3, battery+(plan.modifier==="bombardment"||wave===FINAL_WAVE ? 1 : 0));
   }
   function rollInGuns() {
     const first=Math.floor(Math.random()*3), park=enemyPark();
@@ -342,7 +344,7 @@
       const lane=(first+i)%3, spec=park[kind], role=PIECES[kind];
       addEnemy(90000+state.wave*10+i,"gun",lane,false,W+50+i*70,LANES[lane]+(i>2?-28:0)+rand(-10,10));
       const gun=state.enemies.at(-1), hp=gun.hp*role.hp;
-      Object.assign(gun,{lane, kind, spec, crew:spec.crew||enemyArmy(), hp, maxHp:hp, stop:rand(...role.stop), reload:.8+i*.8, supply:role.supply, aimed:0, since:99, armor:.8, speed:role.speed});
+      Object.assign(gun,{lane, kind, spec, crew:spec.crew||enemyArmy(), hp, maxHp:hp, stop:rand(...role.stop), reload:.8+i*.8, supply:role.supply, aimed:0, since:99, armor:1, speed:role.speed});
     });
   }
   function updateGun(e,dt) {
@@ -430,9 +432,9 @@
     if (p.works && p.x<=walls.at(p.ground)+10) { if (!standing()) state.health=Math.max(0,state.health-p.damage*SIEGE.tree*soft()); reactions.impact(state.fx,p.x,p.y,1,-1); p.life=0; }
     else if (p.vy>0 && p.y>=p.floor) { hitGround(p); p.life=0; }
   }
-  const soft = () => greenness(state.wave);
+  const soft = () => greenness(state.wave)*weariness(state.wave);
   const blastForce = off => 1-(1-FALLOFF.edge)*clamp((off-FALLOFF.core)/(1-FALLOFF.core),0,1);
-  const BLAST_VICTIMS = 6;
+  const BLAST_VICTIMS = 8;
   function blastTargets(units,at,radius,position) {
     return units.filter(unit=>unit.hp>0)
       .map(unit=>({unit,off:distance(position(unit),at)/radius}))
@@ -440,7 +442,7 @@
   }
   const pelletForce = p => Math.max(.35,1-p.travel/1200*.65);
   function addEnemy(id,type,lane,mounted,x,y) {
-    const modifier=state.plan.modifier, past=state.wave-1, growth=1+HP_GROWTH*past+HP_SURGE*past*past;
+    const modifier=state.plan.modifier, growth=1+HP_GROWTH*Math.min(state.wave-1,HP_PLATEAU);
     const base=stats[type];
     const hp=(type==="champion"?scenario.champion.hp:type==="boss"?base.hp+150*state.wave:base.hp*growth*greenness(state.wave))*(modifier==="veterans"?1.2:1);
     // Mounted officers keep pace with the horsemen around them; the general takes his time.
@@ -448,7 +450,7 @@
     const speed=(pace+(type==="champion"?0:Math.min(20,1.3*state.wave)))*rand(.92,1.08)*(modifier==="march"?1.2:1);
     state.enemies.push({id,x,y,lane,type,mounted,hp,maxHp:hp,
       speed,baseSpeed:speed,charging:false,
-      attack:rand(.2,1.5),heal:rand(0,1), muster:6, hit:0, seed:rand(0,10), armor:type==="champion"?.8:type==="armored"?.6:1, volleyHits:new Set()});
+      attack:rand(.2,1.5),heal:rand(0,1), muster:6, hit:0, seed:rand(0,10), armor:type==="champion"?.9:type==="armored"?.75:1, volleyHits:new Set()});
   }
   function spawnEnemy() {
     let {type,lane,mounted}=state.plan.roster[state.spawned];
@@ -519,13 +521,13 @@
       state.projectiles.push({x:from.x,y:from.y,px:from.x,py:from.y,vx,vy,gravity,flight,kind:"lob",damage:w.damage,splash:w.splash,target:at,life:6,travel:0,volley,...tag});
       smokeAngle=Math.atan2(vy,vx);
     }
-    else add(angle,w.mechanic==="round"?"round":"bullet",w.damage,w.speed);
+    else add(angle,w.mechanic==="round"?"round":"bullet",w.damage,w.speed,{pierce:w.pierce});
     return smokeAngle;
   }
   function damageEnemy(enemy,amount,cause="bullet",direction=1) {
     if (enemy.hp<=0) return;
-    // The gun shield turns most bullets.
-    if (enemy.type==="gun"&&cause==="bullet") amount*=.35;
+    // The gun shield turns some bullets.
+    if (enemy.type==="gun"&&cause==="bullet") amount*=.75;
     enemy.hp-=amount*enemy.armor; enemy.hit=.12;
     if (enemy.hp<=0) {
       silenceBugle(enemy);
@@ -610,8 +612,8 @@
           e.volleyHits.add(p.volley);
           const falloff=p.kind==="pellet"?pelletForce(p):1;
           damageEnemy(e,p.damage*falloff,p.kind==="rifle"?"bullet":p.kind); sound("flesh",{x:e.x});
-          // Solid shot ploughs on through the ranks; everything else stops in the man it hits.
-          if (p.kind!=="round" || (p.pierced=(p.pierced||0)+1)>=6) { p.life=0; break; }
+          // Solid shot ploughs on through the ranks and machine-gun rounds pass into a second man; the rest stop in the man they hit.
+          if ((p.pierced=(p.pierced||0)+1) >= (p.kind==="round"?6:p.pierce||1) || gun) { p.life=0; break; }
         }
       }
       if (p.life>0 && p.vy>0 && p.y>=p.floor) { hitGround(p); p.life=0; }
@@ -816,7 +818,7 @@
     const line=defendersOnField().map(d=>({d, pos:positionOf(d)}));
     const buglers=state.enemies.filter(e=>(e.type==="bugler"||e.type==="champion")&&e.hp>0);
     const officers=state.enemies.filter(e=>e.type==="officer"&&e.hp>0);
-    const taken=takenSlots(), soft=greenness(state.wave);
+    const taken=takenSlots(), harshness=soft();
     for (const e of state.enemies) {
       if (e.hp<=0) continue;
       if (e.type==="gun") { updateGun(e,dt); continue; }
@@ -827,7 +829,7 @@
       if (e.type==="champion") lead(e,dt);
       if (e.type==="flag") {
         e.heal-=dt;
-        if (e.heal<=0) { for(const ally of state.enemies) if(ally!==e&&ally.hp>0&&ally.hp<ally.maxHp&&distance(e,ally)<130) ally.hp=Math.min(ally.maxHp,ally.hp+6+.4*state.wave); e.heal=1; }
+        if (e.heal<=0) { for(const ally of state.enemies) if(ally!==e&&ally.hp>0&&ally.hp<ally.maxHp&&distance(e,ally)<130) ally.hp=Math.min(ally.maxHp,ally.hp+6); e.heal=1; }
       }
       let soldier=null, soldierX=-Infinity;
       const reach=meleeGap(e);
@@ -845,7 +847,7 @@
         // Anyone who has pushed in too close gives ground until there is room to thrust.
         if (Math.abs(e.x-soldierX)<reach-6) e.x+=clamp(soldierX+side*(reach-4)-e.x,-40*dt,40*dt);
         if(e.attack<=0) {
-          soldier.hp-=(e.type==="champion"?110:e.type==="boss"?60:e.type==="armored"?22:e.mounted?18:14)*soft*harm()*shelter(soldier); e.attack=1.15; e.strike=STRIKE;
+          soldier.hp-=(e.type==="champion"?110:e.type==="boss"?60:e.type==="armored"?22:e.mounted?18:14)*harshness*harm()*shelter(soldier); e.attack=1.15; e.strike=STRIKE;
           sound("melee",{x:e.x});
           soldier.lean=-.25; soldier.cause=undefined; reactions.spray(state.fx,soldierX,positionOf(soldier).y,27,-1,7); if(Math.random()<.5) sound("pain",{x:soldierX,rate:1.05});
         }
@@ -876,7 +878,7 @@
       e.atWall=goal.striking && e.x<=goal.x+1;
       if(e.atWall && e.attack<=0 && !standing()) {
         const at=walls.at(e.y);
-        state.health=Math.max(0,state.health-stats[e.type].damage*soft); e.attack=1.5; e.strike=STRIKE;
+        state.health=Math.max(0,state.health-stats[e.type].damage*harshness); e.attack=1.5; e.strike=STRIKE;
         state.shake=Math.max(state.shake,e.type==="boss"||e.type==="champion"?5:1.5); sound("tree",{x:at});
         addEffect(at+2,e.y-22,"rubble",4);
       }

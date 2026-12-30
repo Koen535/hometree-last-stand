@@ -9,11 +9,14 @@ window.HometreeScenarios = (() => {
   // art picks the drawing in artillery.js, sound is [sample, playback rate], smoke is the size of the powder cloud.
   // Heavy guns trade a little blast radius for more damage.
   const HEAVY = {splash:90, damage:1.2, radius:.9};
+  const RAPID_RELOAD = .2, SHRED = 1.6;
   const arm = (mechanic, art, price, reload, damage, speed, extra) => {
     const w = balance({mechanic, art, price, reload, damage, speed, ...extra});
     if (w.splash >= HEAVY.splash) Object.assign(w, {damage:Math.round(w.damage * HEAVY.damage), splash:Math.round(w.splash * HEAVY.radius)});
     const factor = (mechanic==="shrapnel" || (mechanic==="bullets" && w.damage>damage)) ? .9 : w.splash>=50 ? 1.1 : 1;
     w.price = Math.round(price * factor / 10) * 10;
+    // The defenders' rapid-firing guns shred: each round hits harder and carries through into a second man.
+    if (mechanic==="bullets" && reload<=RAPID_RELOAD) Object.assign(w, {damage:Math.round(w.damage * SHRED), pierce:2});
     return w;
   };
   const gatling = sub => arm("bullets", "gatling", 260, .18, 5, 900, {name:"Gatling gun", sub, spread:.024, sound:["machinegun"], smoke:.3});
