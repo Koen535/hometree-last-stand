@@ -34,7 +34,7 @@ Weapon sets are representative of each war rather than an exact order of battle;
 The Vickers and MG 08 use the Hometree Maxim's artwork with a steel-grey finish.
 At Saragarhi the band plays the period *Punjaub March* for either tune effect; the surviving recording used here is by the Welsh Guards, not an Indian army band.
 At Mons a Highland piper plays *Scotland the Brave* for the march and *The Mist Covered Mountains* for healing, using modern instrumental US Air Force recordings.
-At Paardeberg a modern instrumental rendition of the Transvaal anthem is used for both band effects. The band's presence is a gameplay convention, not a claim that one played in the laager.
+At Paardeberg both band effects use *Alte Kameraden*, a German military march, as a generic period march rather than a South African tune. The band's presence is a gameplay convention, not a claim that one played in the laager.
 
 El Herri depicts the French-led rearguard after its attack on the Zaian encampment: the wounded reached Khénifra, while the rearguard and its guns were overrun. Paardeberg begins with the British attacks on the Boer laager; the historical siege ended with Cronjé's surrender. Both are alternate-history last stands. See [El Herri](https://en.wikipedia.org/wiki/Battle_of_El_Herri) and [Paardeberg](https://www.britishbattles.com/great-boer-war/battle-of-paardeberg/).
 
