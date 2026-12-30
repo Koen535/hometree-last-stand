@@ -73,6 +73,28 @@ window.HometreeArtillery = (() => {
   const coatOf = crew => window.HometreeUniforms.armies[crew.army].coat;
   const skinOf = crew => window.HometreeUniforms.armies[crew.army].skin || "#dcb592";
 
+  // The man who serves the muzzle of a front-loading piece. He never leaves it, and is painted before the
+  // barrel so that the muzzle stands in front of him. (hx,hy) is his hand; without it he grounds his rammer.
+  function loader(c, crew, x, hx, hy) {
+    const s = crew.scale, grounded = hx === undefined;
+    c.save(); c.translate(0, -2);
+    if (grounded) {
+      stroke(c, "#8a6a40", 2.2, x + 9 * s, 0, x + 9 * s, -44 * s);
+      box(c, "#4a3a28", x + 9 * s - 3, -44 * s - 6, 6, 7);
+    }
+    gunner(c, x, crew, grounded ? x + 9 * s : hx, grounded ? -23 * s : hy);
+    c.restore();
+  }
+  // The rammer going down the muzzle, from in front, with `drive` running 0..1..0.
+  function ram(c, crew, x, muzzleX, muzzleY, drive) {
+    const head = muzzleX + 1 + (1 - drive) * 13, hand = head + 13;
+    loader(c, crew, x, hand - 2, muzzleY + 2);
+    return () => {
+      stroke(c, "#8a6a40", 2.2, hand + 3, muzzleY, head, muzzleY);
+      box(c, "#4a3a28", head - 2, muzzleY - 3.5, 5, 7);
+    };
+  }
+
   function barrelFrame(c, gun, angle, back, draw) {
     c.save(); c.translate(gun.x, gun.y); c.rotate(angle); c.translate(-back, 0); draw(); c.restore();
   }
@@ -206,6 +228,10 @@ window.HometreeArtillery = (() => {
       const muzzleX = g.x + Math.cos(angle) * g.length - slide, muzzleY = g.y + Math.sin(angle) * g.length;
       gunner(c, -30, crew, -20 + lighting * 4, -16);
       stroke(c, "#5b452c", 1.6, -24, -10, -12 + lighting * 6, -21); oval(c, p > .8 ? "#ffb23e" : "#7a3b22", -12 + lighting * 6, -21, 1.8);
+      const ball = loading > 0 && loading < 1 ? {x:muzzleX + (1 - loading) * 4, y:muzzleY + (1 - loading) * 18} : null;
+      let rammer = null;
+      if (ramming > 0) rammer = ram(c, crew, muzzleX - 2, muzzleX, muzzleY, ramming);
+      else loader(c, crew, muzzleX - 2, ball && ball.x + 4, ball?.y);
       // Oak bed with a chock holding the chamber; no wheels.
       shape(c, "#5f4327", [-24 - slide, -6, 24 - slide, -8, 26 - slide, 0, -26 - slide, 0]);
       box(c, "#86653c", -22 - slide, -6, 45, 2.4);
@@ -219,11 +245,8 @@ window.HometreeArtillery = (() => {
         oval(c, "#171512", 30, 0, 3, 8);
       });
       for (const [x, y] of [[28, -4], [36, -4], [32, -10]]) { oval(c, "#8f8d82", x, y, 4); oval(c, "#b3b0a3", x - 1, y - 1, 1.4); }
-      if (loading > 0 && loading < 1) oval(c, "#9a988c", muzzleX + (1 - loading) * 4, muzzleY + (1 - loading) * 18, 6);
-      if (ramming > 0) {
-        stroke(c, "#8a6a40", 2.2, muzzleX + 20 - ramming * 22, muzzleY, muzzleX + 2 - ramming * 12, muzzleY);
-        oval(c, "#4a3a28", muzzleX + 2 - ramming * 12, muzzleY, 3);
-      }
+      if (ball) oval(c, "#9a988c", ball.x, ball.y, 6);
+      rammer?.();
     },
 
     cannon(c, g, {angle, p, kick, crew, paint}) {
@@ -231,6 +254,9 @@ window.HometreeArtillery = (() => {
       const ramming = there(span(p, .2, .62));
       const muzzleX = g.x + Math.cos(angle) * g.length - slide, muzzleY = g.y + Math.sin(angle) * g.length;
       gunner(c, -32 - slide * .4, crew, -22, -15);
+      let rammer = null;
+      if (ramming > 0) rammer = ram(c, crew, muzzleX - 2, muzzleX, muzzleY, ramming);
+      else loader(c, crew, muzzleX - 2 + slide);
       c.save(); c.translate(-slide, 0);
       shape(c, wood, [-3, -18, 7, -15, -22, -1, -32, 0, -32, -4]);
       stroke(c, "#3a352c", 2, -32, -1, -36, -2);
@@ -244,13 +270,8 @@ window.HometreeArtillery = (() => {
         oval(c, metal.barrel, -16, 0, 2.8); oval(c, metal.band, 35, 0, 1.6, 4);
       });
       wheel(c, 1 - slide, -12, 12, wood, "#2f2b26", slide / 12);
-      if (ramming > 0) {
-        stroke(c, "#8a6a40", 2, muzzleX + 30 - ramming * 30, muzzleY, muzzleX + 4 - ramming * 20, muzzleY);
-        box(c, "#e8e0c6", muzzleX + 1 - ramming * 20, muzzleY - 3, 7, 6);
-        gunner(c, 36, crew, muzzleX + 26 - ramming * 30, muzzleY);
-      } else if (p >= .62) {
-        stroke(c, "#8a6a40", 2, 30, -1, 40, -30); box(c, "#e8e0c6", 38, -35, 5, 7);
-      }
+      if (ramming > 0 && ramming < .5) box(c, "#e8e0c6", muzzleX - 1, muzzleY - 3, 7, 6);
+      rammer?.();
     },
 
     gatling(c, g, {angle, firing, time, kick, crew}) {
@@ -475,7 +496,13 @@ window.HometreeArtillery = (() => {
     // Short light gun that came apart into mule loads.
     mountain(c, g, {angle, p, kick, crew, paint}) {
       const slide = kick * 9, bring = span(p, .25, .65);
-      gunner(c, -27, crew, bring > 0 && bring < 1 ? -22 + bring * 12 : -18, -12, 7);
+      // Some screw guns and mountain howitzers were still charged from the muzzle.
+      const fromFront = paint?.muzzle, ramming = fromFront ? there(span(p, .25, .65)) : 0;
+      const muzzleX = g.x + Math.cos(angle) * g.length - slide, muzzleY = g.y + Math.sin(angle) * g.length;
+      let rammer = null;
+      gunner(c, -27, crew, !fromFront && bring > 0 && bring < 1 ? -22 + bring * 12 : -18, -12, 7);
+      if (ramming > 0) rammer = ram(c, crew, muzzleX - 1, muzzleX, muzzleY, ramming);
+      else if (fromFront) loader(c, crew, muzzleX - 1 + slide);
       shape(c, paint?.carriage || "#6b6f4d",  [-2, -13, 6, -11, -18, 0, -27, 0, -27, -3]);
       barrelFrame(c, g, angle, slide, () => {
         shape(c, "#4a5058", [-11, -6.5, 4, -6, 24, -4.5, 24, 4.5, 4, 6, -11, 6.5]);
@@ -483,7 +510,8 @@ window.HometreeArtillery = (() => {
         box(c, "#22262b", -11, -7, 3, 14); box(c, "#22262b", 21, -5.5, 3, 11);
       });
       wheel(c, 1 - slide * .6, -9, 9, paint?.carriage || "#7a7f58", "#2f2b26", slide / 9);
-      if (bring > 0 && bring < 1) oval(c, "#c9a34c", -22 + bring * 12, -13, 4, 2.6);
+      if (!fromFront && bring > 0 && bring < 1) oval(c, "#c9a34c", -22 + bring * 12, -13, 4, 2.6);
+      rammer?.();
     },
 
     // Reffye's bronze-jacketed bundle of 25 barrels, loaded a plate at a time.
@@ -519,8 +547,12 @@ window.HometreeArtillery = (() => {
 
     // Squat high-angle mortar on a heavy bed, loaded from the muzzle.
     mortar(c, g, {angle, p, kick, crew}) {
-      const drop = span(p, .3, .7), sink = kick * 4;
-      gunner(c, -28, crew, drop > 0 && drop < 1 ? -18 + drop * 14 : -18, drop > 0 && drop < 1 ? -26 - there(drop) * 6 : -14, 5);
+      const drop = span(p, .3, .7), sink = kick * 4, dropping = drop > 0 && drop < 1;
+      const muzzleX = g.x + Math.cos(angle) * g.length, muzzleY = g.y + Math.sin(angle) * g.length;
+      // The bomb is lifted over the mouth and let fall.
+      const bomb = {x:muzzleX + (1 - drop) * 8, y:muzzleY - 10 + drop * 10};
+      gunner(c, -28, crew, -18, -14, 5);
+      loader(c, crew, muzzleX + 10, dropping ? bomb.x + 3 : muzzleX + 4, dropping ? bomb.y : -16);
       barrelFrame(c, g, angle, sink, () => {
         shape(c, "#3f4348", [-9, -8, 17, -9, 20, -10, 20, 10, 17, 9, -9, 8]);
         stroke(c, "#8d949a", 1.6, -6, -5, 17, -6);
@@ -530,7 +562,7 @@ window.HometreeArtillery = (() => {
       box(c, "#4b3823", -22, -3 + sink, 44, 5);
       for (const x of [-16, 0, 16]) oval(c, "#2b2825", x, -1 + sink, 2);
       for (const [x, y] of [[26, -5], [34, -5], [30, -12]]) oval(c, "#33363a", x, y, 4.5);
-      if (drop > 0 && drop < 1) oval(c, "#33363a", -18 + drop * 14, -28 - there(drop) * 6, 4.5);
+      if (dropping) oval(c, "#33363a", bomb.x, bomb.y, 4.5);
     },
 
     howitzer(c, g, {angle, p, kick, crew}) {

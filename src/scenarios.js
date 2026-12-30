@@ -137,7 +137,7 @@ window.HometreeScenarios = (() => {
       modifiers:["fog", "march", "veterans", "marksmen"],
       arms:[
         arm("canister", "cannon", 120, 3.2, 58, 800, {name:"12-pounder Napoleon", sub:"1857 · CANISTER", scatter:65, pellets:12, sound:["canister"], smoke:1.6}),
-        arm("shell", "mountain", 190, 3, 80, 900, {name:"10-pounder Parrott rifle", sub:"1861 · EXPLOSIVE SHELL", scatter:45, splash:56, sound:["breech",1.1], smoke:1.2}),
+        arm("shell", "mountain", 190, 3, 80, 900, {name:"10-pounder Parrott rifle", sub:"1861 · EXPLOSIVE SHELL", scatter:45, splash:56, sound:["breech",1.1],         smoke:1.2, paint:{muzzle:true}}),
         arm("bullets", "gatling", 280, .2, 6, 900, {name:"Ager \"coffee mill\" gun", sub:"1861 · HAND-CRANKED", spread:.028, sound:["machinegun",.9], smoke:.4}),
         arm("shell", "cannon", 420, 2.6, 105, 1200, {name:"3-inch Ordnance rifle", sub:"WROUGHT IRON · ACCURATE", scatter:22, splash:66, sound:["canister",1.2], smoke:1.3, paint:{barrel:"#3a3d40", light:"#777c80", band:"#26282b"}})
       ],
@@ -161,7 +161,7 @@ window.HometreeScenarios = (() => {
         arm("bullets", "scout", 140, .42, 17, 1100, {name:"Scout with Winchester", sub:"WINCHESTER '73 · LEVER ACTION", spread:.016, sound:["rifle",1.2], smoke:.25}),
         arm("round", "sharps", 220, 2.3, 115, 2000, {name:"Buffalo hunter", sub:"SHARPS .50 · PIERCING SHOT", scatter:8, sound:["rifle",.65], smoke:1.1}),
         arm("bullets", "colts", 260, .13, 7, 950, {name:"Trooper's Colts", sub:"TWIN SINGLE ACTION ARMY", spread:.05, sound:["pistol",1.05], smoke:.3}),
-        arm("shell", "mountain", 380, 3, 95, 800, {name:"12-pounder mountain howitzer", sub:"MULE-PACKED · SHELL", scatter:45, splash:72, sound:["canister",1.1], smoke:1.4}),
+        arm("shell", "mountain", 380, 3, 95, 800, {name:"12-pounder mountain howitzer", sub:"MULE-PACKED · SHELL", sound:["canister",1.1], smoke:1.4, paint:{muzzle:true}}),
         arm("bullets", "gatling", 460, .15, 7, 1000, {name:"The Gatling left behind", sub:"HAD CUSTER BROUGHT IT", spread:.026, sound:["machinegun",.95], smoke:.35})
       ],
       unlocks:[1,1,2,4,7,10],
@@ -220,7 +220,7 @@ window.HometreeScenarios = (() => {
       names:{impi:"Impi rush", horns:"Horns of the buffalo", line:"Chest of the buffalo", great:"Great war charge", grenadier:"Veteran regiments", banzai:"Young regiments' dash"},
       modifiers:["night", "marksmen", "veterans", "march"],
       arms:[
-        arm("shell", "mountain", 120, 3, 70, 800, {name:"7-pounder mountain gun", sub:"1873 · COMMON SHELL", scatter:60, splash:52, sound:["breech",1.15], smoke:1}),
+        arm("shell", "mountain", 120, 3, 70, 800, {name:"7-pounder mountain gun", sub:"1873 · COMMON SHELL", scatter:60, splash:52, sound:["breech",1.15], smoke:1, paint:{muzzle:true}}),
         arm("canister", "cannon", 190, 3, 55, 850, {name:"9-pounder RML", sub:"1871 · CASE SHOT", scatter:55, pellets:12, sound:["canister"], smoke:1.4, paint:{barrel:"#4a4e52", light:"#8d949a", band:"#2e3135"}}),
         gatling("1862 · HAND-CRANKED"),
         arm("rocket", "rocket", 400, 2.8, 100, 720, {name:"Hale war rocket", sub:"24-POUNDER · UNRULY", scatter:90, splash:78, sound:["breech",.7], smoke:1.3})
@@ -262,7 +262,7 @@ window.HometreeScenarios = (() => {
       arms:[
         arm("volley", "squad", 120, 2.5, 40, 1300, {name:"Section volley", sub:"MARTINI-HENRY · .450", spread:.022, pellets:4, sound:["rifle",.85], smoke:.8}),
         arm("bullets", "scout", 190, .32, 17, 1200, {name:"Sikh marksman", sub:"INDEPENDENT RAPID FIRE", spread:.02, sound:["rifle",.95], smoke:.5}),
-        arm("shrapnel", "mountain", 330, 2.3, 38, 950, {name:"Kohat mountain battery", sub:"2.5-INCH SCREW GUN", scatter:36, sound:["breech",1.15], smoke:1, paint:{carriage:"#8a7448"}}),
+        arm("shrapnel", "mountain", 330, 2.3, 38, 950, {name:"Kohat mountain battery", sub:"2.5-INCH SCREW GUN", scatter:36, sound:["breech",1.15], smoke:1, paint:{carriage:"#8a7448", muzzle:true}}),
         arm("bullets", "maxim", 440, .09, 6, 1700, {name:"Fort Lockhart Maxim", sub:"RELIEF ACROSS THE RIDGE", spread:.012, sound:["machinegun",1.14], smoke:.12})
       ],
       spots:[[392,546,"wall",90],[268,524,"rock",110],[108,512,"wall",100],[390,434,"rock",80],[230,416,"wall",90],[72,404,"wall",90],[318,332,"tower",70],[120,296,"rock",100],[384,254,"tower",60]],
@@ -455,9 +455,9 @@ window.HometreeScenarios = (() => {
     },
     {
       id:"morhange", title:"Morhange", place:"Lorraine, German Empire", year:"August 1914", at:[-19,66],
-      blurb:"The French Second Army, with Foch's XX Corps, storms up into German Lorraine in blue coats and red trousers. Bavarian Jäger wait on the heights in dug trenches, with the heavy howitzers ranged on every slope below.",
+      blurb:"Foch's XX Corps storms up the slope into German Lorraine in blue coats and red trousers. Bavarian Jäger hold the crest with two machine guns dug into their line and their batteries in the camp behind it. Watch the sky: when the French balloon goes up, their howitzers come looking for your guns.",
       hold:"The Morhange heights", fallen:"The heights are lost and the French pour into Lorraine.", spot:"BATTERY", troops:"Jäger",
-      theme:"morhange", defender:"jager14", enemy:"french14", light:"chasseur14", cavalry:true, gold:340, rifle:rifles.gewehr, tunes:tunes.germany, flagAt:[48,190],
+      theme:"morhange", camp:true, defender:"jager14", enemy:"french14", light:"chasseur14", cavalry:true, gold:340, rifle:rifles.gewehr, tunes:tunes.germany, flagAt:[48,190],
       deck:["line", "bayonet", "grenadier", "banzai", "combined", "cavalry"],
       names:{line:"Red-trousered lines", bayonet:"À la baïonnette!", grenadier:"Massed columns", banzai:"The élan charge", combined:"Corps offensive", cavalry:"Cuirassier charge", great:"The grand offensive"},
       modifiers:["night", "fog", "bombardment", "march", "veterans"],
@@ -467,7 +467,9 @@ window.HometreeScenarios = (() => {
         arm("mortar", "howitzer", 430, 3.3, 130, 0, {name:"10.5 cm leFH 98/09", sub:"LIGHT FIELD HOWITZER", scatter:32, splash:92, sound:["fieldgun",.82], smoke:1.05}),
         arm("mortar", "sfh02", 580, 4.2, 180, 0, {name:"15 cm sFH 02", sub:"HEAVY FIELD HOWITZER", scatter:36, splash:104, sound:["fieldgun",.65], smoke:1.3})
       ],
-      spots:[[392,540,"sacks",90],[252,530,"mound",110],[104,508,"sacks",100],[396,434,"mound",70],[216,418,"sacks",100],[74,384,"roof",110],[318,316,"tower",60],[176,264,"roof",80],[390,250,"deck",60]],
+      // The two nests in the line come first, already manned by MG 08s.
+      spots:[...window.HometreeCamp.NESTS, ...window.HometreeCamp.PITS].map(([x,y]) => [x,y,"deck",60]),
+      start:[[0,1],[1,1]],
       special:{name:"Heavy howitzer barrage", kind:"barrage"},
       commander:"French colonel",
       champion:{name:"General Ferdinand Foch", title:"Commander of the French XX Corps", army:"french14", hp:10000, mounted:true,
@@ -569,7 +571,7 @@ window.HometreeScenarios = (() => {
     hometree:[.9, 1.05], alamo:[1.1, .8], sevastopol:[1.2, .75], gettysburg:[1.1, .8], bighorn:[.9, 1.05],
     gravelotte:[1.4, .6], pleven:[1.2, .78], rorke:[.8, 1.2], khartoum:[.88, 1.18], saragarhi:[.84, 1.12],
     baler:[1, .95], paardenberg:[.95, .97], peking:[.76, 1.32], portarthur:[1.16, .8], mons:[.72, 1.4],
-    liege:[.8, 1.2], tsingtao:[.96, 1.02], elherri:[.76, 1.32], tannenberg:[.9, 1.05], morhange:[.86, 1.02], miyako:[1, 1]
+    liege:[.8, 1.2], tsingtao:[.96, 1.02], elherri:[.76, 1.32], tannenberg:[.9, 1.05], morhange:[.86, 1.12], miyako:[1, 1]
   };
   for (const scenario of list) {
     const [gunnery, strength] = difficulty[scenario.id];
