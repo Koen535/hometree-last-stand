@@ -523,15 +523,30 @@ window.HometreeMaps = (() => {
   const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
   const blend = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
   const paint = (colour, alpha = 1) => `rgba(${colour.map(Math.round)},${alpha})`;
-  const dusk = ["#66598c", "#f0975c"];
+  // Dawn, day, sundown and night. `sunk` is how low the sun has gone: past 1.2 it is out of sight.
+  const hours = [
+    {night:.25, glow:.7, sunk:.55, sunX:1520, sky:["#8d86ae","#f5c6a0"]},
+    {night:0, glow:0, sunk:0, sunX:1370},
+    {night:.25, glow:1, sunk:.6, sunX:950, sky:["#66598c","#f0975c"]},
+    {night:1, glow:0, sunk:1.35, sunX:950, sky:skies.night.sky}
+  ];
 
-  // The sky's two colours part way into any mix of weather; night is reached by way of a red dusk.
-  function skyColours(scenario, air) {
-    let colours = themes[scenario.theme].sky.map(rgb);
-    for (const kind of ["fog", "dust", "rain"]) if (air[kind]) colours = colours.map((colour, i) => blend(colour, rgb(skies[kind].sky[i]), air[kind]));
-    const n = air.night;
-    if (!n) return colours;
-    return colours.map((colour, i) => n < .5 ? blend(colour, rgb(dusk[i]), n * 2) : blend(rgb(dusk[i]), rgb(skies.night.sky[i]), n * 2 - 1));
+  // The light at any moment: each whole step of the clock is the next time of day, starting at dawn.
+  function hour(scenario, clock) {
+    const step = Math.floor(clock) % 4, t = clock % 1, f = t * t * (3 - 2 * t);
+    const from = hours[step], to = hours[(step + 1) % 4], mix = key => from[key] + (to[key] - from[key]) * f;
+    const colours = time => (time.sky || themes[scenario.theme].sky).map(rgb), next = colours(to);
+    return {night:mix("night"), glow:mix("glow"), sunk:mix("sunk"),
+      // The sun crosses back to the east while it is out of sight.
+      sunX:step === 3 ? to.sunX : mix("sunX"),
+      sky:colours(from).map((colour, i) => blend(colour, next[i], f))};
+  }
+
+  // The sky's two colours at this time of day, part way into any weather. Murk shows less after dark.
+  function skyColours(air, day) {
+    let colours = day.sky;
+    for (const kind of ["fog", "dust", "rain"]) if (air[kind]) colours = colours.map((colour, i) => blend(colour, rgb(skies[kind].sky[i]), air[kind] * (1 - .75 * air.night)));
+    return colours;
   }
 
   function puff(c, x, y, s) {
@@ -542,10 +557,10 @@ window.HometreeMaps = (() => {
     c.fill();
   }
 
-  // Painted afresh every frame, so the sun can set and the clouds roll in. `air` holds how far each weather has set in, 0 to 1.
-  function paintSky(c, scenario, air, time) {
-    const theme = themes[scenario.theme], n = air.night, murk = Math.max(air.fog, air.dust, air.rain), glow = Math.sin(n * Math.PI);
-    const [top, bottom] = skyColours(scenario, air);
+  // Painted afresh every frame, so the sun can set and the clouds roll in. `air` holds how far night and each weather have set in, 0 to 1.
+  function paintSky(c, scenario, air, time, day) {
+    const theme = themes[scenario.theme], n = air.night, murk = Math.max(air.fog, air.dust, air.rain), glow = day.glow;
+    const [top, bottom] = skyColours(air, day);
     const gradient = c.createLinearGradient(0, 0, 0, 500 - 240 * n); gradient.addColorStop(0, paint(top)); gradient.addColorStop(1, paint(bottom)); box(c, gradient, 0, 0, W, H);
     // There is only a strip of sky, so the sun and clouds sit higher and smaller, on phones most of all.
     const [high, small] = handset ? [.35, .7] : [.6, .85];
@@ -560,13 +575,13 @@ window.HometreeMaps = (() => {
       oval(c, "#c9d6ff2e", x, y, r * 1.7); oval(c, "#fbf8e6", x, y, r);
       for (const [dx, dy, size] of [[-.35,-.2,.24], [.22,.3,.18], [.3,-.38,.11], [-.12,.45,.09], [.55,.05,.08]]) oval(c, "#d9d6c4", x + dx * r, y + dy * r, size * r);
     }
-    if (n < .75) {
-      const sink = clamp01(n / .65), y = 105 * high + (HORIZON - 105 * high) * sink * sink;
-      const setting = colour => paint(blend(rgb(colour), rgb("#ef7f3d"), clamp01(n * 2.5)));
-      const thin = 1 - Math.max(air.fog, air.dust);
-      c.globalAlpha = 1 - murk; oval(c, setting(theme.halo), 1370, y, (66 + 20 * sink) * small);
-      c.globalAlpha = thin * (1 - air.rain); oval(c, setting(theme.sun), 1370, y, 49 * small);
-      for (const kind of ["fog", "dust"]) if (air[kind]) { c.globalAlpha = air[kind] * (1 - air.rain); oval(c, setting(skies[kind].sun), 1370, y, 49 * small); }
+    if (day.sunk < 1.2) {
+      const sink = day.sunk, x = day.sunX, y = 105 * high + (HORIZON - 105 * high) * sink * sink;
+      const setting = colour => paint(blend(rgb(colour), rgb("#ef7f3d"), glow));
+      const thin = 1 - Math.max(air.fog, air.dust), up = clamp01((1.2 - sink) / .2);
+      c.globalAlpha = up * (1 - murk); oval(c, setting(theme.halo), x, y, (66 + 20 * sink) * small);
+      c.globalAlpha = up * thin * (1 - air.rain); oval(c, setting(theme.sun), x, y, 49 * small);
+      for (const kind of ["fog", "dust"]) if (air[kind]) { c.globalAlpha = up * air[kind] * (1 - air.rain); oval(c, setting(skies[kind].sun), x, y, 49 * small); }
     }
     c.globalAlpha = 1;
     const fair = (1 - n) * (1 - murk);
@@ -670,11 +685,11 @@ window.HometreeMaps = (() => {
 
   // The colour at the top of the painted sky, under the same veil the weather lays over the field.
   const veils = {night:[10,18,44,.64], rain:[48,62,86,.2]};
-  function sky(scenario, air) {
-    let top = skyColours(scenario, air)[0];
-    for (const [kind, [r, g, b, alpha]] of Object.entries(veils)) top = blend(top, [r, g, b], alpha * air[kind]);
+  function sky(air, day) {
+    let top = skyColours(air, day)[0];
+    for (const [kind, [r, g, b, alpha]] of Object.entries(veils)) top = blend(top, [r, g, b], alpha * (kind === "night" ? clamp01((air.night - .2) / .8) : air[kind]));
     return paint(top);
   }
 
-  return {scenery, paintSky, haze, banner, ambient, material, sky, moonAt};
+  return {scenery, paintSky, haze, banner, ambient, material, sky, moonAt, hour};
 })();

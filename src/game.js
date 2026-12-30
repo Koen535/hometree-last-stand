@@ -38,7 +38,8 @@
     mg:{hp:.7, speed:80, stop:[1680,1725], supply:18, gold:40, size:1}
   };
   // Snipers lie up far behind the assault, out of rifle range, and pick off single men.
-  const SNIPER = {spot:[1400,1640], rounds:24, damage:36, odds:.65, first:[1,2], wait:[2.2,2.8]};
+  // A sniper's hit kills outright, so he misses more often than he hits.
+  const SNIPER = {spot:[1400,1640], rounds:24, odds:.2, first:[1,2], wait:[2.2,2.8]};
   // How hard enemy fire hits breastworks and the tree, for each point of its damage.
   const SIEGE = {works:1.5, tree:.025, damage:1.6};
   // The drum band stands right behind the centre company. Larger bands fill more of these places.
@@ -83,11 +84,13 @@
   const $ = id => document.getElementById(id);
   const canvas = $("battlefield"), ctx = canvas.getContext("2d");
   let scenario = scenarios[0], weapons = scenario.arms, landscape = maps.scenery(scenario), paused = false;
-  // Seconds for the sun to set or rise, or for fog, dust or rain to roll in or clear.
-  const WEATHER_TURN = {night:9, fog:7, dust:7, rain:7};
-  // How far each weather has set in, 0 to 1, and the same eased for drawing.
-  const setIn = {night:0, fog:0, dust:0, rain:0}, air = {...setIn};
-  let airClock = 0, skyShade = "";
+  // Seconds for fog, dust or rain to roll in or clear.
+  const WEATHER_TURN = {fog:7, dust:7, rain:7};
+  // How far each weather has set in, 0 to 1, and the same eased for drawing; night follows the time of day.
+  const setIn = {fog:0, dust:0, rain:0}, air = {night:0, ...setIn};
+  let airClock = 0, skyShade = "", day;
+  // Each wave brings the next time of day, which comes on gradually over this many seconds.
+  const DAY_TURN = 40;
   // Shell holes linger for half a minute, then fade back into the field.
   const CRATER = {stays:30, fade:8};
   const craters = [];
@@ -103,7 +106,6 @@
   const armyOf = e => e.crew ? e.crew : e.type==="champion" ? scenario.champion.key : scenario.enemies?.[e.id%scenario.enemies.length] || enemyArmy();
   const defenderOf = s => scenario.defenders?.[Math.floor(s.seed*7)%scenario.defenders.length] || scenario.defender;
   const spotName = () => scenario.spot.toLowerCase();
-  const aSpot = () => `${/^[AEIOU]/.test(scenario.spot)?"AN":"A"} ${scenario.spot}`;
   // Enemy officers drive on everyone near them; the rallying does not stack with a bugle call.
   const RALLY = {radius:170, pace:1.7}, BUGLE_PACE = 1.35;
   // The final rush with the bayonet: it starts once their rounds are fired, or `from` this far short of the works.
@@ -132,11 +134,11 @@
   // Must match the media queries for the phone layout in style.css.
   const phone = matchMedia("(max-height:500px) and (pointer:coarse)");
   const upright = matchMedia("(orientation:portrait) and (max-width:600px) and (pointer:coarse)");
-  const ui = {gold:$("gold"), health:$("health"), bar:$("health-bar"), wave:$("wave"), army:$("army"), type:$("wave-type"), message:$("message"), count:$("battle-count"), hint:$("canvas-hint"), special:$("special")};
+  const ui = {gold:$("gold"), health:$("health"), bar:$("health-bar"), wave:$("wave"), army:$("army"), type:$("wave-type"), message:$("message"), count:$("battle-count"), special:$("special")};
   // Phone screens are small, so men and guns are drawn larger there.
   const figureSize = () => GROUND.figure, gunSize = () => GROUND.gun;
   // Weather is shown in the sky rather than announced.
-  const WEATHERS = new Set(["night","fog","rain"]);
+  const WEATHERS = new Set(["fog","rain"]);
   const modifierOf = plan => plan.modifier && !WEATHERS.has(plan.modifier) && {...modifiers[plan.modifier], ...scenario.modifierText?.[plan.modifier]};
   // The weather over the field: only while a wave is being fought. Some fogs are dust.
   const weatherNow = () => {
@@ -152,8 +154,10 @@
       setIn[kind]=clamp(setIn[kind]+(weather===kind?step:-step),0,1);
       air[kind]=setIn[kind]*setIn[kind]*(3-2*setIn[kind]);
     }
+    state.clock=Math.min(state.wave-1,state.clock+passed/DAY_TURN);
+    day=maps.hour(scenario,state.clock); air.night=day.night;
     // The sky above the painted field is the same colour as its top edge.
-    const shade=maps.sky(scenario,air);
+    const shade=maps.sky(air,day);
     if (shade!==skyShade) canvas.parentElement.style.backgroundColor=skyShade=shade;
   }
 
@@ -168,7 +172,7 @@
       tracers:[], barrage:[], special:0, rapid:0, works:[0,0,0], cut:[0,0,0], cutting:[0,0,0], cover:newCover([0,0,0]),
       band:{level:0, tune:"march", men:[]}, hover:null,
       aim:{x:1200,y:500,active:false}, shake:0, sound:state?state.sound:true, volley:0, cryClock:0, callClock:5,
-      countdown:0, won:false, bugles:[], officer:newOfficer(), grenades:[], hero:null, heroUsed:false, party:null
+      countdown:0, clock:0, won:false, bugles:[], officer:newOfficer(), grenades:[], hero:null, heroUsed:false, party:null
     };
     for (let lane=0;lane<3;lane++) for (let i=0;i<STARTING_MEN;i++) enlist(lane);
     report.begin({scenario:scenario.id, title:scenario.title, mode:"campaign", balance:balanceSheet()});
@@ -184,7 +188,7 @@
     craters.length=0;
     $("fallen-text").textContent = scenario.fallen;
     canvas.setAttribute("aria-label",`${scenario.title} battlefield. Press 1, 2 or 3 to recruit to a lane. Hover or tap a gun position to choose a weapon, and point at enemies to fire.`);
-    message(scoutReport());
+    message("");
     sync();
   }
   // The numbers a report was fought with, so reports from different versions can be told apart.
@@ -200,12 +204,6 @@
   function load(id) {
     scenario=getScenario(id); weapons=scenario.arms; landscape=maps.scenery(scenario);
     reset();
-  }
-  function scoutReport() {
-    const modifier=modifierOf(state.plan);
-    const park=gunCount() ? battery().map(kind=>enemyPark()[kind].name) : [];
-    const guns=[...new Set(park)].map(name=>{ const n=park.filter(other=>other===name).length; return n>1?`${n} × ${name}`:name; });
-    return `Scouts report: ${state.plan.name.toLowerCase()} ${state.plan.frontName}.${guns.length?` Enemy artillery (only your guns can reach it): ${guns.join(", ")}.`:""}${state.plan.roster.some(man=>man.type==="sniper")?" Snipers are with them.":""}${state.plan.boss?` The ${scenario.commander} leads it!`:""}${state.plan.champion?` ${scenario.champion.name} takes the field in person!`:""}${modifier?` ${modifier.name}: ${modifier.note}`:""}`;
   }
   function updateSpecial() {
     const wait=Math.ceil(state.special), ready=state.phase==="battle"&&wait<=0;
@@ -235,7 +233,6 @@
     ui.count.classList.toggle("hidden",state.phase!=="battle");
     syncCount();
     updateSpecial();
-    ui.hint.textContent = state.phase === "prep" ? `+ RECRUITS BEHIND, IMPROVES WORKS AHEAD · HOVER ${aSpot()} FOR GUNS, BAND + HERO FOR SUPPORT` : "";
     syncStart();
     document.querySelector(".battle-frame").classList.toggle("party", !!state.party);
     if (popup) renderPopup();
@@ -282,7 +279,7 @@
   }
   // Wind all day, birds by daylight that fall quiet under fire, and crickets by night.
   function countryside() {
-    const weather=weatherNow(), night=weather==="night";
+    const weather=weatherNow(), night=air.night>.5;
     return {
       wind:weather==="dust"||weather==="rain"?1:.55,
       birds:night?0:(state.phase==="battle"?.35:1)*(weather?.5:1),
@@ -518,7 +515,9 @@
       const t=Math.abs(p.x-p.px)>.01?clamp((pos.x-p.px)/(p.x-p.px),0,1):0;
       if (Math.abs(pos.y-22*size-(p.py+(p.y-p.py)*t))>18*size) continue;
       (d.volleyHits??=new Set()).add(p.volley);
-      wound(d,p.damage*(p.kind==="pellet"?pelletForce(p):1),"bullet",p.source);
+      // The hero survives one sniper's bullet, but not a second.
+      if (p.kill) { hurt(d,d.kind==="hero"?d.maxHp/2:d.hp,p.source); d.cause="bullet"; }
+      else wound(d,p.damage*(p.kind==="pellet"?pelletForce(p):1),"bullet",p.source);
       reactions.spray(state.fx,pos.x,pos.y,27,-1,4);
       if (Math.random()<.2) sound("pain",{x:pos.x});
       if (p.kind!=="round" || (p.pierced=(p.pierced||0)+1)>=6) { p.life=0; return; }
@@ -709,6 +708,9 @@
   }
   function updateProjectiles(dt) {
     let line;
+    // The historical general stops whatever strikes him, so he is checked before the men around him.
+    const generals=state.enemies.filter(e=>e.type==="champion"&&e.hp>0);
+    const foes=generals.length?[...generals,...state.enemies]:state.enemies;
     for (const p of state.projectiles) {
       p.px=p.x; p.py=p.y; p.x+=p.vx*dt; p.y+=p.vy*dt; p.travel+=Math.hypot(p.vx,p.vy)*dt; p.life-=dt;
       if (p.kind==="shell") {
@@ -744,21 +746,23 @@
         explode(at.x,Math.min(at.y,650),p.damage,p.splash,p.source); p.life=0; continue;
       }
       if (explosive || p.kind==="shell") continue;
-      for (const e of state.enemies) {
+      for (const e of foes) {
         if (e.hp<=0 || e.volleyHits.has(p.volley)) continue;
         const hitX=clamp(e.x,Math.min(p.px,p.x)-12,Math.max(p.px,p.x)+12);
         const t=Math.abs(p.x-p.px)>0.01?clamp((hitX-p.px)/(p.x-p.px),0,1):0;
         const hitY=p.py+(p.y-p.py)*t;
         const big=(e.type==="champion"?1.6:e.type==="boss"?1.45:1)*figureSize();
-        const gun=e.type==="gun";
+        const gun=e.type==="gun", general=e.type==="champion";
+        // His whole figure catches bullets, from boots to hat.
+        const middle=general?28:20, reachY=general?28:e.mounted?27:20;
         // Rifle fire can't touch a gun behind its shield; only artillery and machine guns reach it.
         if (gun && (p.kind==="rifle" || p.smallArm)) continue;
-        if (Math.abs(e.x-hitX)<(gun?30*PIECES[e.kind].size*gunSize():15*big) && Math.abs((e.y-20*big-(e.z||0))-hitY)<(e.mounted?27:20)*big) {
+        if (Math.abs(e.x-hitX)<(gun?30*PIECES[e.kind].size*gunSize():15*big) && Math.abs((e.y-middle*big-(e.z||0))-hitY)<reachY*big) {
           e.volleyHits.add(p.volley);
           const falloff=p.kind==="pellet"?pelletForce(p):1;
           damageEnemy(e,p.damage*falloff,p.kind==="rifle"?"bullet":p.kind,1,p.source); sound(gun&&p.kind!=="round"?"ricochet":"flesh",{x:e.x});
           // Solid shot ploughs on through the ranks and machine-gun rounds pass into a second man; the rest stop in the man they hit.
-          if ((p.pierced=(p.pierced||0)+1) >= (p.kind==="round"?6:p.pierce||1) || gun) { p.life=0; break; }
+          if ((p.pierced=(p.pierced||0)+1) >= (p.kind==="round"?6:p.pierce||1) || gun || general) { p.life=0; break; }
         }
       }
       if (p.life>0 && p.vy>0 && p.y>=p.floor) { hitGround(p); p.life=0; }
@@ -883,10 +887,11 @@
     reactions.kill(state.fx,at,man.cause||"melee",away,{kind,army,seed:man.seed,facing:1,weapon:kind==="friendly"?scenario.rifle.art:undefined});
     sound("death",{x:at.x});
   }
-  // Foot soldiers with firearms halt when they are close, fire a few rounds at the men in their lane, then charge.
+  // Within range most riflemen run straight at the line, firing from the hip; a few halt, fire and then charge.
   const nearestLane = y => LANES.reduce((best,at,i)=>Math.abs(at-y)<Math.abs(LANES[best]-y)?i:best,0);
   // Attackers halt inside the defenders' rifle range, so a firefight runs both ways.
-  const VOLLEY = {rounds:3, damage:18, odds:.42, range:[430,500]};
+  const VOLLEY = {rounds:3, damage:18, odds:.42, range:[430,500], halt:.3};
+  const HIP_FIRE = {rounds:2, odds:.25, first:[.1,.6], wait:[1,1.8]};
   const isZuluGunner = e => (e.type==="sniper" || e.type==="infantry" && e.seed<ZULU_GUNS) && !!armies[armyOf(e)].zulu;
   const bladesOnly = key => !!armies[key].blade && !armies[key].firearms;
   const hidden = e => e.type==="sniper" && !e.moving && e.x<W;
@@ -915,7 +920,7 @@
     const from={x:e.x-30*size, y:e.y-19*size};
     const rise=Math.random()<SNIPER.odds?22:rand(46,70);
     const angle=Math.atan2(pos.y-rise*size-from.y,pos.x-from.x);
-    state.projectiles.push({x:from.x,y:from.y,px:from.x,py:from.y,vx:Math.cos(angle)*RIFLE_SPEED*1.5,vy:Math.sin(angle)*RIFLE_SPEED*1.5,kind:"rifle",hostile:true,mark:d,ground:pos.y,damage:SNIPER.damage,life:1.4,travel:0,source:"Snipers",volley:++state.volley,floor:pos.y+rand(0,12)});
+    state.projectiles.push({x:from.x,y:from.y,px:from.x,py:from.y,vx:Math.cos(angle)*RIFLE_SPEED*1.5,vy:Math.sin(angle)*RIFLE_SPEED*1.5,kind:"rifle",hostile:true,mark:d,ground:pos.y,kill:true,life:1.4,travel:0,source:"Snipers",volley:++state.volley,floor:pos.y+rand(0,12)});
     reactions.smoke(state.fx,from.x,from.y,Math.PI,.5);
     rifleShot(armyOf(e),{x:e.x, rate:.75, gain:.9});
     e.rounds--; e.aim=rand(...SNIPER.wait); e.flash=.09; e.shotAt=state.time;
@@ -937,19 +942,34 @@
     const reach=e.range+(e.aim===undefined?0:60);
     const men=screened(line.filter(({d,pos})=>d.hp>0 && e.x-pos.x>28 && e.x-pos.x<reach && nearestLane(pos.y)===lane));
     if (!men.length) return false;
+    e.halts??=Math.random()<VOLLEY.halt;
+    if (!e.halts) {
+      if (!e.storm) rush(e);
+      e.hipRounds??=HIP_FIRE.rounds; e.aim??=rand(...HIP_FIRE.first); e.aim-=dt;
+      if (e.aim<=0 && e.hipRounds>0) { enemyShot(e,men,20,HIP_FIRE.odds); e.hipRounds--; e.aim=rand(...HIP_FIRE.wait); }
+      return false;
+    }
     e.stance="aim";
     e.rounds??=VOLLEY.rounds; e.aim??=rand(.4,1.3); e.aim-=dt;
     if (e.aim>0) return true;
+    enemyShot(e,men,kneels(e)?19:26,VOLLEY.odds);
+    e.rounds--; e.aim=reloadTime(e)+rand(.2,.7);
+    return true;
+  }
+  function enemyShot(e,men,height,odds) {
     const {pos}=men[Math.floor(Math.random()*men.length)], size=figureSize();
-    const from={x:e.x-30*size, y:e.y-(kneels(e)?19:26)*size};
+    const from={x:e.x-30*size, y:e.y-height*size};
     // A wild shot goes over their heads.
-    const rise=Math.random()<VOLLEY.odds?22:rand(46,75);
+    const rise=Math.random()<odds?22:rand(46,75);
     const angle=Math.atan2(pos.y-rise*size-from.y,pos.x-from.x);
     state.projectiles.push({x:from.x,y:from.y,px:from.x,py:from.y,vx:Math.cos(angle)*RIFLE_SPEED,vy:Math.sin(angle)*RIFLE_SPEED,kind:"rifle",hostile:true,ground:pos.y,damage:VOLLEY.damage,life:1.4,travel:0,source:"Enemy rifles",volley:++state.volley,floor:pos.y+rand(0,12)});
     reactions.smoke(state.fx,from.x,from.y,Math.PI,.4);
     rifleShot(armyOf(e),{x:e.x, rate:.92, gain:.7});
-    e.rounds--; e.aim=reloadTime(e)+rand(.2,.7); e.flash=.09; e.shotAt=state.time;
-    return true;
+    e.flash=.09; e.shotAt=state.time;
+  }
+  function rush(e) {
+    e.storm=true;
+    if (!(state.time<state.shoutAt)) { sound("charge",{x:e.x}); state.shoutAt=state.time+3; }
   }
   // Some men go down on one knee to shoot.
   const kneels = e => e.seed%3<1;
@@ -962,8 +982,7 @@
       e.ready??=CHARGE.ready; e.ready-=dt;
       if (e.ready>0) { e.stance="ready"; return true; }
     }
-    e.storm=true;
-    if (!(state.time<state.shoutAt)) { sound("charge",{x:e.x}); state.shoutAt=state.time+3; }
+    rush(e);
     return false;
   }
   // A sapper who reaches a row of obstacles stops to cut it down; two at the same row work twice as fast.
@@ -1089,7 +1108,7 @@
       if (hunt(e,dt)) continue;
       e.face=-1;
       if (summon(e,dt)) continue;
-      if (!e.storm && openFire(e,dt,line) || cutWire(e,dt) || throwBombs(e,dt,line) || storm(e,dt)) continue;
+      if ((!e.storm || e.halts===false) && openFire(e,dt,line) || cutWire(e,dt) || throwBombs(e,dt,line) || storm(e,dt)) continue;
       const goal=wallGoal(e,taken);
       if (e.x>goal.x+1) {
         const boosted=buglers.some(b=>b!==e && Math.abs(b.x-e.x)<140 && distance(b,e)<140);
@@ -1254,7 +1273,7 @@
     state.plan=planAttack(state.wave,state.plan,scenario);
     if (final) return win();
     state.countdown=COUNTDOWN;
-    message(`${saved?"Wave cleared!":"Wave cleared, but the battle record could not be saved."} +${bonus} gold. ${scoutReport()}`); sync();
+    message(`${saved?"Wave cleared!":"Wave cleared, but the battle record could not be saved."} +${bonus} gold.`); sync();
   }
   function win() {
     state.won=true; state.aim.active=false; record(`hometree-won-${scenario.id}`,1); report.finish("victory");
@@ -1264,7 +1283,7 @@
   }
   // After victory the player may stay and hold against endless waves.
   function holdOn() {
-    $("victory-overlay").classList.add("hidden"); state.countdown=COUNTDOWN; message(`No rest for the brave. ${scoutReport()}`); sync();
+    $("victory-overlay").classList.add("hidden"); state.countdown=COUNTDOWN; message("No rest for the brave."); sync();
   }
   function update(dt) {
     state.time+=dt;
@@ -1461,7 +1480,7 @@
     ctx.save();
     if(state.shake>0)ctx.translate(rand(-state.shake,state.shake),rand(-state.shake,state.shake));
     turnWeather();
-    maps.paintSky(ctx,scenario,air,state.time);
+    maps.paintSky(ctx,scenario,air,state.time,day);
     ctx.drawImage(landscape.land,0,0);
     maps.haze(ctx,air);
     ctx.drawImage(landscape.front,0,0);
@@ -1511,15 +1530,11 @@
       ctx.save();ctx.translate(hat.x,hat.y);ctx.rotate(state.time*hat.spin);
       ellipse(ctx,0,2,9,3,"#2a241e");ctx.fillStyle=hat.color;ctx.fillRect(-5,-6,10,8);ctx.restore();
     }
+    drawGlow(day.glow);
     for (const kind in air) drawWeather(kind,air[kind]);
     drawControls();
     drawChampionBar();
     if(state.party) drawVictoryTitle();
-    if(state.phase==="prep"&&state.countdown>0) {
-      ctx.save();ctx.textAlign="center";ctx.font="bold 40px Georgia";ctx.lineWidth=6;ctx.strokeStyle="#2b3324aa";
-      const text=`Next wave in ${Math.ceil(state.countdown)}`;
-      ctx.strokeText(text,W/2,180);ctx.fillStyle="#fbf3d2";ctx.fillText(text,W/2,180);ctx.restore();
-    }
     if(state.aim.active&&state.phase==="battle") {
       const {x,y,held}=state.aim, s=held?2.2:1;
       // Twice the size on a phone, with a dark edge so it reads against sky and smoke.
@@ -1677,7 +1692,7 @@
       const fit=Math.min(1.1,(to-from)/(width+20)); ctx.scale(fit,fit); ctx.translate(-W/2,32-y);
     } else {
       // Keep it clear of the information panels when the screen leaves no sky above the field.
-      const view=canvas.getBoundingClientRect(), below=(document.querySelector(".status").getBoundingClientRect().bottom+6-view.top)*W/view.width;
+      const view=canvas.getBoundingClientRect(), below=(document.querySelector(".hud").getBoundingClientRect().bottom+6-view.top)*W/view.width;
       ctx.translate(0,Math.max(0,below-(y-32)));
     }
     ctx.fillStyle="#201a14dd";ctx.fillRect(x-10,y-32,width+20,62);ctx.strokeStyle="#d8b35a";ctx.lineWidth=2;ctx.strokeRect(x-10,y-32,width+20,62);
@@ -1687,14 +1702,16 @@
     ctx.restore();
   }
   const darkness=document.createElement("canvas"); darkness.width=W/4; darkness.height=H/4;
+  // Low red light washes over the field while the sun is near the horizon.
+  function drawGlow(glow) {
+    ctx.save();ctx.globalCompositeOperation="multiply";ctx.globalAlpha=glow*.45;
+    ctx.fillStyle="#ffa66b";ctx.fillRect(0,0,W,H);ctx.restore();
+  }
   function drawWeather(weather,strength) {
     if(strength<=0)return;
     ctx.save();ctx.globalAlpha=strength;
     if(weather==="night") {
-      // Low red light washes over the field as the sun goes down or comes up.
-      ctx.globalCompositeOperation="multiply";ctx.globalAlpha=Math.sin(strength*Math.PI)*.6;
-      ctx.fillStyle="#ffa66b";ctx.fillRect(0,0,W,H);
-      ctx.globalCompositeOperation="source-over";ctx.globalAlpha=clamp((strength-.2)/.8,0,1);
+      ctx.globalAlpha=clamp((strength-.2)/.8,0,1);
       // A dark veil with holes cut by lanterns, muzzle flashes and shell bursts.
       const c=darkness.getContext("2d");
       c.globalCompositeOperation="source-over";c.clearRect(0,0,W/4,H/4);c.fillStyle="rgba(10,18,44,.64)";c.fillRect(0,0,W/4,H/4);

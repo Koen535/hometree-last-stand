@@ -762,6 +762,12 @@ window.HometreeUniforms = (() => {
     oval(c, a.skin || "#dcb592", 8 + reach, -19, 2, 2); oval(c, a.skin || "#dcb592", reach - 3, -18, 2, 2);
   }
 
+  // A shot fired from the hip on the run.
+  function hipFlash(c) {
+    shape(c, "#fbe29a", [22,-23, 34,-28, 30,-22.5, 39,-21, 30,-19.5, 34,-15, 22,-19]);
+    oval(c, "#fff7d6", 25, -21, 3, 3);
+  }
+
   // A sword run straight through.
   function swordThrust(c, a, coat, reach) {
     stroke(c, coat, 3.6, 0, -27, 7 + reach, -25); oval(c, a.skin || "#dcb592", 7 + reach, -25, 2, 2);
@@ -991,7 +997,7 @@ window.HometreeUniforms = (() => {
         stroke(c, a.coat, 3.6, 0, -27, 9, -30); oval(c, "#dcb592", 9, -30, 2, 2);
         stroke(c, "#d9dcd4", 1.8, 10, -31, 24, -46); stroke(c, "#d4ad51", 2.6, 7, -32, 12, -28);
       }
-      else if (charging) bayonet(c, a, 0, weapon);
+      else if (charging) { bayonet(c, a, 0, weapon); if (flash > 0) hipFlash(c); }
       else if (pose === "aim") firing(c, a, flash, since, weapon);
       else if (pose === "ready") bayonet(c, a, 0, weapon);
       else rifle(c, a, flash, weapon);
