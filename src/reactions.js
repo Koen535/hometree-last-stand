@@ -4,7 +4,7 @@ window.HometreeReactions = (() => {
 
   const GRAVITY = 1100, TAU = Math.PI * 2, BODY_LIFE = 15;
   const rand = (a, b) => a + Math.random() * (b - a);
-  const {horseFalls} = window.HometreeUniforms;
+  const {horseFalls, carried} = window.HometreeUniforms;
   // Survivors: horizontal shove (px/s, roughly 8x the distance moved), upward hop and backward lean.
   const shove = {
     bullet:{kx:16, vz:0, lean:.22}, pellet:{kx:16, vz:50, lean:.35}, shrapnel:{kx:16, vz:80, lean:.35},
@@ -66,7 +66,20 @@ window.HometreeReactions = (() => {
 
   function addBody(fx, body) {
     fx.bodies.push(body);
-    if (fx.bodies.length > 420) fx.bodies.shift();
+    if (fx.bodies.length > 640) fx.bodies.shift();
+  }
+
+  // Weapons, colours and instruments leave the hands and land where their own flight takes them.
+  function drop(fx, body, t) {
+    const mounted = body.mounted || body.kind === "cavalry";
+    for (const held of carried(body.army, body.kind, body)) {
+      addBody(fx, {
+        ...held, part:"item", army:body.army, scale:body.scale || 1, direction:body.direction, life:body.life,
+        x:body.x + rand(-8, 8), y:body.y + rand(-2, 9), z:body.z + (mounted ? 58 : 28), airborne:true, flat:true, trail:0,
+        vx:body.direction * rand(...t.vx) * .5 + rand(-150, 150), vz:rand(90, 230) + rand(...t.vz) * .5,
+        rot:rand(-1.3, 1.3), spin:(Math.random() < .5 ? -1 : 1) * rand(3, 9)
+      });
+    }
   }
 
   // How often a fatal shell or round shot tears a man apart, and into what.
@@ -128,15 +141,17 @@ window.HometreeReactions = (() => {
   function wreck(fx, unit, army, direction) {
     blast(fx, unit.x, unit.y - 12, 42, true);
     addBody(fx, {x:unit.x, y:unit.y, z:0, vx:0, vz:0, rot:0, spin:0, direction, airborne:false, life:rand(55, 65), trail:0, part:"wreck", scale:1, art:unit.spec.art, paint:unit.spec.paint});
-    for (const dx of [-14, 26]) kill(fx, {x:unit.x + dx, y:unit.y + rand(-6, 6)}, "blast", dx < 0 ? -1 : 1, {kind:"infantry", army, seed:rand(0, 10), facing:-1, scale:1});
+    for (const dx of [-14, 26]) kill(fx, {x:unit.x + dx, y:unit.y + rand(-6, 6)}, "blast", dx < 0 ? -1 : 1, {kind:"infantry", army, seed:rand(0, 10), facing:-1, scale:1}, false);
   }
 
-  function kill(fx, unit, type, direction, look) {
+  // armed is false for gun crews, who have nothing in their hands.
+  function kill(fx, unit, type, direction, look, armed = true) {
     const t = throws[type], weight = unit.type === "armored" ? .72 : 1;
     const base = {
       x:unit.x, y:unit.y, z:unit.z || 0, rot:0, direction, airborne:true, life:BODY_LIFE, trail:0,
-      cause:type, ...look
+      cause:type, unarmed:true, ...look
     };
+    if (armed) drop(fx, base, t);
     const body = {
       ...base, vx:direction * rand(...t.vx) * weight, vz:rand(...t.vz) * weight,
       spin:direction * t.spin * rand(.7, 1.2) * weight
@@ -208,15 +223,16 @@ window.HometreeReactions = (() => {
         if (b.spin) b.rot += b.spin * dt;
         else b.rot += (b.direction * Math.PI / 2 - b.rot) * Math.min(1, dt * 7);
         b.trail -= dt;
-        if (b.trail <= 0 && b.z > 8) { spray(fx, b.x, b.y, b.z + 18, -b.direction, 1, .35); b.trail = .05; }
+        const bleeds = b.part !== "item";
+        if (bleeds && b.trail <= 0 && b.z > 8) { spray(fx, b.x, b.y, b.z + 18, -b.direction, 1, .35); b.trail = .05; }
         if (b.z <= 0 && b.vz <= 0) {
           b.z = 0;
           if (b.vz < -240) {
             b.vz *= -.25; b.vx *= .55; b.spin *= .45;
-            spray(fx, b.x, b.y, 6, b.direction, 5, .7);
+            if (bleeds) spray(fx, b.x, b.y, 6, b.direction, 5, .7);
           } else {
             b.airborne = false; b.vz = 0; b.spin = 0;
-            addStain(fx, b.x + b.direction * 8, b.y + 2, 5, rand(9, 15));
+            if (bleeds) addStain(fx, b.x + b.direction * 8, b.y + 2, 5, rand(9, 15));
           }
         }
       } else {

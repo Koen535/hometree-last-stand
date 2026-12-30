@@ -2,7 +2,7 @@
   "use strict";
 
   const W = 1800, H = 700, TREE = 385;
-  const {armies, cycle, drawSoldier, drawGrenade, drawFallenHorse, horseFalls, drawFlag, drawStandard, healthBarHeight} = window.HometreeUniforms;
+  const {armies, cycle, drawDropped, drawSoldier, drawGrenade, drawFallenHorse, horseFalls, drawFlag, drawStandard, healthBarHeight} = window.HometreeUniforms;
   const reactions = window.HometreeReactions;
   const artillery = window.HometreeArtillery;
   const maps = window.HometreeMaps;
@@ -536,7 +536,7 @@
       if (type==="gun") {
         message(`Enemy ${enemy.spec.name} knocked out! +${gold} gold.`);
         reactions.wreck(state.fx,enemy,armyOf(enemy),direction); state.shake=Math.max(state.shake,6); sound("explosion",{x:enemy.x});
-      } else reactions.kill(state.fx,enemy,cause,direction,{kind:enemy.mounted?"cavalry":boss?"flag":champion?"infantry":drawnAs(type),army:armyOf(enemy),seed:enemy.seed,facing:-1,scale:champion?1.6:boss?1.45:1});
+      } else reactions.kill(state.fx,enemy,cause,direction,{kind:enemy.mounted?"cavalry":boss?"flag":champion?"infantry":drawnAs(type),army:armyOf(enemy),seed:enemy.seed,facing:-1,scale:champion?1.6:boss?1.45:1,rifle:isZuluGunner(enemy),mounted:enemy.mounted});
       sound("death",{x:enemy.x});
     } else if (enemy.type==="gun") {
       addEffect(enemy.x+rand(-20,20),enemy.y-rand(8,30),"hit",2);
@@ -736,14 +736,14 @@
   }
   // Some men go down on one knee to shoot.
   const kneels = e => e.seed%3<1;
-  // Once their rounds are fired, or close to the works, attackers fix bayonets and rush the line.
+  // Once their rounds are fired, or close to the works, attackers level their bayonets and rush the line.
   function storm(e,dt) {
     if (e.storm || !CHARGERS.has(e.type) || e.x>W-40) return false;
     const fired=e.rounds===0;
     if (!fired && e.x-walls.at(e.y)>CHARGE.from) return false;
     if (fired && !armies[armyOf(e)].zulu) {
       e.ready??=CHARGE.ready; e.ready-=dt;
-      if (e.ready>0) { e.stance="fix"; return true; }
+      if (e.ready>0) { e.stance="ready"; return true; }
     }
     e.storm=true;
     if (!(state.time<state.shoutAt)) { sound("charge",{x:e.x}); state.shoutAt=state.time+3; }
@@ -1161,7 +1161,7 @@
   }
   function paintBody(c,body,x,y) {
     const upright=Math.abs(Math.cos(body.rot)), pivot=24;
-    const look={army:body.army,kind:body.kind,weapon:body.weapon,seed:body.seed,facing:body.facing,part:body.part,scale:body.scale,sever:body.sever,piece:body.piece,moving:false};
+    const look={army:body.army,kind:body.kind,weapon:body.weapon,seed:body.seed,facing:body.facing,part:body.part,scale:body.scale,sever:body.sever,piece:body.piece,unarmed:body.unarmed,moving:false};
     c.save();
     if(body.part==="horse") {
       const middle=14*(body.scale||1);
@@ -1179,6 +1179,8 @@
       // The knocked-out piece, facing the way it was laid and sized like the living gun.
       c.translate(x,y);c.scale(-gunSize()/figureSize(),gunSize()/figureSize());
       artillery.wreck(c,body.art,body.paint);
+    } else if(body.part==="item") {
+      c.translate(x,y-body.z-3);c.rotate(body.rot);drawDropped(c,body,body.army,body.scale);
     } else if(body.piece) {
       c.translate(x,y-body.z-5);c.rotate(body.rot);drawSoldier(c,0,0,look);
     } else {
