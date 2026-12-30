@@ -642,7 +642,7 @@ window.HometreeUniforms = (() => {
   }
 
   // Irregulars fight in their own clothes with spear and broadsword; some shoot first and draw steel for the charge.
-  function irregular(c, a, kind, walk, hit, charging, pose, beat, stab, flash, cheer, unarmed) {
+  function irregular(c, a, kind, walk, hit, charging, pose, beat, stab, flash, cheer, unarmed, firearm) {
     if (kind !== "cavalry") legs(c, a, walk, false);
     const coat = hit > 0 ? "#f1d3bd" : a.coat;
     shape(c, coat, [-5.5,-30, 5.5,-30, 7,-10, -7,-10]);
@@ -661,7 +661,7 @@ window.HometreeUniforms = (() => {
       if (stab !== undefined) swordThrust(c, a, coat, thrust(stab));
       return;
     }
-    if (a.firearms && !charging && stab === undefined && (kind === "infantry" || kind === "armored")) {
+    if ((a.firearms || firearm || pose === "aim") && !charging && stab === undefined && (kind === "infantry" || kind === "armored")) {
       if (pose === "aim") aimedRifle(c, {coat}, flash); else rifle(c, {coat}, flash);
       return;
     }
@@ -904,7 +904,7 @@ window.HometreeUniforms = (() => {
       if (a.general) { shape(c, "#d59b35", [-6,-29, -13,-10, -4,-14]); for (const x of [-4, 0, 4]) stroke(c, "#c3302a", 2.4, x, -39, x - 3, -51); }
       return;
     }
-    if (a.irregular) return irregular(c, a, kind, walk, hit, charging, pose, beat, stab, flash, cheer, unarmed);
+    if (a.irregular) return irregular(c, a, kind, walk, hit, charging, pose, beat, stab, flash, cheer, unarmed, firearm);
     if (a.plains) return plains(c, a, kind, walk, hit, charging, flash, stab, cheer, unarmed);
     if (kind !== "cavalry") legs(c, a, walk, kneel);
     if (kind === "piper") {

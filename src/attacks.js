@@ -81,6 +81,13 @@ window.HometreeAttacks = (() => {
     if (boss) Object.assign(roster[middle], {type:"boss", mounted:false});
     if (champion) Object.assign(roster[middle], {type:"champion", lane:front === 1 ? 0 : front === 2 ? 2 : 1, mounted:!!scenario.champion.mounted});
     const modifier = scenario.modifiers && wave >= 3 && Math.random() < .6 ? pick(scenario.modifiers.filter(m => m !== previous?.modifier)) : null;
+    // Snipers come up early to find their places: one from wave 3, up to four later, two more with the marksmen.
+    let snipers = (wave >= 3) + (wave >= 7) + (wave >= 12) + (wave >= 17) + (modifier === "marksmen" ? 2 : 0);
+    const first = Math.floor(rand(0, 3));
+    for (const man of roster) {
+      if (!snipers) break;
+      if (man.type === "infantry" || man.type === "cavalry") Object.assign(man, {type:"sniper", mounted:false, lane:(first + snipers--) % 3});
+    }
     const share = [0, 1, 2].map(l => roster.filter(e => e.lane === l).length / roster.length);
     return {key, ...style, name:scenario.names?.[key] || style.name, front, frontName:fronts[front].name, roster, share, boss, champion, modifier};
   }

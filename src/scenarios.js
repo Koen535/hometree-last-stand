@@ -498,7 +498,7 @@ window.HometreeScenarios = (() => {
     fog:{name:"Thick fog", note:"They loom out of the murk."},
     rain:{name:"Driving rain", note:"Wet cartridges slow your riflemen."},
     bombardment:{name:"Enemy bombardment", note:"Field guns are coming up to shell your line!"},
-    marksmen:{name:"Marksmen on the hill", note:"Sharpshooters are picking at your men."},
+    marksmen:{name:"Marksmen on the hill", note:"Extra snipers are picking at your men."},
     march:{name:"Forced march", note:"The enemy comes faster. Bounties are up."},
     veterans:{name:"Veteran troops", note:"Tougher foes, richer bounties."}
   };
