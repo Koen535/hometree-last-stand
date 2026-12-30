@@ -1,43 +1,44 @@
-// The works in front of each company: a breastwork and up to three obstacle belts.
+// The works in front of each company: a breastwork, raised twice, and two obstacle belts.
 window.HometreeWorks = (() => {
   "use strict";
 
   const TAU = Math.PI * 2;
   // What the breastwork takes before it is shot away, and how much enemy rifle and shell damage reaches the men behind it.
-  // There is none until the first is built; the later levels add belts, not protection.
-  const wall = {hp:1500, shelter:.2};
-  const levels = [{hp:0, shelter:1}, wall, wall, wall, wall];
+  // There is none until the first is built; after the second the levels add belts, not protection.
+  const low = {hp:1500, shelter:.5}, strong = {hp:1500, shelter:.2};
+  const levels = [{hp:0, shelter:1}, low, strong, strong, strong], walls = 2;
   const costs = [120, 180, 260, 340];
-  // For each scenario: the plain breastwork (menu picture), the built one and the belt, each [drawing, name].
+  // For each scenario: the first breastwork, the strengthened one and the belt, each [drawing, name].
   const plans = {
-    hometree:["logs", ["palisade", "Timber palisade"], ["stakes", "Sharpened stakes"]],
-    alamo:["logs", ["palisade", "Crockett's palisade"], ["abatis", "Abatis of felled cottonwoods"]],
-    sevastopol:["gabions", ["gabions2", "Double gabion parapet"], ["abatis", "Abatis of felled trees"]],
-    gettysburg:["stones", ["wall", "High stone wall"], ["rails", "Fence-rail abatis"]],
-    bighorn:["stones", ["horses", "Dead-horse barricade"], ["lariats", "Staked lariat lines"]],
-    gravelotte:["sacks", ["garden", "Loopholed farm wall"], ["orchard", "Orchard abatis"]],
-    pleven:["gabions", ["redoubt", "Deep Ottoman trench"], ["pits", "Wolf pits and stakes"]],
-    rorke:["sacks", ["mealies", "Mealie-bag wall"], ["thorns", "Biscuit boxes and thorn abatis"]],
-    khartoum:["sacks", ["mud", "Mud-brick parapet"], ["caltrops", "Crow's feet and broken glass"]],
-    saragarhi:["stones", ["wall", "Dry-stone sangar"], ["thorns", "Thorn zariba"]],
-    baler:["sacks", ["rubble", "Church stones and earth"], ["pits", "Ditch of sharpened bamboo"]],
-    elherri:["stones", ["wall", "Rocky riverbank cover"], ["thorns", "Thorn scrub"]],
-    paardenberg:["earth", ["timber", "Riverside trench"], ["abatis", "Wagon timber and thorn"]],
-    peking:["sacks", ["rubble", "Brick and sandbag barricade"], ["chevaux", "Bamboo chevaux-de-frise"]],
-    portarthur:["earth", ["headcover", "Trench with head cover"], ["electric", "Electrified wire"]],
-    mons:["earth", ["slag", "Pit-slag parapet"], ["wire", "Farm-wire entanglement"]],
-    liege:["earth", ["concrete", "Concrete breastwork"], ["knives", "Wire knife-rests"]],
-    tsingtao:["earth", ["concrete", "Concrete infantry line"], ["ditch", "Ditch and iron fence"]],
-    tannenberg:["earth", ["timber", "Log-and-earth trench"], ["doubled", "Double wire entanglement"]],
-    morhange:["earth", ["timber", "Dug Jäger trench"], ["wire", "Farm-wire entanglement"]]
+    hometree:[["logs", "Log barricade"], ["palisade", "Timber palisade"], ["stakes", "Sharpened stakes"]],
+    alamo:[["logs", "Cottonwood logs"], ["palisade", "Crockett's palisade"], ["abatis", "Abatis of felled cottonwoods"]],
+    sevastopol:[["gabions", "Gabion parapet"], ["gabions2", "Double gabion parapet"], ["abatis", "Abatis of felled trees"]],
+    gettysburg:[["stones", "Fieldstone breastwork"], ["wall", "High stone wall"], ["rails", "Fence-rail abatis"]],
+    bighorn:[["stones", "Scraped-up rocks"], ["horses", "Dead-horse barricade"], ["lariats", "Staked lariat lines"]],
+    gravelotte:[["sacks", "Sandbagged firing line"], ["garden", "Loopholed farm wall"], ["orchard", "Orchard abatis"]],
+    pleven:[["gabions", "Gabion breastwork"], ["redoubt", "Deep Ottoman trench"], ["pits", "Wolf pits and stakes"]],
+    rorke:[["sacks", "Sandbag wall"], ["mealies", "Mealie-bag wall"], ["thorns", "Biscuit boxes and thorn abatis"]],
+    khartoum:[["sacks", "Sandbag parapet"], ["mud", "Mud-brick parapet"], ["caltrops", "Crow's feet and broken glass"]],
+    saragarhi:[["stones", "Loose-stone breastwork"], ["wall", "Dry-stone sangar"], ["thorns", "Thorn zariba"]],
+    baler:[["sacks", "Sandbag barricade"], ["rubble", "Church stones and earth"], ["pits", "Ditch of sharpened bamboo"]],
+    elherri:[["stones", "Riverbed stones"], ["wall", "Rocky riverbank cover"], ["thorns", "Thorn scrub"]],
+    paardenberg:[["earth", "Shallow rifle pits"], ["timber", "Riverside trench"], ["abatis", "Wagon timber and thorn"]],
+    peking:[["sacks", "Sandbag parapet"], ["rubble", "Brick and sandbag barricade"], ["chevaux", "Bamboo chevaux-de-frise"]],
+    portarthur:[["earth", "Shallow trench"], ["headcover", "Trench with head cover"], ["electric", "Electrified wire"]],
+    mons:[["earth", "Hasty scrapes"], ["slag", "Pit-slag parapet"], ["wire", "Farm-wire entanglement"]],
+    liege:[["earth", "Earth breastwork"], ["concrete", "Concrete breastwork"], ["knives", "Wire knife-rests"]],
+    tsingtao:[["earth", "Earth rampart"], ["concrete", "Concrete infantry line"], ["ditch", "Ditch and iron fence"]],
+    tannenberg:[["earth", "Shallow trench"], ["timber", "Log-and-earth trench"], ["doubled", "Double wire entanglement"]],
+    morhange:[["earth", "Jäger rifle scrapes"], ["timber", "Dug Jäger trench"], ["wire", "Farm-wire entanglement"]]
   };
   const plan = id => plans[id] || plans.hometree;
+  const cut = level => Math.round((1 - levels[level].shelter) * 100);
   // The upgrade offered to a company whose works stand at this level.
   function upgrade(id, level) {
     if (level >= costs.length) return null;
-    const name = plan(id)[level ? 2 : 1][1];
-    return {name:`${["", "", "Second line: ", "Third line: "][level]}${name}`, cost:costs[level],
-      detail:level ? `obstacle row ${level} of 3: attackers slow down farther out` : `rifle and shell damage to this company −${Math.round((1 - wall.shelter) * 100)}%`};
+    const row = level + 1 - walls, name = plan(id)[Math.min(level, walls)][1];
+    return {name:row > 1 ? `Second line: ${name}` : name, cost:costs[level],
+      detail:row > 0 ? `obstacle row ${row} of ${costs.length - walls}: attackers slow down farther out` : `rifle and shell damage to this company −${cut(level + 1)}%`};
   }
 
   function ellipse(c, x, y, rx, ry, color) { c.fillStyle = color; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, TAU); c.fill(); }
@@ -122,8 +123,7 @@ window.HometreeWorks = (() => {
   function drawParapet(c, id, level, x, y, i, standing) {
     if (!standing) { ellipse(c, x - 3, y, 7, 2.5, "#6d5a3c"); ellipse(c, x + 5, y + 2, 4, 2, "#8a7650"); return; }
     ellipse(c, x + 2, y + 1, 10 + level, 3 + level * .5, "#2f3a2444");
-    parapets[level ? plan(id)[1][0] : plan(id)[0]](c, x, y, i);
-    if (level >= 4 && i % 2 === 0) sack(c, x + 2, y - 25);
+    parapets[plan(id)[level < walls ? 0 : 1][0]](c, x, y, i);
   }
 
   const obstacles = {
@@ -196,5 +196,5 @@ window.HometreeWorks = (() => {
 
   function drawBelt(c, id, x, y, i, time = 0) { obstacles[plan(id)[2][0]](c, x, y, i, time); }
 
-  return {levels, upgrade, drawParapet, drawBelt};
+  return {levels, walls, upgrade, drawParapet, drawBelt};
 })();

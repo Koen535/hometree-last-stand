@@ -26,7 +26,7 @@
   const BELT_FROM = 675, SLOW_STEP = 90;
   const CLOSE_PACE = .4;
   // Obstacle rows still standing before a company: sappers can cut them until the wave is over.
-  const rowsIn = lane => Math.max(0,state.works[lane]-1-state.cut[lane]);
+  const rowsIn = lane => Math.max(0,state.works[lane]-works.walls-state.cut[lane]);
   // Sappers cut their way in, and generals shrug off half of each belt.
   const slowFrom = e => BELT_FROM + SLOW_STEP*rowsIn(nearestLane(e.y))*(e.type==="boss"||e.type==="champion"||e.type==="sapper"?.5:1);
   const closePace = e => (e.slowed ||= e.x <= slowFrom(e)) ? CLOSE_PACE : 1;
@@ -119,8 +119,8 @@
   const RIFLE_SPEED = 1000, RIFLE_RANGE = 500, RIFLE_DAMAGE = 24;
   // Positions firing small arms; like the riflemen they can't harm a shielded gun.
   const SMALL_ARMS = new Set(["squad","scout","sharps","colts"]);
-  // Seconds a barrage shell is in sight, and how long its whistle lasts before it lands.
-  const BARRAGE_FLIGHT = .75, BARRAGE_WHISTLE = 1.2;
+  // How long a barrage shell's whistle lasts before it bursts.
+  const BARRAGE_WHISTLE = 1.2;
   // Blasts weaken towards their edge: full force within this share of the radius, this much at the rim.
   const FALLOFF = {core:.4, edge:.5};
   let state, last = 0, popup = null, menuTimer;
@@ -1294,25 +1294,6 @@
     c.fillStyle="#ba9154"; c.fillRect(-6,-4,2,8);
     c.restore();
   }
-  // Heavy shells are fired from far behind the fort: up over its roofs and hard down into the ground.
-  // Until they have cleared it they are drawn behind the fort.
-  function drawIncoming(c,shot,behind) {
-    if (shot.t>BARRAGE_FLIGHT) return;
-    const p=1-shot.t/BARRAGE_FLIGHT;
-    const from={x:-120,y:330}, over={x:shot.x*.45,y:-170};
-    const at=u=>({x:(1-u)**2*from.x+2*(1-u)*u*over.x+u*u*shot.x, y:(1-u)**2*from.y+2*(1-u)*u*over.y+u*u*shot.y});
-    const u=p**1.15, head=at(u);
-    if ((head.x<TREE+120)!==behind) return;
-    ellipse(c,shot.x,shot.y,8+22*p,3+6*p,`rgba(30,30,20,${.1+.3*p})`);
-    let last=at(Math.max(0,u-.16));
-    for (let i=1;i<=6;i++) {
-      const next=at(Math.max(0,u-.16*(1-i/6)));
-      line(c,last.x,last.y,next.x,next.y,`rgba(240,233,210,${i*.11})`,2+i);
-      last=next;
-    }
-    const before=at(Math.max(0,u-.02));
-    c.save(); c.translate(head.x,head.y); c.scale(2,2); drawShell(c,{x:0,y:0,vx:head.x-before.x,vy:head.y-before.y}); c.restore();
-  }
   function drawDefences() {
     const forest=scenario.theme==="forest";
     if(forest) drawTree(); else if(!state.party) maps.banner(ctx,scenario,state.time); else {
@@ -1385,8 +1366,9 @@
     return image(portrait(`works-${scenario.id}-${level}`,g=>{
       for (let i=0;i<3;i++) {
         const x=42+i*17, y=38+i*14;
-        if (!level) works.drawParapet(g,scenario.id,1,x,y,i+1,true);
-        for (let row=0;row<level;row++) works.drawBelt(g,scenario.id,x+(row-(level-1)/2)*20,y,i*2);
+        const rows=level+1-works.walls;
+        if (rows<1) works.drawParapet(g,scenario.id,level+1,x,y,i+1,true);
+        for (let row=0;row<rows;row++) works.drawBelt(g,scenario.id,x+(row-(rows-1)/2)*20,y,i*2);
       }
     }));
   }
@@ -1464,7 +1446,6 @@
     ctx.drawImage(landscape,0,0); ctx.globalAlpha=1;
     ctx.drawImage(craterField,0,0);
     maps.ambient(ctx,scenario,state.time,weather);
-    for(const shot of state.barrage) drawIncoming(ctx,shot,true);
     for(const slice of walls.slices(scenario.theme,maps.material(scenario.theme),state.health))slice.draw(ctx);
     drawDefences();
     reactions.drawStains(ctx,state.fx);
@@ -1499,7 +1480,6 @@
       ctx.beginPath();ctx.moveTo(p.px,p.py);ctx.lineTo(p.x,p.y);ctx.stroke();
     }
     for(const t of state.tracers) line(ctx,t.x1,t.y1,t.x2,t.y2,"#f8e7aecc",1.5);
-    for(const shot of state.barrage) drawIncoming(ctx,shot,false);
     for(const g of state.grenades) {
       ellipse(ctx,g.x,g.y,6,2,"#2f3a2455");
       ctx.save();ctx.translate(g.x,g.y-(g.t>0?g.z:4));ctx.scale(figureSize()*1.2,figureSize()*1.2);
@@ -1542,7 +1522,7 @@
         return {y:y+2, draw:()=>works.drawParapet(ctx,scenario.id,level,x,y+3,i,standing)};
       }):[];
       // Each belt stands just inside the ground where it first slows the attackers.
-      for (let row=1;row<level;row++) for (let i=0;i<stakes;i++) {
+      for (let row=1;row<=level-works.walls;row++) for (let i=0;i<stakes;i++) {
         const across=-5+i*10/(stakes-1), x=BELT_FROM+row*SLOW_STEP-20+across*3.4, y=lane+across*GROUND.step;
         // Rows the sappers have cut lie flattened until the wave is over.
         actors.push({y, draw:()=>row<=rowsIn(index)?works.drawBelt(ctx,scenario.id,x,y+3,i,state.time):works.drawParapet(ctx,scenario.id,level,x,y+3,i,false)});
@@ -1767,7 +1747,7 @@
     if (popup.kind==="works") {
       const level=state.works[popup.index], next=works.upgrade(scenario.id,level);
       const title=`${laneNames[popup.index].toUpperCase()} COMPANY`;
-      if (!next) return [title, "FULLY FORTIFIED", option("disabled", "The works are complete", "Nothing more to raise here", true, worksImage(2))];
+      if (!next) return [title, "FULLY FORTIFIED", option("disabled", "The works are complete", "Nothing more to raise here", true, worksImage(works.levels.length-2))];
       return [title, `IMPROVE THE WORKS · ${level+1} OF ${works.levels.length-1}`, option("data-works", next.name, `✦ ${next.cost} · ${next.detail}`, state.gold<next.cost, worksImage(level))];
     }
     const {level,tune}=state.band, next=bandRanks[level];
