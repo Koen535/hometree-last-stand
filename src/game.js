@@ -129,7 +129,7 @@
   const ZULU_GUNS = 1.5;
   // Sappers stop to lob grenades, and their shovels carry them through the belts.
   const SAPPER = {bombs:3, range:[170,260], cut:18};
-  const GRENADE = {radius:40, wound:42, men:4, works:45};
+  const GRENADE = {radius:40, wound:65, men:4, works:45};
   // Companies hold their fire until the enemy is within effective range; only guns reach farther.
   const RIFLE_SPEED = 1000, RIFLE_RANGE = 500, RIFLE_DAMAGE = 24;
   // Positions firing small arms; like the riflemen they can't harm a shielded gun.
@@ -139,7 +139,7 @@
   // Blasts weaken towards their edge: full force within this share of the radius, this much at the rim.
   const FALLOFF = {core:.4, edge:.5};
   // Guns standing on an open deck can be fought for: this much punishment each takes, and recovers between waves.
-  const DECK_GUN = {hp:320, great:460, repair:.3, lure:150};
+  const DECK_GUN = {hp:320, great:460, repair:.3, lure:150, front:30};
   let state, last = 0, popup = null, menuTimer;
   // After the fort falls the victors celebrate for this long before the results appear.
   const CELEBRATION = {results:5, men:40};
@@ -1220,7 +1220,9 @@
     if (e.type!=="sapper" || e.bombs===0 || e.x>W-40) return false;
     e.range??=rand(...SAPPER.range);
     const near=(x,y)=>e.x-x>40 && e.x-x<e.range && Math.abs(y-e.y)<LANE_GAP*.5;
-    const marks=line.filter(({d,pos})=>d.hp>0&&near(pos.x,pos.y)).map(n=>n.pos);
+    // A machine gun or field piece within reach is what they are after; the nests sit between two lanes.
+    const guns=openGuns().filter(g=>e.x-g.x>40 && e.x-g.x<e.range && Math.abs(g.y-e.y)<LANE_GAP*.6);
+    const marks=guns.length ? guns : line.filter(({d,pos})=>d.hp>0&&near(pos.x,pos.y)).map(n=>n.pos);
     if (!marks.length) { e.aim=undefined; return false; }
     e.bombs??=SAPPER.bombs; e.aim??=rand(.6,1.4); e.aim-=dt;
     if (e.aim>0) return true;
@@ -1287,11 +1289,12 @@
     e.x=ship.RAIL+40-130*k; e.z=ship.HEIGHT*(1-k)+220*k*(1-k);
     if (k>=1) { e.boarding=false; e.z=0; addEffect(e.x,e.y-2,"dust",4); }
   }
-  // A gun left in the open draws any boarder who passes close to it.
+  // An attacker goes for a gun only when it is what stands right in front of him: nobody nearer, and not off to one side.
   function raid(e,dt) {
-    if (e.type==="sniper") return false;
+    if (e.type==="sniper" || e.type==="sapper" && e.bombs!==0) return false;
     let prey=null, near=DECK_GUN.lure;
-    for (const g of openGuns()) { const gap=distance(e,g); if (gap<near && g.x<e.x) { near=gap; prey=g; } }
+    for (const s of state.soldiers) if (s.hp>0) near=Math.min(near,distance(e,soldierPosition(s)));
+    for (const g of openGuns()) { const gap=distance(e,g); if (gap<near && g.x<e.x && Math.abs(g.y-e.y)<DECK_GUN.front) { near=gap; prey=g; } }
     if (!prey) return false;
     const dx=prey.x+meleeGap(e)-6-e.x, dy=prey.y-e.y, gap=Math.hypot(dx,dy), step=Math.min(gap,e.baseSpeed*(e.storm?CHARGE.pace:1)*dt);
     if (gap) { e.x+=dx/gap*step; e.y+=dy/gap*step; e.moving=true; e.charging=!!e.storm; }
