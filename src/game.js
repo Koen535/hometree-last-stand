@@ -31,13 +31,18 @@
   // Sappers cut their way in, and generals shrug off half of each belt.
   const slowFrom = e => BELT_FROM + SLOW_STEP*rowsIn(nearestLane(e.y))*(e.type==="boss"||e.type==="champion"||e.type==="sapper"?.5:1);
   const closePace = e => (e.slowed ||= e.x <= slowFrom(e)) ? CLOSE_PACE : 1;
+  // Obstacle rows bow out in an arc round the front of a machine-gun nest, so the wire never runs through it.
+  const roundNests = (x,y,row) => !scenario.camp ? x : camp.NESTS.reduce((at,[nx,ny])=>{
+    const radius=66*gunSize()+55*(row-1);
+    return Math.max(at,nx+Math.sqrt(Math.max(0,radius**2-(y-ny)**2)));
+  },x);
   const RECRUIT_COST = 45, RECRUIT_CAP = 16, RECRUIT_SPEED = 90, REPLACE_COST = 40;
   // Attackers bring only light field guns and machine guns, and unlimber them as soon as they reach the field.
   // They fire as fast as the defenders' guns of the same pattern, for `supply` seconds, then run out of ammunition.
   const PIECES = {
-    field:{hp:1, speed:70, stop:[1695,1735], supply:24, gold:40, size:1},
-    mg:{hp:.7, speed:80, stop:[1680,1725], supply:18, gold:40, size:1},
-    howitzer:{hp:1.3, speed:55, stop:[1735,1760], supply:36, gold:70, size:1.05}
+    field:{hp:1, speed:70, stop:[1470,1520], supply:24, gold:40, size:1},
+    mg:{hp:.7, speed:80, stop:[1455,1505], supply:18, gold:40, size:1},
+    howitzer:{hp:1.3, speed:55, stop:[1510,1550], supply:36, gold:70, size:1.05}
   };
   // Where the defenders' guns stand in a camp, light howitzers are brought up to hunt them over the line.
   const COUNTER = {
@@ -1202,7 +1207,7 @@
   // A sapper who reaches a row of obstacles stops to cut it down; two at the same row work twice as fast.
   function cutWire(e,dt) {
     if (e.type!=="sapper") return false;
-    const lane=nearestLane(e.y), rows=rowsIn(lane), mark=BELT_FROM+rows*SLOW_STEP-2;
+    const lane=nearestLane(e.y), rows=rowsIn(lane), mark=roundNests(BELT_FROM+rows*SLOW_STEP-20,e.y,rows)+18;
     if (!rows || e.x>mark || e.x<mark-60) return false;
     e.cutting=true; e.face=-1;
     if (Math.random()<dt*4) { addEffect(e.x-18,e.y-6,"dust"); if (Math.random()<.3) sound("dirt",{x:e.x}); }
@@ -1887,7 +1892,7 @@
       const drop=x=>scenario.camp?camp.drop(x):0;
       // Each belt stands just inside the ground where it first slows the attackers.
       for (let row=1;row<=level-works.walls;row++) for (let i=0;i<stakes;i++) {
-        const across=-5+i*10/(stakes-1), x=BELT_FROM+row*SLOW_STEP-20+across*3.4, y=lane+across*GROUND.step;
+        const across=-5+i*10/(stakes-1), y=lane+across*GROUND.step, x=roundNests(BELT_FROM+row*SLOW_STEP-20+across*3.4,y,row);
         // Rows the sappers have cut lie flattened until the wave is over.
         actors.push({y, draw:()=>row<=rowsIn(index)?works.drawBelt(ctx,scenario.id,x,y+drop(x)+3,i,state.time,figureSize()):works.drawParapet(ctx,scenario.id,level,x,y+drop(x)+3,i,false)});
       }
