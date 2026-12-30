@@ -719,8 +719,10 @@
       if (!marksman) type="infantry";
     }
     // They come across the whole breadth of the field, not in three files.
-    const y=clamp(LANES[lane]+rand(-.6,.6)*LANE_GAP, FIELD[0], FIELD[1]-(scenario.camp?camp.DROP*.7:0));
-    addEnemy(state.spawned,type,lane,type==="champion"?scenario.champion.mounted:mounted,W+rand(20,state.plan.dense?150:260),y);
+    // Light infantry come in loose order, strewn over the whole field rather than in ranks.
+    const floor=FIELD[1]-(scenario.camp?camp.DROP*.7:0);
+    const y=light ? rand(FIELD[0],floor) : clamp(LANES[lane]+rand(-.6,.6)*LANE_GAP, FIELD[0], floor);
+    addEnemy(state.spawned,type,lane,type==="champion"?scenario.champion.mounted:mounted,W+rand(20,light?480:state.plan.dense?150:260),y);
     if (marksman) state.enemies.at(-1).crew=marksman;
     if (scenario.ship) Object.assign(state.enemies.at(-1), {x:W+rand(10,120), z:ship.HEIGHT, boarding:true});
     if (light) {
@@ -1077,7 +1079,7 @@
   const VOLLEY = {rounds:1, damage:18, odds:.42, range:[430,500], halt:.3, source:"Enemy rifles"};
   const HIP_FIRE = {rounds:1, odds:.25, first:[.1,.6]};
   // Light infantry always halt, shoot harder and straighter, and only charge once their pouches are light.
-  const SKIRMISH = {rounds:8, damage:24, odds:.55, range:[310,500], pause:[.6,1.5], source:"Light infantry"};
+  const SKIRMISH = {rounds:12, damage:32, odds:.75, range:[280,490], pause:[.4,1.2], source:"Light infantry"};
   const isZuluGunner = e => (e.type==="sniper" || e.type==="infantry" && e.seed<ZULU_GUNS) && !!armies[armyOf(e)].zulu;
   const bladesOnly = key => !!armies[key].blade && !armies[key].firearms;
   const isSwordsman = e => { const a=armies[armyOf(e)]; return !!a.master || (e.type==="infantry"||e.type==="armored") && !e.mounted && !!a.swordsmen && (!!a.allSwords||e.seed>=5); };
@@ -1305,7 +1307,7 @@
       }
       for (const m of staff()) if (m.hp>0 && Math.abs(e.y-m.y)<24 && Math.abs(e.x-m.x)<reach && m.x>soldierX) { soldier=m; soldierX=m.x; }
       for (const g of openGuns()) if (Math.abs(e.y-g.y)<24 && e.x>=g.x-8 && e.x-g.x<reach && g.x>soldierX) { soldier=g; soldierX=g.x; }
-      e.moving=false; e.atWall=false; e.stance=undefined; e.cutting=false;
+      e.moving=false; e.atWall=false; e.stance=undefined; e.cutting=false; e.running=false;
       if (closePace(e)<1) e.charging=false;
       if (e.z>0 || e.hp<=0) continue;
       report.advance(clamp((W-e.x)/(W-walls.at(e.y)),0,1));
@@ -1332,10 +1334,14 @@
       if (e.x>goal.x+1) {
         const boosted=buglers.some(b=>b!==e && Math.abs(b.x-e.x)<140 && distance(b,e)<140);
         const gait=state.plan.gait, rushing=e.x<gait.at;
-        e.charging=closePace(e)===1 && (e.storm || e.rallied || (rushing?gait.rush>1:gait.base>1.4));
+        // Skirmishers run with their rifles up; only the final rush is made with levelled bayonets.
+        e.running=e.light && !e.storm && closePace(e)===1;
+        e.charging=closePace(e)===1 && !e.running && (e.storm || e.rallied || (rushing?gait.rush>1:gait.base>1.4));
         let pace=(rushing?gait.rush:gait.base)*(e.rallied?1:boosted?BUGLE_PACE:1);
         if (e.storm) pace=Math.min(CHARGE.cap,Math.max(pace*1.25,CHARGE.pace));
         if (e.rallied) pace*=RALLY.pace;
+        // No two skirmishers run alike, and they jink as they come.
+        if (e.running) { pace*=.8+(e.seed%1)*.4; e.y=clamp(e.y+Math.sin(state.time*2.6+e.seed*3)*40*dt,FIELD[0]+(e.drop||0),FIELD[1]); }
         if (scenario.camp && e.x>camp.CREST && e.x<camp.FOOT) pace*=UPHILL;
         if (e.charging && e.storm && Math.random()<dt*3) addEffect(e.x+10,e.y-2,"dust");
         if (closePace(e)===1) {
@@ -1659,9 +1665,9 @@
   function drawUnit(unit,x,y,options) {
     const size=figureSize();
     ellipse(ctx,x,y+2,(options.kind==="cavalry"||options.mounted?26:13)*(options.scale||1)*size,4*size,"#2f3a2444");
-    ctx.save();ctx.translate(x,y-(unit.z||0));ctx.rotate(unit.lean||0);ctx.scale(size,size);
+    ctx.save();ctx.translate(x,y-(unit.z||0));ctx.rotate((unit.lean||0)+(options.running?.16*(options.facing||-1):0));ctx.scale(size,size);
     // The stride is carried from frame to frame, so the legs don't jump when a march turns into a charge.
-    const now=state.time, pace=options.charging?12:7;
+    const now=state.time, pace=options.charging?12:options.running?14:7;
     unit.stride=(unit.stride??now*pace)+clamp(now-(unit.strideAt??now),0,.1)*pace; unit.strideAt=now;
     drawSoldier(ctx,0,0,{...options,time:now,stride:unit.stride,seed:unit.seed});
     ctx.restore();
@@ -1932,7 +1938,7 @@
     const pose=state.party&&!e.moving?"cheer":e.type!=="sapper"?e.stance:e.strike||e.atWall||e.cutting?"dig":e.aim<.6&&e.bombs>0&&!e.moving?"throw":"carry";
     if(e.type==="officer"&&!state.party) drawRally(e);
     if(e.appear) ctx.globalAlpha=1-e.appear/APPEAR;
-    drawUnit(e,e.x,e.y,{army:armyOf(e),kind,weapon:isSwordsman(e)?"katana":undefined,pose,since:pose==="aim"&&e.shotAt!==undefined?state.time-e.shotAt:undefined,mounted:e.mounted,kneel:pose==="aim"&&(sniping||kneels(e)),rifle:!state.party&&!e.storm&&!e.atWall&&(e.type==="sniper"||isZuluGunner(e)),charging:pose===undefined&&((e.charging&&moving)||(e.atWall&&!e.mounted)),moving,facing,hit:e.hit,flash:e.flash>0?1:0,scale,stab:stabbing(e)});
+    drawUnit(e,e.x,e.y,{army:armyOf(e),kind,weapon:isSwordsman(e)?"katana":undefined,pose,since:pose==="aim"&&e.shotAt!==undefined?state.time-e.shotAt:undefined,mounted:e.mounted,kneel:pose==="aim"&&(sniping||kneels(e)),rifle:!state.party&&!e.storm&&!e.atWall&&(e.type==="sniper"||isZuluGunner(e)),charging:pose===undefined&&((e.charging&&moving)||(e.atWall&&!e.mounted)),moving,running:e.running&&moving,facing,hit:e.hit,flash:e.flash>0?1:0,scale,stab:stabbing(e)});
     ctx.globalAlpha=1;
     if(state.party) return;
     if(sniping) drawHide(e);

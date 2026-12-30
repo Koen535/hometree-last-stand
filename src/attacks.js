@@ -18,8 +18,8 @@ window.HometreeAttacks = (() => {
     impi:{name:"Impi rush", surges:4, gap:6, gait:{base:1.25, rush:1.75, at:950}, shout:true},
     horns:{name:"Horns of the buffalo", surges:3, gap:7, gait:{base:1.2, rush:1.85, at:1150}, shout:true, front:4},
     shogitai:{name:"Shōgitai sword rush", surges:4, gap:5, gait:{base:1.6, rush:2.1, at:950}, shout:true, swords:true},
-    // Fewer men, who come on loosely and fight it out with their rifles before they close.
-    skirmish:{name:"Light infantry skirmish line", surges:3, gap:6, gait:{base:.9, rush:.9, at:0}, light:true}
+    // Fewer men, who dash up in loose order and fight it out with their rifles before they close.
+    skirmish:{name:"Light infantry skirmish line", surges:3, gap:6, gait:{base:2.4, rush:2.4, at:0}, light:true}
   };
   // Where light infantry take their turn, clear of the great charges and the commanders.
   const LIGHT_WAVES = [3, 8, 13, 17];
