@@ -132,6 +132,7 @@
     setTest(game.testMode);
     select(game.current);
     $("menu-close").classList.toggle("hidden", !resumable);
+    $("save-reports").classList.toggle("hidden", !window.HometreeStats.count());
     $("menu").classList.remove("hidden");
     document.querySelector(".app").inert = true;
     $("menu-start").focus();
@@ -170,6 +171,7 @@
   for (const button of document.querySelectorAll("[data-test]")) button.addEventListener("click", () => setTest(button.dataset.test === "1"));
   $("menu-start").addEventListener("click", () => { game.load(selected, test); close(); });
   $("menu-close").addEventListener("click", close);
+  $("save-reports").addEventListener("click", window.HometreeStats.saveAll);
   $("menu-brief").addEventListener("click", () => setBriefing(!document.querySelector(".war-sheet").classList.contains("briefing")));
   $("map-button").addEventListener("click", () => open(true));
   $("defeat-map").addEventListener("click", () => open(false));

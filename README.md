@@ -57,9 +57,18 @@ Attackers grow a little tougher each wave, up to 30% more by wave 11; after that
 
 Blasts hit up to the eight closest targets within their radius, doing full damage near the centre and half at the rim. This applies to both armies; works damage is unchanged. Machine guns cut through the ranks with sustained fire, shrapnel sweeps a group, and explosive shells reward hitting clusters without destroying an entire crowd at once. The heaviest pieces (mortars, howitzers and big naval guns) do more damage but have a slightly smaller burst. A cleared wave pays 100 gold plus 14 per wave (up to wave 20), in addition to kill bounties.
 
+## Battle reports
+
+The game records each battle so its balance can be tuned. **Save stats** on the victory or defeat screen downloads that battle as a JSON file; **Battle reports** on the war map downloads the last 20, kept in browser local storage (saved after every wave). Phones open the share sheet where the browser supports sharing files.
+
+- `summary.units`: for each gun pattern, the riflemen and the heroes: damage, share of all damage, kills, shots, damage per shot, seconds mounted, damage per gun-second, gold spent and damage per gold.
+- `summary.waves`: one line per wave: length, enemy numbers and health, each unit's share of the damage, damage dealt and taken, gold, men and fort health, and how far the attackers got (`advancePct`, `crossedWire`, `reachedLine`).
+- `summary.enemyFire`: damage and kills by enemy gun, rifles, grenades, blades and marksmen.
+- `detail`: the raw figures per wave, and `balance` holds the values the battle was fought with.
+
 ## Code
 
-The page entry point is `index.html`. In `src/`, `game.js` holds the rules, `scenarios.js` the battles and their weapons, `maps.js` the landscapes and forts, `walls.js` the front wall of each work, `menu.js` the war map, `attacks.js` the wave plans, `ground.js` where the battle stands on computers and phones, `uniforms.js` the uniforms, soldier poses and flags, `artillery.js` the guns, `reactions.js` the hit reactions, blood, smoke and ground impacts, `audio.js` the sound playback, and `style.css` the layout.
+The page entry point is `index.html`. In `src/`, `game.js` holds the rules, `scenarios.js` the battles and their weapons, `maps.js` the landscapes and forts, `walls.js` the front wall of each work, `menu.js` the war map, `attacks.js` the wave plans, `ground.js` where the battle stands on computers and phones, `uniforms.js` the uniforms, soldier poses and flags, `artillery.js` the guns, `reactions.js` the hit reactions, blood, smoke and ground impacts, `audio.js` the sound playback, `stats.js` the battle reports, and `style.css` the layout.
 
 Sound effects are CC0 recordings and the music is public domain, listed in [CREDITS.md](CREDITS.md). Effects and enemy calls are bundled into the generated `src/sound-bank.js` and `src/call-bank.js`; the band's tunes are in `assets/music/`. To change them, edit and run `tools/build_sounds.py` or `tools/build_music.py`. The per-track band gains in `src/audio.js` match gated K-weighted loudness to the quietest recording, using 400 ms windows with 75% overlap and −70 LUFS absolute / −10 LU relative gates; remeasure them when replacing a tune.
 
