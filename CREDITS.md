@@ -47,6 +47,9 @@ All recordings are used under [CC0](https://creativecommons.org/publicdomain/zer
 | Steel on steel | [326868](https://freesound.org/s/326868/) JohnBuhr, [364531](https://freesound.org/s/364531/) Christopherderp, [471095](https://freesound.org/s/471095/) spycrah |
 | Stabs and hits | [399616](https://freesound.org/s/399616/) SoundsForHim, [870739](https://freesound.org/s/870739/) CHallSmith, [411122](https://freesound.org/s/411122/) vdovitsky |
 | Incoming shell | [486026](https://freesound.org/s/486026/) craigsmith |
+| Field guns and cannon | [702245](https://freesound.org/s/702245/), [186947](https://freesound.org/s/186947/), [441373](https://freesound.org/s/441373/), [187767](https://freesound.org/s/187767/), [239137](https://freesound.org/s/239137/), [621003](https://freesound.org/s/621003/), [853281](https://freesound.org/s/853281/) |
+| Machine guns and revolvers | [854641](https://freesound.org/s/854641/), [212607](https://freesound.org/s/212607/), [212601](https://freesound.org/s/212601/), [541818](https://freesound.org/s/541818/) |
+| Shell bursts | [879283](https://freesound.org/s/879283/), [209769](https://freesound.org/s/209769/) |
 | Wind, night crickets | [215853](https://freesound.org/s/215853/) and [479041](https://freesound.org/s/479041/) felix.blume |
 | Birdsong | [547901](https://freesound.org/s/547901/) nicotep |
 
@@ -64,10 +67,7 @@ All recordings are used under [CC0](https://creativecommons.org/publicdomain/zer
 
 | Used for | Pack | Submitted by |
 |---|---|---|
-| Machine guns, canister | [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library) | bart |
-| Cannon fire, earth impacts | [Battle at sea](https://opengameart.org/content/battle-at-sea) | Thimras |
-| Artillery, explosions, air bursts | [25 CC0 bang / firework SFX](https://opengameart.org/content/25-cc0-bang-firework-sfx) | rubberduck |
-| Explosions | [Muffled distant explosion](https://opengameart.org/content/muffled-distant-explosion) | NenadSimic |
+| Earth impacts | [Battle at sea](https://opengameart.org/content/battle-at-sea) | Thimras |
 | Wood | [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx) | rubberduck |
 | Ground impacts, marching | [Fantozzi's footsteps](https://opengameart.org/content/fantozzis-footsteps-grasssand-stone) | qubodup |
 | Marching | [Footsteps: leather, cloth, armor](https://opengameart.org/content/footsteps-leather-cloth-armor) | HaelDB |

@@ -457,7 +457,7 @@
       addEnemy(90000+state.wave*10+i,"gun",lane,false,W+10+lane*8+(second?30:0),LANES[lane]+offset+rand(-6,6));
       const gun=state.enemies.at(-1), hp=gun.hp*role.hp;
       const stop=role.stop[0]+(second?35:0)+rand(-10,10);
-      Object.assign(gun,{lane, kind, spec, crew:spec.crew||enemyArmy(), hp, maxHp:hp, stop, reload:.3+i*.4, supply:role.supply, aimed:0, since:99, armor:1, speed:role.speed});
+      Object.assign(gun,{lane, kind, spec, crew:spec.crew||enemyArmy(), hp, maxHp:hp, stop, reload:.3+i*.15, supply:role.supply, aimed:0, since:99, armor:1, speed:role.speed});
       report.spawned(`gun: ${spec.name}`,hp);
     });
   }
@@ -469,6 +469,9 @@
       return;
     }
     if (e.x>e.stop) { e.x=Math.max(e.stop,e.x-e.speed*dt); e.moving=true; return; }
+    // The battery holds its fire until every piece is unlimbered, then fires in salvoes.
+    e.opened||=!state.enemies.some(o=>o.type==="gun"&&o.hp>0&&o.supply>0&&o.x>o.stop);
+    if (!e.opened) return;
     e.reload-=dt;
     if (e.reload>0 || e.supply<=0) return;
     // The layer shifts to another man every second or two.

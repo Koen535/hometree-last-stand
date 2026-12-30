@@ -20,6 +20,10 @@ SOURCES = {
     "clash1": (326868, 4077311), "clash2": (364531, 3908740), "clash3": (471095, 9856191),
     "stabs": (399616, 7386498), "chicken": (870739, 18412227), "body": (411122, 1424100),
     "shell": (486026, 2524442),
+    "gun": (702245, 14083205), "report": (186947, 545448), "heavy": (441373, 6142149), "cannon": (187767, 71257),
+    "salvo": (239137, 71257), "blast": (621003, 5487341), "boom": (853281, 9129912),
+    "mg1": (854641, 71257), "mg2": (212607, 1654571), "mg3": (212601, 1654571),
+    "revolver": (541818, 9250976), "far": (879283, 19512113), "shellfire": (209769, 2012390),
     "wind": (215853, 1661766), "birds": (547901, 7529214), "crickets": (479041, 1661766),
 }
 
@@ -95,6 +99,15 @@ bank = {
               cut("stabs", .95, .35), cut("stabs", 3.75, .35), cut("body", 0, .6)],
     "flesh": [cut("chicken", at, .25, .85, low=70, high=3500) for at in (0, 3.1, 4.8, 6.6)],
     "incoming": [normal(whistle, .8)],
+    # Guns: quick-firing field pieces crack, black-powder cannon roar, machine guns are cut one round at a time.
+    "fieldgun": [cut("gun", 0, 1.6), cut("report", 0, 1.05)],
+    "canister": [cut("blast", 0, 1.6), cut("salvo", 3.0, 1.7)],
+    "bombard": [cut("cannon", 0, 2.4), cut("salvo", 0, 2.4), cut("cannon", 6.2, 2.4)],
+    "breech": [cut("boom", 0, .7), cut("report", 0, .9), cut("heavy", 0, .5)],
+    "machinegun": [cut(name, 0, .24, .85, .7, low=90) for name in ("mg1", "mg2", "mg3")],
+    "pistol": [cut("revolver", at, .6, .8, low=90) for at in (0, .95, 1.85, 2.9)],
+    "explosion": [cut("far", 0, 2.2), cut("shellfire", 3.7, 2.0), cut("shellfire", 7.75, 2.0)],
+    "airburst": [cut("heavy", 0, .5, .75, low=150), cut("report", 0, .8, .75, low=150)],
 }
 loops = {
     "wind": loop("wind", 264, 16, .11),

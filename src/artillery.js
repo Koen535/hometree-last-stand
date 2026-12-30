@@ -968,15 +968,12 @@ window.HometreeArtillery = (() => {
 
   // The wave from which machine guns may join the field guns.
   const MG_DEBUT = 6;
-  /** The pieces rolling up this wave, never more of a kind than `limits` allows; a newcomer is always shown. */
+  /** The battery rolling up this wave: pieces of one kind only, never more than `limits` allows; a newcomer is always shown. */
   function battery(count, wave, pieces, limits) {
     if (!count || !pieces.field) return [];
-    const bag = Array(limits.field).fill("field");
-    if (pieces.mg && wave >= MG_DEBUT) bag.push(...Array(limits.mg).fill("mg"));
-    const picked = [], take = at => picked.push(...bag.splice(at, 1));
-    if (bag.includes("mg")) take(bag.indexOf("mg"));
-    while (picked.length < count && bag.length) take(Math.floor(Math.random() * bag.length));
-    return picked;
+    const guns = pieces.mg && wave >= MG_DEBUT ? limits.mg : 0;
+    const kind = guns && (wave === MG_DEBUT || Math.random() * (limits.field + guns) < guns) ? "mg" : "field";
+    return Array(Math.min(count, limits[kind])).fill(kind);
   }
 
   return {draw, wreck, muzzle, balance, enemyGuns, park, battery};

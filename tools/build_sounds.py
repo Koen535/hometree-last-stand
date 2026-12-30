@@ -101,20 +101,6 @@ def add(group, *clips, peak=.9, low=35):
     bank[group] = [normal(band(c, low), peak) for c in clips]
 
 
-add("machinegun", cut(load("L_17P.wav"), .26, .5), cut(load("L_23P.wav"), .26, .5),
-    cut(load("B_24P.wav"), .26, 1.2), low=90)
-add("canister", mix((cut(load("K_17P.wav"), 1.4, .8), 1), (cut(load("cannon_04.ogg"), .9), .7)),
-    mix((cut(load("K_22P.wav"), 1.4, .7), 1), (cut(load("cannon_05.ogg"), .9), .7)))
-add("bombard", mix((cut(load("cannon_fire_1.ogg"), 2.4), 1), (cut(load("cannon_02.ogg"), 1.6), .6)))
-add("breech", cut(load("cannon_03.ogg"), .9), cut(load("cannon_04.ogg"), .9))
-add("fieldgun", mix((cut(load("cannon_01.ogg"), 1.2), 1), (cut(load("M_21P.wav"), .7, .9), .45)),
-    mix((cut(load("cannon_05.ogg"), .9), 1), (cut(load("M_26P.wav"), .7, 1.0), .45)))
-boom = load("NenadSimic - Muffled Distant Explosion.wav")
-add("explosion", mix((cut(boom, 2.0), .8), (cut(load("bang_06.ogg"), 1.3), 1)),
-    mix((cut(boom, 1.8), .8), (cut(load("bang_01.ogg"), 1.0), 1)),
-    mix((cut(load("cannon_hit_wall_no_splash.ogg"), 1.6), 1), (cut(load("bang_10.ogg"), 1.3), .7)))
-add("airburst", cut(load("bang_02.ogg"), .8), cut(load("bang_07.ogg"), .8), peak=.75, low=120)
-
 sand = [cut(load(f"Fantozzi-Sand{n}.flac"), .3) for n in ("L1", "L2", "L3", "R1", "R2", "R3")]
 add("dirt", *[band(resample(s, 1.5), 350, 9000) for s in sand[:4]], peak=.7)
 debris = load("cannon_hit_wall_no_splash.ogg")

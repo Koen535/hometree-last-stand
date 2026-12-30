@@ -158,7 +158,7 @@ window.HometreeScenarios = (() => {
         arm("volley", "squad", 90, 2.2, 30, 1150, {name:"Carbine section", sub:"SPRINGFIELD 1873 · VOLLEY", spread:.035, pellets:4, sound:["rifle",.9], smoke:.7}),
         arm("bullets", "scout", 140, .42, 17, 1100, {name:"Scout with Winchester", sub:"WINCHESTER '73 · LEVER ACTION", spread:.016, sound:["rifle",1.2], smoke:.25}),
         arm("round", "sharps", 220, 2.3, 115, 2000, {name:"Buffalo hunter", sub:"SHARPS .50 · PIERCING SHOT", scatter:8, sound:["rifle",.65], smoke:1.1}),
-        arm("bullets", "colts", 260, .13, 7, 950, {name:"Trooper's Colts", sub:"TWIN SINGLE ACTION ARMY", spread:.05, sound:["rifle",1.45], smoke:.3}),
+        arm("bullets", "colts", 260, .13, 7, 950, {name:"Trooper's Colts", sub:"TWIN SINGLE ACTION ARMY", spread:.05, sound:["pistol",1.05], smoke:.3}),
         arm("shell", "mountain", 380, 3, 95, 800, {name:"12-pounder mountain howitzer", sub:"MULE-PACKED · SHELL", scatter:45, splash:72, sound:["canister",1.1], smoke:1.4}),
         arm("bullets", "gatling", 460, .15, 7, 1000, {name:"The Gatling left behind", sub:"HAD CUSTER BROUGHT IT", spread:.026, sound:["machinegun",.95], smoke:.35})
       ],
@@ -277,10 +277,12 @@ window.HometreeScenarios = (() => {
       deck:["line", "bayonet", "impi", "grenadier", "great"],
       names:{line:"Riflemen from the trenches", bayonet:"Night assault", impi:"Bolo rush", grenadier:"Storming companies", great:"General assault", combined:"Assault on all sides", banzai:"Bolo charge"},
       modifiers:["night", "rain", "bombardment", "marksmen", "veterans"],
+      unlocks:[1,3,5,7,9],
       arms:[
         arm("volley", "squad", 120, 2.4, 40, 1500, {name:"Loophole volley", sub:"MAUSER · SMOKELESS", spread:.018, pellets:4, sound:["rifle",1.05], smoke:.15}),
-        arm("bullets", "colts", 180, .3, 13, 900, {name:"Officer's revolvers", sub:"SPANISH OFFICER · CLOSE FIRE", spread:.04, sound:["rifle",1.4], smoke:.3}),
-        arm("canister", "cannon", 320, 3.2, 58, 780, {name:"The old church cannon", sub:"LOADED WITH SCRAP", scatter:80, pellets:12, sound:["bombard",1.2], smoke:1.8, paint:{carriage:"#6b5a3a"}}),
+        arm("bullets", "colts", 180, .3, 13, 900, {name:"Officer's revolvers", sub:"SPANISH OFFICER · CLOSE FIRE", spread:.04, sound:["pistol"], smoke:.3}),
+        arm("shell", "cannon", 320, 3, 90, 850, {name:"The old church cannon", sub:"HIGH-EXPLOSIVE SHELL", scatter:40, splash:62, sound:["canister",1.1], smoke:1.5, paint:{carriage:"#6b5a3a"}}),
+        arm("bullets", "maxim", 400, .09, 6, 1700, {name:"Maxim gun", sub:"1884 · WATER-COOLED", spread:.012, sound:["machinegun",1.14], smoke:.12}),
         arm("bullets", "scout", 420, .28, 19, 1600, {name:"Marksman in the belfry", sub:"MAUSER · PICKED SHOT", spread:.008, sound:["rifle",1.1], smoke:.12})
       ],
       spots:[[394,542,"sacks",90],[262,520,"wall",100],[108,508,"sacks",100],[386,430,"wall",70],[230,418,"deck",80],[78,406,"wall",90],[318,332,"deck",70],[132,296,"wall",100],[386,256,"tower",60]],
