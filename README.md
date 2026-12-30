@@ -29,6 +29,7 @@ The game opens on a war map. Pick a battle, choose Campaign or Field test, and t
 | Tannenberg, 1914 | Germans | Russians and Cossacks | FK 96, MG 08, 10.5 cm howitzer, 10 cm K 04 | Artillery by rail |
 
 Weapon sets are representative of each war rather than an exact order of battle; the real garrisons at Rorke's Drift and Saragarhi had no artillery, and Custer left his Gatling guns and artillery behind.
+The Vickers and MG 08 use the Hometree Maxim's artwork with a steel-grey finish.
 At Saragarhi the band plays the period *Punjaub March* for either tune effect; the surviving recording used here is by the Welsh Guards, not an Indian army band.
 
 From wave 5 the enemy brings its own light guns: one piece, then two from wave 9 and three from wave 14, with one more in the final wave or a bombardment (which can bring a gun earlier), up to four. They are only small-calibre field guns and machine guns, never heavy or siege artillery, and each faction serves its own historical patterns (the Germans an MG 08, not a British Vickers; the Japanese a Type 31 or Type 38; and so on). The mix is drawn afresh each wave from what that army used, and the scouts name it beforehand:

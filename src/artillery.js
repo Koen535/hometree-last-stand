@@ -17,8 +17,8 @@ window.HometreeArtillery = (() => {
     qf18:{x:0, y:-17, length:44, flash:1, base:"fieldgun"},
     putilov:{x:0, y:-16, length:45, flash:1.05, base:"fieldgun"},
     type38:{x:0, y:-14, length:43, flash:1, base:"fieldgun"},
-    vickers:{x:2, y:-16, length:34, flash:.6},
-    mg08:{x:2, y:-19, length:34, flash:.6},
+    vickers:{x:2, y:-15, length:34, flash:.6, base:"maxim", steel:true},
+    mg08:{x:2, y:-15, length:34, flash:.6, base:"maxim", steel:true},
     pm1910:{x:2, y:-14, length:31, flash:.55},
     hotchkiss:{x:2, y:-16, length:35, flash:.65},
     type3:{x:2, y:-13, length:35, flash:.65},
@@ -84,6 +84,9 @@ window.HometreeArtillery = (() => {
   }
 
   const bronze = {barrel:"#a9813d", light:"#e0bf6e", band:"#7d5d28"};
+  const maximColours = g => g.steel
+    ? {jacket:"#606970", light:"#a8b1b5", band:"#454d53", receiver:"#3c4348", muzzle:"#292e32", tripod:"#3a4145"}
+    : {jacket:"#565b45", light:"#8f9575", band:"#b99448", receiver:"#3c3d36", muzzle:"#2f302b", tripod:"#3a3b30"};
 
   // Thin flat steel shields of the quick-firing field guns, seen almost edge on; the flap on top differs by nation.
   const shields = {
@@ -96,42 +99,6 @@ window.HometreeArtillery = (() => {
 
   // The working parts of each machine gun, drawn along the barrel line from its pivot.
   const mgBodies = {
-    // Corrugated water jacket, muzzle cup and brass feed block.
-    vickers(c, {time = 0, firing}) {
-      box(c, "#4d5142", 4, -4.5, 23, 9);
-      for (let x = 7; x < 26; x += 3) stroke(c, "#31342a", 1.1, x, -4, x, 4);
-      stroke(c, "#8d9378", 1.3, 5, -2.8, 26, -2.8);
-      box(c, "#2f302b", 27, -2.2, 3, 4.4); shape(c, "#3a3b34", [30,-2.4, 34,-4.2, 34,4.2, 30,2.4]);
-      box(c, "#34352f", -11, -5, 15, 10); box(c, "#55574c", -11, -5, 15, 2);
-      box(c, "#b99448", -3, 1, 6, 4); box(c, "#2c2a22", -2, -8.5, 2, 4);
-      stroke(c, "#2c2a22", 2, -11, -3, -15, -6); stroke(c, "#2c2a22", 2, -11, 2, -15, 4);
-      for (let i = 0; i < 4; i++) box(c, "#d8c9a0", -2, 5 + ((i * 2.6 + (firing ? time * 30 : 0)) % 10), 4, 1.3);
-    },
-    // Early-war MG 08: smooth water jacket, cone muzzle booster, long breech casing, spade grips, ZF 12 sight and canvas belt.
-    mg08(c, {time = 0, firing}) {
-      box(c, "#59614f", 3, -6, 24, 12); box(c, "#464d3f", 3, 2.5, 24, 3.5);
-      oval(c, "#59614f", 3, 0, 1.8, 6); oval(c, "#3c4236", 27, 0, 1.8, 6);
-      stroke(c, "#98a186", 1.5, 4, -3.6, 25, -3.6);
-      box(c, "#394033", 4.5, -6.4, 2, 12.8); box(c, "#394033", 23.5, -6.4, 2, 12.8);
-      box(c, "#2b2e27", 8, -8.4, 4, 2.6); box(c, "#2b2e27", 20, 6, 3, 2);
-      box(c, "#2b2d28", 27, -1.8, 3, 3.6);
-      shape(c, "#24261f", [29,-2.6, 31,-4, 32.5,-4, 35,-2, 35,2, 32.5,4, 31,4, 29,2.6]);
-      // Breech casing with its top cover and rivets.
-      box(c, "#434a3b", -15, -5.5, 18.5, 11); box(c, "#737c65", -15, -5.5, 18.5, 1.6); box(c, "#2f342a", -15, 3.8, 18.5, 1.7);
-      for (const x of [-12, -7, 1]) oval(c, "#24271f", x, 2, .8);
-      stroke(c, "#24261f", 2, -15, -3, -18, -4); stroke(c, "#24261f", 2, -15, 3, -18, 4);
-      stroke(c, "#6b4a2d", 2.6, -18.5, -6, -18.5, -2); stroke(c, "#6b4a2d", 2.6, -18.5, 2, -18.5, 6);
-      // Optical sight on its bracket.
-      stroke(c, "#24261f", 1.8, -5, -5, -5, -9); box(c, "#20231c", -10, -11.6, 11, 3); box(c, "#20231c", -12, -12, 2.4, 3.8);
-      oval(c, "#a9c4c8", 1.2, -10.1, .9, 1.4);
-      // Feed block and the belt climbing out of its box.
-      box(c, "#8c7a46", -3.5, -1.5, 6, 4);
-      c.strokeStyle = "#bfae80"; c.lineWidth = 3.2; c.beginPath(); c.moveTo(-.5, 2); c.quadraticCurveTo(5, 3, 3, 9); c.stroke();
-      for (let i = 0; i < 4; i++) {
-        const t = ((i + (firing ? time * 14 : 0)) % 4) / 4;
-        box(c, "#d9b35a", -.5 + 11 * t * (1 - t) + 3.5 * t * t - .7, 2 + 2 * t * (1 - t) + 7 * t * t - .7, 3.4, 1.4);
-      }
-    },
     // The Russian Maxim with its broad filler cap on top of a fluted jacket.
     pm1910(c, {time = 0, firing}) {
       box(c, "#55603f", 3, -4.5, 21, 9);
@@ -182,45 +149,6 @@ window.HometreeArtillery = (() => {
     box(c, "#4b4c40", -2, top + 2, 8, 4);
   };
   const mgMounts = {
-    // Mk IV tripod: two forward legs, one long trail leg, a wooden belt box and the condenser can.
-    vickers(c) {
-      stroke(c, "#33342a", 2.4, 3, -10, 13, -2);
-      stroke(c, "#45473a", 2.8, 2, -10, 19, 0); stroke(c, "#45473a", 2.8, 1, -10, -24, 0);
-      for (const x of [19, -24, 13]) box(c, "#2b2c23", x - 3, x === 13 ? -3 : -1, 6, 2);
-      // Crosshead and cradle with the elevating wheel.
-      box(c, "#4b4c40", -3, -13, 10, 4); stroke(c, "#4b4c40", 2, -8, -12, 0, -7);
-      c.strokeStyle = "#2b2c23"; c.lineWidth = 1.3; c.beginPath(); c.arc(-7, -9, 2.4, 0, TAU); c.stroke();
-      box(c, "#8a6a40", -3, -8, 11, 8); box(c, "#6a4f2e", -3, -8, 11, 2); box(c, "#4e3a22", 1, -5, 3, 1.2);
-      // Condenser hose running from the jacket to its water can.
-      c.strokeStyle = "#5e5744"; c.lineWidth = 1.5; c.beginPath(); c.moveTo(27, -12); c.quadraticCurveTo(24, 3, 31, -8); c.stroke();
-      box(c, "#77704e", 28, -9, 8, 9); box(c, "#55503a", 30, -11, 3, 2);
-    },
-    // Schlitten 08 as the army took it to war: the gun high on perforated elevating arcs, two splayed
-    // forelegs on broad feet and the long sled runner reaching back.
-    mg08(c) {
-      const arc = (color, x, y, r) => {
-        c.strokeStyle = color; c.lineWidth = 3.4; c.beginPath(); c.arc(x, y, r, 0, Math.PI); c.stroke();
-        for (let i = 1; i < 6; i++) oval(c, "#1f221b", x + Math.cos(i * Math.PI / 6) * r, y + Math.sin(i * Math.PI / 6) * r, .9);
-      };
-      const foot = (color, x, y) => shape(c, color, [x - 4, y + 1, x - 1.5, y - 2, x + 2.5, y - 2, x + 5, y + 1]);
-      // Far side of the sled.
-      stroke(c, "#353b30", 2.8, 8, -11, 26, -3); foot("#353b30", 26, -3);
-      stroke(c, "#353b30", 2.8, -4, -9, -27, -3);
-      arc("#3c4336", 2, -16, 9);
-      // Water can and its steam hose, and the belt box.
-      c.strokeStyle = "#6e6248"; c.lineWidth = 1.5; c.beginPath(); c.moveTo(25, -13); c.quadraticCurveTo(24, 3, 34, -7); c.stroke();
-      box(c, "#5f674f", 31, -8, 8, 9); box(c, "#424838", 33, -10, 3, 2);
-      box(c, "#77603a", 1, -7, 11, 8); box(c, "#59462a", 1, -7, 11, 2); box(c, "#2f342a", 4, -4, 5, 1.4);
-      // Near side: runner, foreleg, crossbar and arc.
-      stroke(c, "#5c674e", 3.2, -5, -9, -33, 0); foot("#5c674e", -33, 0);
-      stroke(c, "#66715a", 3.2, 7, -11, 20, 0); foot("#66715a", 20, 0);
-      stroke(c, "#4c5541", 1.8, -16, -5, 15, -4);
-      arc("#566049", -1, -15, 9);
-      stroke(c, "#566049", 2.6, -10, -15, 8, -13); box(c, "#454c3e", -4, -15, 9, 4);
-      // Elevating handwheel by the gunner's knee.
-      c.strokeStyle = "#1f221b"; c.lineWidth = 1.5; c.beginPath(); c.arc(-13, -9, 3, 0, TAU); c.stroke();
-      stroke(c, "#1f221b", 1, -16, -9, -10, -9); stroke(c, "#454c3e", 1.6, -13, -9, -8, -13);
-    },
     // Sokolov's little wheeled mount with its narrow shield.
     pm1910(c) {
       stroke(c, "#4d5a38", 3, 2, -8, -26, 0); stroke(c, "#4d5a38", 2, -26, 0, -30, -3);
@@ -360,16 +288,16 @@ window.HometreeArtillery = (() => {
     },
 
     maxim(c, g, {angle, firing, time, kick, crew}) {
-      const shake = firing ? Math.sin(time * 90) * 1.1 : 0;
+      const shake = firing ? Math.sin(time * 90) * 1.1 : 0, metal = maximColours(g);
       gunner(c, -25, crew, -13 - shake, -17, 7);
-      for (const [x, y] of [[-20, 0], [6, 0], [18, 0]]) stroke(c, "#3a3b30", 2.4, 2, -11, x, y);
+      for (const [x, y] of [[-20, 0], [6, 0], [18, 0]]) stroke(c, metal.tripod, 2.4, 2, -11, x, y);
       box(c, "#5d5a35", -8, -8, 11, 8); box(c, "#3f3d25", -8, -8, 11, 2);
       barrelFrame(c, g, angle, shake + kick, () => {
-        // Brass-capped water jacket, boxy receiver and spade grips.
-        box(c, "#565b45", 4, -5.5, 25, 11); stroke(c, "#8f9575", 1.6, 5, -3, 28, -3);
-        box(c, "#b99448", 3, -6, 3, 12); box(c, "#b99448", 27, -6, 3, 12);
-        box(c, "#2f302b", 29, -2, 5, 4);
-        box(c, "#3c3d36", -10, -6, 14, 11); box(c, "#b99448", -10, -6, 14, 2);
+        // Water jacket, boxy receiver and spade grips.
+        box(c, metal.jacket, 4, -5.5, 25, 11); stroke(c, metal.light, 1.6, 5, -3, 28, -3);
+        box(c, metal.band, 3, -6, 3, 12); box(c, metal.band, 27, -6, 3, 12);
+        box(c, metal.muzzle, 29, -2, 5, 4);
+        box(c, metal.receiver, -10, -6, 14, 11); box(c, metal.band, -10, -6, 14, 2);
         stroke(c, "#2c2a22", 2, -10, -3, -15, -6); stroke(c, "#2c2a22", 2, -10, 2, -15, 4);
         stroke(c, "#c9b98a", 3.4, -2, 1, -4, 10);
         for (let i = 0; i < 4; i++) box(c, "#d8b866", -5.5, 2 + ((i * 2.6 + (firing ? time * 30 : 0)) % 10), 4.5, 1.3);
@@ -380,8 +308,6 @@ window.HometreeArtillery = (() => {
       }
     },
 
-    vickers:machineGun("vickers", {steam:true}),
-    mg08:machineGun("mg08", {crouch:7, hand:-18, steam:true}),
     pm1910:machineGun("pm1910", {crouch:10, hand:-14, steam:true}),
     hotchkiss:machineGun("hotchkiss"),
     type3:machineGun("type3", {crouch:10, hand:-13}),
@@ -779,17 +705,18 @@ window.HometreeArtillery = (() => {
       brokenWheel(c, 26, 4, 12, "#6e7a52", "#2f2b26", .32, .2);
       for (const x of [-28, -18]) { box(c, "#b9bcb5", x, 5, 7, 5); oval(c, "#4a4d50", x + 2, 7, .8); oval(c, "#4a4d50", x + 5, 8, .8); }
     },
-    maxim(c) {
+    maxim(c, paint, g) {
+      const metal = maximColours(g);
       // Water leaking from the holed jacket.
       oval(c, "#6f8791aa", 14, 3, 17, 4);
-      for (const [x, y] of [[-27, 3], [-8, 8], [4, -16]]) stroke(c, "#3a3b30", 2.6, -8, -3, x, y);
+      for (const [x, y] of [[-27, 3], [-8, 8], [4, -16]]) stroke(c, metal.tripod, 2.6, -8, -3, x, y);
       fallen(c, 8, -4, .2, () => {
-        box(c, "#565b45", -4, -5.5, 25, 11); stroke(c, "#8f9575", 1.6, -3, -3, 20, -3);
-        box(c, "#b99448", -5, -6, 3, 12); box(c, "#b99448", 19, -6, 3, 12); box(c, "#2f302b", 21, -2, 5, 4);
+        box(c, metal.jacket, -4, -5.5, 25, 11); stroke(c, metal.light, 1.6, -3, -3, 20, -3);
+        box(c, metal.band, -5, -6, 3, 12); box(c, metal.band, 19, -6, 3, 12); box(c, metal.muzzle, 21, -2, 5, 4);
         for (const [x, y] of [[5, -1], [13, 2]]) oval(c, "#17180f", x, y, 1.8);
       });
       fallen(c, -15, -1, -.5, () => {
-        box(c, "#3c3d36", -9, -6, 14, 11); box(c, "#b99448", -9, -6, 14, 2);
+        box(c, metal.receiver, -9, -6, 14, 11); box(c, metal.band, -9, -6, 14, 2);
         stroke(c, "#2c2a22", 2, -9, -3, -14, -6); stroke(c, "#2c2a22", 2, -9, 2, -14, 4);
       });
       // The ammunition belt spilling from its box.
@@ -809,14 +736,6 @@ window.HometreeArtillery = (() => {
     spiltRounds(c);
   };
   Object.assign(wrecks, {
-    vickers:wreckedGun("vickers", c => { oval(c, "#6f8791aa", 14, 3, 17, 4); brokenTripod(c); box(c, "#77704e", 24, -1, 8, 7); }),
-    mg08:wreckedGun("mg08", c => {
-      oval(c, "#6f8791aa", 14, 3, 17, 4);
-      // The sled, buckled and on its side.
-      stroke(c, "#566049", 2.8, -36, 0, -31, 5); stroke(c, "#566049", 2.8, -31, 5, -8, 1); stroke(c, "#566049", 2.8, -8, 1, -2, -14);
-      stroke(c, "#353b30", 2.8, 9, 7, 30, 4); stroke(c, "#353b30", 2.8, 30, 4, 38, -6);
-      box(c, "#77603a", 24, 0, 11, 8); box(c, "#59462a", 24, 0, 11, 2);
-    }),
     pm1910:wreckedGun("pm1910", c => {
       brokenWheel(c, -19, -5, 7.5, "#77805a", "#2e3025", .9, -.5);
       fallen(c, 27, 2, 1.2, () => shape(c, "#66734a", [-3,-12, 2,-13, 3,11, -2,12]));

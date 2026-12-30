@@ -389,7 +389,7 @@ window.HometreeScenarios = (() => {
       modifiers:["night", "fog", "bombardment", "march", "veterans"],
       arms:[
         arm("shell", "fk96", 180, 1.8, 65, 2100, {name:"7.7 cm FK 96 n.A.", sub:"FIELD GUN", scatter:18, splash:52, sound:["fieldgun"], smoke:.55}),
-        arm("bullets", "mg08", 270, .09, 6, 1700, {name:"MG 08", sub:"1908 · SLED MOUNT", spread:.011, sound:["machinegun",1.14], smoke:.12}),
+        arm("bullets", "mg08", 270, .09, 6, 1700, {name:"MG 08", sub:"1908 · WATER-COOLED", spread:.011, sound:["machinegun",1.14], smoke:.12}),
         arm("mortar", "howitzer", 430, 3.3, 130, 0, {name:"10.5 cm leFH 98/09", sub:"LIGHT FIELD HOWITZER", scatter:32, splash:92, sound:["fieldgun",.82], smoke:1.05}),
         arm("shell", "naval", 600, 4, 190, 2200, {name:"10 cm K 04", sub:"HEAVY CORPS ARTILLERY", scatter:18, splash:102, sound:["fieldgun",.7], smoke:1.2, paint:{barrel:"#6d766a"}})
       ],
