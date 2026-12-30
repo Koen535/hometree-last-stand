@@ -4,6 +4,8 @@
 
 Recordings from Wikimedia Commons and the Internet Archive, as noted below. `tools/build_music.py` trims and re-encodes them into `assets/music/` and `src/call-bank.js`. The horns and beaten shields are synthesised by the same script.
 
+*Sarie Marais* is a sampled brass-and-drum arrangement created with `tools/build_sarie_marais.py`, not a recording of a live band. Its melody uses a traditional [setting from The Session](https://thesession.org/tunes/12099); contains information from The Session, made available under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/). The instrument samples are from [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE), recorded by Versilian Studios/Sam Gossner and Simon Dalzell, and made available under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+
 | Used for | Recording | Performer or author as listed |
 |---|---|---|
 | God Save the Queen / King | [United States Navy Band](https://commons.wikimedia.org/wiki/File:United_States_Navy_Band_-_God_Save_the_Queen.oga) | US Navy Band |

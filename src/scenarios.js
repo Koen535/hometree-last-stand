@@ -52,7 +52,7 @@ window.HometreeScenarios = (() => {
     coalition:{anthem:tune("usa-anthem", "The Star-Spangled Banner"), march:tune("britain-march", "Rule, Britannia!")},
     khartoum:{anthem:tune("britain-anthem", "God Save the Queen"), march:tune("ottoman-march", "a Khedival march")},
     punjab:{anthem:tune("punjab-march", "the Punjaub March"), march:tune("punjab-march", "the Punjaub March")},
-    transvaal:{anthem:tune("forest-march", "Alte Kameraden"), march:tune("forest-march", "Alte Kameraden")},
+    transvaal:{anthem:tune("sarie-marais-march", "Sarie Marais"), march:tune("sarie-marais-march", "Sarie Marais")},
     spain:{anthem:tune("spain-anthem", "the Marcha Real"), march:tune("spain-march", "the Marcha de Cádiz")},
     forest:{anthem:tune("france-march", "Sambre et Meuse"), march:tune("forest-march", "Alte Kameraden")}
   };
