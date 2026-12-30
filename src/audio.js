@@ -4,7 +4,7 @@ window.HometreeAudio = (() => {
 
   // volume, minimum seconds between starts, simultaneous voices, pitch variation
   const mix = {
-    rifle:[.34,.07,6,.08], machinegun:[.3,.07,5,.07], canister:[.8,.1,3,.05], bombard:[.9,.1,3,.05],
+    rifle:[.34,.07,6,.08], smokeless:[.34,.07,6,.08], bolt:[.2,.35,2,.1], machinegun:[.3,.07,5,.07], canister:[.8,.1,3,.05], bombard:[.9,.1,3,.05],
     breech:[.65,.1,3,.06], fieldgun:[.8,.1,4,.05], explosion:[.75,.09,4,.1], airburst:[.5,.09,3,.1],
     dirt:[.3,.045,5,.25], thud:[.7,.1,3,.12], flesh:[.4,.06,4,.18], melee:[.35,.12,3,.15],
     pain:[.34,.16,3,.1], death:[.46,.11,5,.1], charge:[.6,2,2,.04], tree:[.55,.15,3,.1],
@@ -23,7 +23,7 @@ window.HometreeAudio = (() => {
 
   function load() {
     const bank = window.HometreeSoundBank;
-    for (const [name, list] of Object.entries({...bank.clips, ...window.HometreeCallBank})) {
+    for (const [name, list] of Object.entries({...bank.clips, ...window.HometreeCallBank, ...window.HometreeRifleBank})) {
       clips[name] = [];
       list.forEach(data => decode(data).then(buffer => clips[name].push(buffer)).catch(fail));
     }

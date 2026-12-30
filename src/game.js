@@ -82,7 +82,7 @@
   };
   const $ = id => document.getElementById(id);
   const canvas = $("battlefield"), ctx = canvas.getContext("2d");
-  let scenario = scenarios[0], weapons = scenario.arms, landscape = maps.background(scenario), paused = false;
+  let scenario = scenarios[0], weapons = scenario.arms, landscape = maps.background(scenario), painted = null, paused = false;
   const rand = (a,b) => a + Math.random() * (b-a);
   const clamp = (n,a,b) => Math.max(a,Math.min(b,n));
   const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
@@ -124,6 +124,12 @@
   // Phone screens are small, so men and guns are drawn larger there.
   const figureSize = () => GROUND.figure, gunSize = () => GROUND.gun;
   const modifierOf = plan => plan.modifier && {...modifiers[plan.modifier], ...scenario.modifierText?.[plan.modifier]};
+  // The weather over the field: only while a wave is being fought. Some fogs are dust.
+  const weatherNow = () => {
+    const modifier=state.phase==="battle" ? state.plan.modifier : null;
+    if (modifier==="fog" && scenario.modifierText?.fog?.name==="Dust cloud") return "dust";
+    return ["night","fog","rain"].includes(modifier) ? modifier : null;
+  };
 
   const newCover = levels => levels.map(level=>works.levels[level].hp);
   function reset() {
@@ -149,7 +155,7 @@
     $("hold-name").textContent = scenario.title;
     $("hold-year").textContent = scenario.at ? scenario.year.replace(/^[A-Za-z]+ /,"") : "LEGEND";
     // The sky above the painted field is the same colour as its top edge.
-    canvas.parentElement.style.background = maps.sky(scenario, state.plan.modifier);
+    canvas.parentElement.style.background = maps.sky(scenario, weatherNow());
     $("fallen-text").textContent = scenario.fallen;
     canvas.setAttribute("aria-label",`${scenario.title} battlefield. Press 1, 2 or 3 to recruit to a lane. Hover or tap a gun position to choose a weapon, and point at enemies to fire.`);
     message(scoutReport());
@@ -166,7 +172,7 @@
       band:state.band.men.length, hero:!!state.hero};
   }
   function load(id) {
-    scenario=getScenario(id); weapons=scenario.arms; landscape=maps.background(scenario);
+    scenario=getScenario(id); weapons=scenario.arms; landscape=maps.background(scenario); painted=null;
     reset();
   }
   function scoutReport() {
@@ -200,7 +206,7 @@
     ui.type.textContent = `· ${state.plan.name.toUpperCase()}${modifier?` · ${modifier.name.toUpperCase()}`:""}`;
     ui.count.classList.toggle("hidden",state.phase!=="battle");
     syncCount();
-    canvas.parentElement.style.background = maps.sky(scenario, state.phase==="battle"&&state.plan.modifier);
+    canvas.parentElement.style.background = maps.sky(scenario, weatherNow());
     updateSpecial();
     ui.hint.textContent = state.phase === "prep" ? `+ RECRUITS BEHIND, IMPROVES WORKS AHEAD · HOVER ${aSpot()} FOR GUNS, BAND + HERO FOR SUPPORT` : "";
     syncStart();
@@ -215,6 +221,13 @@
     $("start-wave").querySelector("span").textContent = state.phase === "battle" ? "WAVE UNDERWAY" : state.countdown>0 ? `NEXT WAVE IN ${Math.ceil(state.countdown)}` : "BEGIN WAVE";
   }
   function sound(name,options) { if (state.sound) return audio.play(name,options); }
+  // Smokeless rifles crack, black powder booms, and a bolt is now and then heard being worked.
+  const SMOKELESS=new Set(["mosin","gewehr98","mauser","enfield","arisaka","lebel"]), BOLTS=new Set([...SMOKELESS,"dreyse","chassepot","berdan"]);
+  function rifleShot(army,options) {
+    const arm=armies[army]?.arm;
+    sound(SMOKELESS.has(arm)?"smokeless":"rifle",options);
+    if (BOLTS.has(arm) && Math.random()<.12) sound("bolt",{x:options.x,delay:.45});
+  }
   function updateMusic() {
     const tune=scenario.tunes[state.band.tune];
     const playing=hasMusicians()&&tune&&state.sound&&!paused&&state.phase!=="defeat";
@@ -695,7 +708,7 @@
         const angle=Math.atan2(target.y-21*size-muzzle.y,target.x-muzzle.x)+rand(-.012,.012);
         state.projectiles.push({x:hero.x+12,y:muzzle.y,px:hero.x,py:muzzle.y,vx:Math.cos(angle)*RIFLE_SPEED,vy:Math.sin(angle)*RIFLE_SPEED,kind:"rifle",atGun:target.type==="gun",damage:36*power,life:1.8,travel:0,source:scenario.hero.name,volley:++state.volley,floor:target.y+rand(0,12)});
         reactions.smoke(state.fx,muzzle.x,muzzle.y,angle,scenario.rifle.smoke);
-        hero.reload=rand(...scenario.rifle.reload); report.shot(scenario.hero.name); hero.since=0; sound("rifle",{x:hero.x,rate:scenario.rifle.pitch});
+        hero.reload=rand(...scenario.rifle.reload); report.shot(scenario.hero.name); hero.since=0; rifleShot(scenario.defender,{x:hero.x,rate:scenario.rifle.pitch});
       }
     }
     for (const s of state.soldiers) {
@@ -722,7 +735,7 @@
         const weight=Math.sqrt((scenario.rifle.reload[0]+scenario.rifle.reload[1])/4);
         state.projectiles.push({x:pos.x+12*side,y:muzzle.y,px:pos.x,py:muzzle.y,vx:Math.cos(angle)*RIFLE_SPEED,vy:Math.sin(angle)*RIFLE_SPEED,kind:"rifle",atGun:nearest.type==="gun",damage:RIFLE_DAMAGE*weight*power,life:1.4,travel:0,source:"Riflemen",volley:++state.volley,floor:nearest.y+rand(0,12)});
         reactions.smoke(state.fx,muzzle.x,muzzle.y,angle,scenario.rifle.smoke);
-        s.reload=rand(...scenario.rifle.reload); report.shot("Riflemen"); s.since=0; sound("rifle",{x:pos.x,rate:scenario.rifle.pitch});
+        s.reload=rand(...scenario.rifle.reload); report.shot("Riflemen"); s.since=0; rifleShot(scenario.defender,{x:pos.x,rate:scenario.rifle.pitch});
       }
     }
   }
@@ -828,7 +841,7 @@
     const angle=Math.atan2(pos.y-rise*size-from.y,pos.x-from.x);
     state.projectiles.push({x:from.x,y:from.y,px:from.x,py:from.y,vx:Math.cos(angle)*RIFLE_SPEED*1.5,vy:Math.sin(angle)*RIFLE_SPEED*1.5,kind:"rifle",hostile:true,mark:d,ground:pos.y,damage:SNIPER.damage,life:1.4,travel:0,source:"Snipers",volley:++state.volley,floor:pos.y+rand(0,12)});
     reactions.smoke(state.fx,from.x,from.y,Math.PI,.5);
-    sound("rifle",{x:e.x, rate:.75, gain:.9});
+    rifleShot(armyOf(e),{x:e.x, rate:.75, gain:.9});
     e.rounds--; e.aim=rand(...SNIPER.wait); e.flash=.09;
   }
   function openFire(e,dt,line) {
@@ -851,7 +864,7 @@
     const angle=Math.atan2(pos.y-rise*size-from.y,pos.x-from.x);
     state.projectiles.push({x:from.x,y:from.y,px:from.x,py:from.y,vx:Math.cos(angle)*RIFLE_SPEED,vy:Math.sin(angle)*RIFLE_SPEED,kind:"rifle",hostile:true,ground:pos.y,damage:VOLLEY.damage,life:1.4,travel:0,source:"Enemy rifles",volley:++state.volley,floor:pos.y+rand(0,12)});
     reactions.smoke(state.fx,from.x,from.y,Math.PI,.4);
-    sound("rifle",{x:e.x, rate:.92, gain:.7});
+    rifleShot(armyOf(e),{x:e.x, rate:.92, gain:.7});
     e.rounds--; e.aim=rand(1.2,1.9); e.flash=.09;
     return true;
   }
@@ -1357,8 +1370,10 @@
   function draw() {
     ctx.save();
     if(state.shake>0)ctx.translate(rand(-state.shake,state.shake),rand(-state.shake,state.shake));
+    const weather=weatherNow();
+    if (weather!==painted) { painted=weather; landscape=maps.background(scenario,weather); }
     ctx.drawImage(landscape,0,0);
-    maps.ambient(ctx,scenario,state.time);
+    maps.ambient(ctx,scenario,state.time,weather);
     for(const slice of walls.slices(scenario.theme,maps.material(scenario.theme),state.health))slice.draw(ctx);
     drawDefences();
     reactions.drawStains(ctx,state.fx);
@@ -1583,6 +1598,8 @@
       c.globalCompositeOperation="source-over";c.clearRect(0,0,W/4,H/4);c.fillStyle="rgba(10,18,44,.64)";c.fillRect(0,0,W/4,H/4);
       c.globalCompositeOperation="destination-out";
       const light=(x,y,r,strength=1)=>{const g=c.createRadialGradient(x/4,y/4,0,x/4,y/4,r/4);g.addColorStop(0,`rgba(0,0,0,${strength})`);g.addColorStop(1,"rgba(0,0,0,0)");c.fillStyle=g;c.fillRect((x-r)/4,(y-r)/4,r/2,r/2);};
+      light(maps.moon.x,maps.moon.y,maps.moon.r*3);
+      light(maps.moon.x,maps.moon.y,maps.moon.r*1.6);
       light(200,430,420,.8);
       for(const y of LANES) light(620,y,170,.75);
       for(const b of state.branches) if(b.since<.15) light(b.x+60,b.y,260);
@@ -1592,10 +1609,14 @@
       if(state.aim.active) light(state.aim.x,state.aim.y,190,.85);
       ctx.drawImage(darkness,0,0,W,H);
     } else if(modifier==="fog") {
-      const g=ctx.createLinearGradient(700,0,W,0);g.addColorStop(0,"rgba(226,229,220,0)");g.addColorStop(.55,"rgba(226,229,220,.62)");g.addColorStop(1,"rgba(226,229,220,.9)");
+      const tone=weatherNow()==="dust"?"212,188,146":"226,229,220";
+      const g=ctx.createLinearGradient(700,0,W,0);g.addColorStop(0,`rgba(${tone},0)`);g.addColorStop(.55,`rgba(${tone},.62)`);g.addColorStop(1,`rgba(${tone},.9)`);
       const near=LANES[0]-15;
-      ctx.fillStyle=g;ctx.fillRect(700,near-120,W-700,H-near+120);
-      for(let i=0;i<9;i++) ellipse(ctx,800+((i*211+state.time*14)%1100),near+(i*67)%(670-near),130,30,"rgba(232,234,226,.3)");
+      ctx.fillStyle=g;
+      // The bank thins out upward, so it has no hard edge against the hills.
+      for(let i=0;i<14;i++){ctx.globalAlpha=(i+1)/15;ctx.fillRect(700,near-190+i*9,W-700,9);}
+      ctx.globalAlpha=1;ctx.fillRect(700,near-64,W-700,H-near+64);
+      for(let i=0;i<9;i++) ellipse(ctx,800+((i*211+state.time*14)%1100),near+(i*67)%(670-near),130,30,`rgba(${tone},.3)`);
     } else if(modifier==="rain") {
       ctx.fillStyle="rgba(48,62,86,.2)";ctx.fillRect(0,0,W,H);
       ctx.strokeStyle="rgba(214,226,240,.55)";ctx.lineWidth=1.2;ctx.beginPath();

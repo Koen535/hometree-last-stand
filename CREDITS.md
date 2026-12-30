@@ -53,3 +53,10 @@ All recordings are used under [CC0](https://creativecommons.org/publicdomain/zer
 | Charging | [Male grunt/yelling sounds](https://opengameart.org/content/male-gruntyelling-sounds) | HaelDB |
 | Battle crowd | [Crowd shouting](https://opengameart.org/content/crowd-shoutingspeaking-ambience) | StarNinjas |
 | Recruiting, wave clear | [RPG sound pack](https://opengameart.org/content/rpg-sound-pack) | artisticdude |
+
+`tools/build_rifles.py` builds `src/rifle-bank.js`, which trims and re-encodes:
+
+| Used for | Pack | Author and licence |
+|---|---|---|
+| Smokeless rifles (a Mosin-Nagant) | [Gunshot sounds](https://opengameart.org/content/gunshot-sounds) | Vincent Sevedge, © 2009. The download states [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) (the page lists CC0); shots are cut out and faded |
+| Working the bolt | [Gun reload sounds](https://opengameart.org/content/gun-reload-sounds) | [CC0](https://creativecommons.org/publicdomain/zero/1.0/), as listed on the pack page |

@@ -505,16 +505,39 @@ window.HometreeMaps = (() => {
     for (let i = 0; i < 46; i++) oval(c, i % 2 ? m.dark : m.light, (i * 97) % 450, 668 + (i * 31) % 32, 4 + i % 6, 3 + i % 4);
   }
 
-  function background(scenario) {
-    const theme = themes[scenario.theme];
+  // What the sky turns to when the weather does. Night is painted lighter than it looks: the game lays its dark veil over it.
+  const skies = {
+    night:{sky:["#3c5288","#7d8fb4"]},
+    fog:{sky:["#b4babb","#dcded8"], cloud:"#c9cdc9", sun:"#e9e9e0", haze:"216,219,212"},
+    dust:{sky:["#bda27c","#e3cfa6"], cloud:"#cdb38699", sun:"#efdcae", haze:"212,188,146"},
+    rain:{sky:["#8b96a3","#c2c7c6"], cloud:"#747f8c", haze:"170,178,182"}
+  };
+  // The moon hangs where the sun does by day.
+  const moon = handset ? {x:1170, y:105 * .35, r:29} : {x:1170, y:105 * .6, r:36};
+
+  function background(scenario, weather) {
+    const theme = themes[scenario.theme], air = skies[weather];
     const bg = document.createElement("canvas"); bg.width = W; bg.height = H;
     const c = bg.getContext("2d");
-    const sky = c.createLinearGradient(0, 0, 0, 500); sky.addColorStop(0, theme.sky[0]); sky.addColorStop(1, theme.sky[1]); box(c, sky, 0, 0, W, H);
+    const colours = air?.sky || theme.sky;
+    const sky = c.createLinearGradient(0, 0, 0, weather === "night" ? 260 : 500); sky.addColorStop(0, colours[0]); sky.addColorStop(1, colours[1]); box(c, sky, 0, 0, W, H);
     // There is only a strip of sky, so the sun and clouds sit higher and smaller, on phones most of all.
     const [high, small] = handset ? [.35, .7] : [.6, .85];
-    oval(c, theme.halo, 1370, 105 * high, 66 * small); oval(c, theme.sun, 1370, 105 * high, 49 * small);
-    for (const [x, y, s] of [[770,87,1.3], [1580,185,.9], [1080,180,.7]].map(([x, y, s]) => [x, y * high, s * small])) {
-      oval(c, "#f0eedd99", x, y, 55*s, 12*s); oval(c, "#f0eedd99", x + 35*s, y - 9*s, 38*s, 15*s); oval(c, "#f0eedd99", x - 30*s, y - 5*s, 29*s, 10*s);
+    if (weather === "night") {
+      for (let i = 0; i < 150; i++) oval(c, i % 4 ? "#dfe6ff" : "#ffffff", (i * 733 + i * i * 17) % W, (i * 89 + i * i * 7) % (handset ? 130 : 240), i % 13 ? 1.2 : 2.3);
+      const {x, y, r} = moon;
+      oval(c, "#c9d6ff2e", x, y, r * 1.7); oval(c, "#fbf8e6", x, y, r);
+      for (const [dx, dy, size] of [[-.35,-.2,.24], [.22,.3,.18], [.3,-.38,.11], [-.12,.45,.09], [.55,.05,.08]]) oval(c, "#d9d6c4", x + dx * r, y + dy * r, size * r);
+    } else {
+      if (!air) oval(c, theme.halo, 1370, 105 * high, 66 * small);
+      if (weather !== "rain") oval(c, air?.sun || theme.sun, 1370, 105 * high, 49 * small);
+      const clouds = [[770,87,1.3], [1580,185,.9], [1080,180,.7]];
+      // Overcast: a bank of cloud from one side of the sky to the other.
+      if (air) for (let i = 0; i < 16; i++) clouds.push([i * 125 + (i * 61) % 70, 25 + (i * 53) % 130, 1.5 + i % 3 * .4]);
+      for (const [x, y, s] of clouds.map(([x, y, s]) => [x, y * high, s * small])) {
+        const tone = air?.cloud || "#f0eedd99";
+        oval(c, tone, x, y, 55*s, 12*s); oval(c, tone, x + 35*s, y - 9*s, 38*s, 15*s); oval(c, tone, x - 30*s, y - 5*s, 29*s, 10*s);
+      }
     }
     // The landscape is painted low and then raised, to give the battle more ground and less sky.
     c.save(); c.translate(0, -RISE);
@@ -537,6 +560,12 @@ window.HometreeMaps = (() => {
       if (i % 11 === 0) oval(c, i % 2 ? "#eee6bd" : "#d6b77d", x + 2, y - s, 2);
     }
     c.fillStyle = "#f7f3e0"; c.font = "italic 15px Georgia"; c.fillText(theme.note, 1500, 423);
+    // Murk swallows the distance.
+    if (air?.haze) {
+      const murk = c.createLinearGradient(0, 180, 0, 540), thick = weather === "rain" ? .35 : .8;
+      for (const [stop, alpha] of [[0, 0], [.4, thick * .75], [.65, thick], [1, 0]]) murk.addColorStop(stop, `rgba(${air.haze},${alpha})`);
+      c.fillStyle = murk; c.fillRect(0, 180, W, 360);
+    }
     c.restore();
     works(c, scenario);
     return bg;
@@ -554,7 +583,7 @@ window.HometreeMaps = (() => {
   const smoke = {crimea:[1500,370], pennsylvania:[960,370], lorraine:[1530,372], balkan:[1410,370], natal:[196,350], sudan:[1400,360], peking:[900,380], liaodong:[895,270], mons:[1226,252], liege:[960,374], shandong:[842,372], bighorn:[1290,352], tannenberg:[1100,366], alamo:[1080,378], samana:[1150,370], baler:[1470,375], morhange:[1240,372]};
 
   // Small signs of life drawn over the still landscape every frame.
-  function ambient(c, scenario, time) {
+  function ambient(c, scenario, time, weather) {
     const at = smoke[scenario.theme] && [smoke[scenario.theme][0], smoke[scenario.theme][1] - (smoke[scenario.theme][0] > 450 ? RISE : 0)];
     if (at) for (let i = 0; i < 6; i++) {
       const age = (time * .09 + i / 6) % 1;
@@ -564,7 +593,7 @@ window.HometreeMaps = (() => {
     c.globalAlpha = 1;
     // Birds keep to the strip of sky above the hills.
     const [ceiling, spread] = handset ? [14, 7] : [22, 9];
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < (weather ? 0 : 5); i++) {
       const x = (time * (14 + i * 3) + i * 397) % (W + 120) - 60, y = ceiling + i * spread + Math.sin(time * .7 + i) * 6, wing = Math.sin(time * 6 + i * 2) * 3;
       line(c, x - 6, y - wing, x, y, "#59665a", 1.5); line(c, x, y, x + 6, y - wing, "#59665a", 1.5);
     }
@@ -582,10 +611,10 @@ window.HometreeMaps = (() => {
   // The colour at the top of the painted sky, under the same veil the weather lays over the field.
   const veils = {night:[10,18,44,.64], rain:[48,62,86,.2]};
   function sky(scenario, weather) {
-    const top = themes[scenario.theme].sky[0], veil = veils[weather];
+    const top = (skies[weather] || themes[scenario.theme]).sky[0], veil = veils[weather];
     if (!veil) return top;
     return `linear-gradient(rgba(${veil}),rgba(${veil})),${top}`;
   }
 
-  return {background, banner, ambient, material, sky};
+  return {background, banner, ambient, material, sky, moon};
 })();
