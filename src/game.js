@@ -24,9 +24,11 @@
   const WORKS_SPOTS = LANES.map(y => ({x:778, y:y-8}));
   // Attackers slow down once past BELT_FROM; each obstacle belt starts that SLOW_STEP farther out in its lane.
   const BELT_FROM = 675, SLOW_STEP = 90;
-  const CLOSE_PACE = .3;
+  const CLOSE_PACE = .4;
+  // Obstacle rows still standing before a company: sappers can cut them until the wave is over.
+  const rowsIn = lane => Math.max(0,state.works[lane]-1-state.cut[lane]);
   // Sappers cut their way in, and generals shrug off half of each belt.
-  const slowFrom = e => BELT_FROM + SLOW_STEP*Math.max(0,state.works[nearestLane(e.y)]-1)*(e.type==="boss"||e.type==="champion"||e.type==="sapper"?.5:1);
+  const slowFrom = e => BELT_FROM + SLOW_STEP*rowsIn(nearestLane(e.y))*(e.type==="boss"||e.type==="champion"||e.type==="sapper"?.5:1);
   const closePace = e => (e.slowed ||= e.x <= slowFrom(e)) ? CLOSE_PACE : 1;
   const RECRUIT_COST = 45, RECRUIT_CAP = 16, RECRUIT_SPEED = 90, REPLACE_COST = 40;
   // Attackers bring only light field guns and machine guns, and unlimber them as soon as they reach the field.
@@ -105,7 +107,7 @@
   // About one Zulu in seven carried a captured or traded Martini-Henry.
   const ZULU_GUNS = 1.5;
   // Sappers stop to lob grenades, and their shovels carry them through the belts.
-  const SAPPER = {bombs:3, range:[170,260]};
+  const SAPPER = {bombs:3, range:[170,260], cut:6};
   const GRENADE = {radius:40, wound:42, men:4, works:45};
   // Companies hold their fire until the enemy is within effective range; only guns reach farther.
   const RIFLE_SPEED = 1000, RIFLE_RANGE = 650, RIFLE_DAMAGE = 24;
@@ -131,7 +133,7 @@
       waveDefeated:0, spawned:0, summoned:0, quota:0, spawnClock:0, time:0,
       branches:scenario.spots.map(([x,y]) => ({x,y,weapon:null,reload:0,since:99})), plan:planAttack(1,null,scenario),
       soldiers:[], enemies:[], projectiles:[], effects:[], fx:reactions.create(),
-      tracers:[], barrage:[], special:0, rapid:0, works:[0,0,0], cover:newCover([0,0,0]),
+      tracers:[], barrage:[], special:0, rapid:0, works:[0,0,0], cut:[0,0,0], cutting:[0,0,0], cover:newCover([0,0,0]),
       band:{level:0, tune:"march", men:[]}, hover:null,
       aim:{x:1200,y:500,active:false}, shake:0, sound:state?state.sound:true, volley:0, cryClock:0, callClock:5,
       countdown:0, won:false, bugles:[], officer:newOfficer(), grenades:[], hero:null, heroUsed:false, party:null
@@ -866,6 +868,22 @@
     if (!(state.time<state.shoutAt)) { sound("charge",{x:e.x}); state.shoutAt=state.time+3; }
     return false;
   }
+  // A sapper who reaches a row of obstacles stops to cut it down; two at the same row work twice as fast.
+  function cutWire(e,dt) {
+    if (e.type!=="sapper") return false;
+    const lane=nearestLane(e.y), rows=rowsIn(lane), mark=BELT_FROM+rows*SLOW_STEP-2;
+    if (!rows || e.x>mark || e.x<mark-60) return false;
+    e.cutting=true; e.face=-1;
+    if (Math.random()<dt*4) { addEffect(e.x-18,e.y-6,"dust"); if (Math.random()<.3) sound("dirt",{x:e.x}); }
+    state.cutting[lane]+=dt;
+    if (state.cutting[lane]>=SAPPER.cut) {
+      state.cutting[lane]=0; state.cut[lane]++;
+      for (const o of state.enemies) if (o.slowed && nearestLane(o.y)===lane && o.x>slowFrom(o)) o.slowed=false;
+      reactions.impact(state.fx,e.x-20,e.y,4,-1); addEffect(e.x-20,e.y-10,"rubble",8); sound("tree",{x:e.x});
+      message(`Sappers have cut a row of obstacles before the ${laneNames[lane]} company!`);
+    }
+    return true;
+  }
   // Sappers halt short of the line and lob their grenades into it.
   function throwBombs(e,dt,line) {
     if (e.type!=="sapper" || e.bombs===0 || e.x>W-40) return false;
@@ -950,7 +968,7 @@
         if (s.hp>0 && Math.abs(e.y-pos.y)<24 && e.x>=pos.x-(e.hunting?reach:8) && e.x-pos.x<reach && pos.x>soldierX) { soldier=s; soldierX=pos.x; }
       }
       for (const m of staff()) if (m.hp>0 && Math.abs(e.y-m.y)<24 && Math.abs(e.x-m.x)<reach && m.x>soldierX) { soldier=m; soldierX=m.x; }
-      e.moving=false; e.atWall=false; e.stance=undefined;
+      e.moving=false; e.atWall=false; e.stance=undefined; e.cutting=false;
       if (closePace(e)<1) e.charging=false;
       if (e.z>0 || e.hp<=0) continue;
       report.advance(clamp((W-e.x)/(W-walls.at(e.y)),0,1));
@@ -971,7 +989,7 @@
       if (hunt(e,dt)) continue;
       e.face=-1;
       if (summon(e,dt)) continue;
-      if (!e.storm && openFire(e,dt,line) || throwBombs(e,dt,line) || storm(e,dt)) continue;
+      if (!e.storm && openFire(e,dt,line) || cutWire(e,dt) || throwBombs(e,dt,line) || storm(e,dt)) continue;
       const goal=wallGoal(e,taken);
       if (e.x>goal.x+1) {
         const boosted=buglers.some(b=>b!==e && Math.abs(b.x-e.x)<140 && distance(b,e)<140);
@@ -1128,7 +1146,7 @@
     } catch (_) {}
     const bonus=90+10*Math.min(state.wave,FINAL_WAVE), final=state.wave===FINAL_WAVE;
     state.gold+=bonus; report.bonus(bonus); state.health=Math.min(100,state.health+10); report.waveEnd("cleared",muster());
-    state.wave++; state.phase="prep"; state.projectiles=[]; state.grenades=[]; state.barrage=[]; state.rapid=0; state.cover=newCover(state.works); sound("clear");
+    state.wave++; state.phase="prep"; state.projectiles=[]; state.grenades=[]; state.barrage=[]; state.rapid=0; state.cover=newCover(state.works); state.cut=[0,0,0]; state.cutting=[0,0,0]; sound("clear");
     state.plan=planAttack(state.wave,state.plan,scenario);
     if (final) return win();
     state.countdown=COUNTDOWN;
@@ -1411,7 +1429,8 @@
       // Each belt stands just inside the ground where it first slows the attackers.
       for (let row=1;row<level;row++) for (let i=0;i<stakes;i++) {
         const across=-5+i*10/(stakes-1), x=BELT_FROM+row*SLOW_STEP-20+across*3.4, y=lane+across*GROUND.step;
-        actors.push({y, draw:()=>works.drawBelt(ctx,scenario.id,x,y+3,i,state.time)});
+        // Rows the sappers have cut lie flattened until the wave is over.
+        actors.push({y, draw:()=>row<=rowsIn(index)?works.drawBelt(ctx,scenario.id,x,y+3,i,state.time):works.drawParapet(ctx,scenario.id,level,x,y+3,i,false)});
       }
       return actors;
     });
@@ -1496,7 +1515,7 @@
     const facing=e.face||-1;
     // A sapper raises his grenade just before he lets fly, and swings his shovel at close quarters.
     const sniping=!state.party&&hidden(e);
-    const pose=state.party&&!e.moving?"cheer":e.type!=="sapper"?e.stance:e.strike||e.atWall?"dig":e.aim<.6&&e.bombs>0&&!e.moving?"throw":"carry";
+    const pose=state.party&&!e.moving?"cheer":e.type!=="sapper"?e.stance:e.strike||e.atWall||e.cutting?"dig":e.aim<.6&&e.bombs>0&&!e.moving?"throw":"carry";
     if(e.type==="officer"&&!state.party) drawRally(e);
     if(e.appear) ctx.globalAlpha=1-e.appear/APPEAR;
     drawUnit(e,e.x,e.y,{army:armyOf(e),kind,pose,mounted:e.mounted,kneel:pose==="aim"&&(sniping||kneels(e)),rifle:!state.party&&!e.storm&&!e.atWall&&(e.type==="sniper"||isZuluGunner(e)),charging:pose===undefined&&((e.charging&&e.moving)||(e.atWall&&!e.mounted)),moving:e.moving,facing,hit:e.hit,flash:e.flash>0?1:0,scale,stab:stabbing(e)});
@@ -1504,6 +1523,8 @@
     if(state.party) return;
     if(sniping) drawHide(e);
     drawHealthBar(e.x,top,e.hp,e.maxHp,champion?110:boss?70:22);
+    // How far through the row he has cut.
+    if(e.cutting) { ctx.fillStyle="#2d2418"; ctx.fillRect(e.x-12,top-9,24,4); ctx.fillStyle="#ffd75e"; ctx.fillRect(e.x-11,top-8,22*state.cutting[nearestLane(e.y)]/SAPPER.cut,2); }
     if(e.rallied&&e.moving&&closePace(e)===1) for(const dx of [-5,2]) { line(ctx,e.x+dx+4,top-8,e.x+dx,top-5,"#ffd75e",2); line(ctx,e.x+dx,top-5,e.x+dx+4,top-2,"#ffd75e",2); }
     if(boss||champion) { const name=(champion?scenario.champion.name:scenario.commander).toUpperCase(); ctx.font="bold 13px Georgia";ctx.textAlign="center";ctx.lineWidth=3;ctx.strokeStyle="#2d2418";ctx.strokeText(name,e.x,top-6);ctx.fillStyle="#f6e4a8";ctx.fillText(name,e.x,top-6);ctx.textAlign="start"; }
   }
