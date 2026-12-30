@@ -922,20 +922,20 @@ window.HometreeUniforms = (() => {
     oval(c, skin, x - Math.cos(angle) * .8, y - Math.sin(angle) * .8, 2.2, 2.2); oval(c, skin, rearX, rearY, 2, 2);
   }
 
-  // Levelled at the shoulder to fire a volley.
+  // Levelled to fire a volley, the butt seated in the front of the shoulder.
   function aimedRifle(c, a, flash, weapon) {
     if (weapon) {
-      c.save(); c.translate(0, -28); drawLongArm(c, weapon, 33); c.restore();
+      c.save(); c.translate(10, -28.5); drawLongArm(c, weapon, 33); c.restore();
     } else {
-      shape(c, "#6b4a2d", [-4,-28, 4,-30, 14,-29, 14,-26.5, 3,-26, -3,-22]);
-      stroke(c, "#35332e", 2, 10, -28.6, 25, -29);
-      blade(c, 25, -29, 37, -29.4);
+      shape(c, "#6b4a2d", [3,-28, 11,-30, 21,-29, 21,-26.5, 10,-26, 4,-22]);
+      stroke(c, "#35332e", 2, 17, -28.6, 32, -29);
+      blade(c, 32, -29, 44, -29.4);
     }
-    stroke(c, a.coat, 3.2, 1, -26, 14, -27); oval(c, a.skin || "#dcb592", 14, -27.5, 2, 2);
-    stroke(c, a.coat, 3.6, -2, -28, -6, -21); stroke(c, a.coat, 3.2, -6, -21, 2, -26); oval(c, a.skin || "#dcb592", 2, -26, 2, 2);
+    stroke(c, a.coat, 3.2, 1, -27, 10, -21); stroke(c, a.coat, 3, 10, -21, 21, -27); oval(c, a.skin || "#dcb592", 21, -27.5, 2, 2);
+    stroke(c, a.coat, 3.6, -2, -28, -2, -18); stroke(c, a.coat, 3.2, -2, -18, 11, -26); oval(c, a.skin || "#dcb592", 11, -26, 2, 2);
     if (flash > 0) {
-      shape(c, "#fbe29a", [33,-31, 45,-36, 41,-30, 50,-29, 41,-27.5, 45,-23, 33,-28]);
-      oval(c, "#fff7d6", 36, -29.3, 3, 3);
+      shape(c, "#fbe29a", [43,-31, 55,-36, 51,-30, 60,-29, 51,-27.5, 55,-23, 43,-28]);
+      oval(c, "#fff7d6", 46, -29.3, 3, 3);
     }
   }
 
@@ -951,9 +951,29 @@ window.HometreeUniforms = (() => {
   function blade(c, x1, y1, x2, y2) {
     const length = Math.hypot(x2 - x1, y2 - y1);
     c.save(); c.translate(x1, y1); c.rotate(Math.atan2(y2 - y1, x2 - x1));
-    stroke(c, "#8d9092", 2.6, -2, 0, 1, 0);
-    shape(c, "#eef0e8", [0,-1.6, length,0, 0,1.3]);
+    swordBayonet(c, 0, 1.4, length);
     c.restore();
+  }
+
+  // A sword bayonet under the muzzle at (m,y): ridged brass grip, crossguard with muzzle ring and a slim fullered blade.
+  function swordBayonet(c, m, y, long, hook) {
+    stroke(c, "#c79a3c", 2.8, m - 4.5, y, m + .8, y);
+    for (const x of [m - 3.4, m - 1.8, m - .2]) stroke(c, "#7d5c1e", .6, x, y - 1.3, x + .6, y + 1.3);
+    stroke(c, "#a4a8aa", 1.5, m + 1.4, y - 4.2, m + 1.4, y + 2.2);
+    if (hook) stroke(c, "#a4a8aa", 1.2, m + 1.4, y + 2.2, m + 3.4, y + 3.8);
+    const tip = m + 2 + long;
+    shape(c, "#e6e8e2", [m+2,y-1.7, tip-4,y-1.7, tip,y-.7, tip-4,y+.3, m+2,y+.3]);
+    stroke(c, "#8d9294", .5, m + 3, y - .7, tip - 5, y - .7);
+  }
+
+  // A socket bayonet: a banded sleeve over the muzzle and an elbow carrying the blade clear of the bore.
+  function socketBayonet(c, m, long) {
+    stroke(c, "#a4a8aa", 2.8, m - 4, -2.5, m + .5, -2.5);
+    stroke(c, "#5f6366", .7, m - 2.4, -4, m - 2.4, -1);
+    stroke(c, "#a4a8aa", 1.4, m, -2.8, m + 2, -4.8);
+    const tip = m + 2 + long;
+    shape(c, "#e6e8e2", [m+1.5,-5.6, tip-4,-5.3, tip,-4.7, tip-4,-4.2, m+1.5,-4]);
+    stroke(c, "#8d9294", .45, m + 3, -4.8, tip - 5, -4.8);
   }
 
   // Side view around the breech; the barrel ends at length, leaving the flash at the muzzle. The bayonet stays fixed.
@@ -974,20 +994,10 @@ window.HometreeUniforms = (() => {
       const x = 1 - pull * 5;
       stroke(c, "#d5d7d0", 1.4, x, -2.5, x - 2 + lift * 2, -5.2 - lift * 1.4);
       oval(c, "#d5d7d0", x - 2 + lift * 2, -5.2 - lift * 1.4, 1.1, 1.1);
-      if (model.bayonet === "spike") { // the long socket bayonet, thin as a skewer
-        stroke(c, "#8d9092", 1.8, length-2, -4.4, length+2, -4.4); stroke(c, "#e4e6de", 1.1, length+1, -4.4, length+16, -3.6);
-      } else if (model.bayonet === "knife") {
-        stroke(c, "#3b3c3e", 2.6, length-3, -.8, length+1, -.8); shape(c, "#dde0d8", [length+1,-2.2, length+9,-2, length+12,-.6, length+1,.8]);
-      } else if (model.bayonet === "yataghan") { // the Chassepot's sword bayonet: brass grip, short crossguard and a long straight blade
-        stroke(c, "#c79a3c", 2.8, length-4.5, -.4, length+.8, -.4);
-        for (const x of [length-3.4, length-1.8, length-.2]) stroke(c, "#7d5c1e", .6, x, -1.7, x+.6, .9);
-        stroke(c, "#a4a8aa", 1.5, length+1.4, -4.6, length+1.4, 1.8);
-        shape(c, "#e6e8e2", [length+2,-2.1, length+19,-2.1, length+23,-1.1, length+19,-.1, length+2,-.1]);
-        stroke(c, "#8d9294", .5, length+3, -1.1, length+18, -1.1);
-      } else {
-        stroke(c, "#3b3c3e", 2.6, length-3, -.8, length+1, -.8); shape(c, "#e4e6de", [length+1,-1.8, length+15,-1.2, length+1,.2]);
-        if (model.hook) stroke(c, "#8d9092", 1.2, length+1, .2, length+3, 3);
-      }
+      if (model.bayonet === "spike") socketBayonet(c, length, 16); // the long socket bayonet, thin as a skewer
+      else if (model.bayonet === "knife") swordBayonet(c, length, -.4, 12);
+      else if (model.bayonet === "yataghan") swordBayonet(c, length, -.4, 21); // the Chassepot's long sword bayonet
+      else swordBayonet(c, length, -.4, 16, model.hook);
     } else if (FALLING_BLOCK.includes(weapon)) {
       if (weapon !== "martini") stroke(c, "#3b3c3e", 1.5, -1, -3, weapon === "remington" ? -4 : -2.5, -6.5);
       box(c, "#383c3c", -1, -3.2, 7, 4.5);
@@ -1000,7 +1010,7 @@ window.HometreeUniforms = (() => {
       for (const x of [11, 21, length-6]) stroke(c, "#c4a35c", 1.4, x, -3.4, x, 1.2);
       box(c, "#8e9089", -1, -2, 6, 3);
       stroke(c, "#3b3c3e", 1.4, 0, -2, -1.5, -6); stroke(c, "#3b3c3e", 1.4, -1.5, -6, 1.5, -5.5);
-      stroke(c, "#8d9092", 1.6, length-2, -4.4, length+2, -4.4); shape(c, "#dde0d8", [length+1,-5.4, length+14,-4, length+1,-3.4]);
+      socketBayonet(c, length, 13);
     } else {
       stroke(c, "#bdb7a1", .8, 5, 1.8, length-1, 1.2);
       box(c, "#bb985d", -1, -2.7, 5, 2.8);
@@ -1033,9 +1043,11 @@ window.HometreeUniforms = (() => {
     const muzzleLoader = weapon === "longrifle" || weapon === "musket";
     const fallingBlock = FALLING_BLOCK.includes(weapon) || (!weapon && a.lever), muzzle = LENGTHS[weapon] || 34;
     const lever = fallingBlock ? lift : 0, bolt = fallingBlock || muzzleLoader ? 0 : lift;
+    // The rifle turns about the butt, which stays seated in the front of the shoulder.
     c.save();
-    c.translate(-2 - kick * 4, -26);
-    c.rotate(-kick * .2 + (weapon === "musket" ? 0 : lowered * (weapon === "longrifle" ? -.55 : .16)));
+    c.translate(2 - kick * 3, -26);
+    c.rotate(-kick * .14 + (weapon === "musket" ? 0 : lowered * (weapon === "longrifle" ? -.55 : .16)));
+    c.translate(8, -2.5);
     const boltX = fallingBlock || muzzleLoader ? 6 : (weapon ? 1 - pull * 5 : 6 - pull * 6);
     if (weapon) {
       drawLongArm(c, weapon, muzzle, lever, bolt, fallingBlock ? 0 : pull);
@@ -1048,10 +1060,10 @@ window.HometreeUniforms = (() => {
       stroke(c, "#b9bcb5", 2, boltX - 3, -2, boltX + 3, -2);
       if (!fallingBlock) { stroke(c, "#e4e6de", 1.6, boltX, -2, boltX, -2 - bolt * 4); oval(c, "#e4e6de", boltX, -2.5 - bolt * 4, 1.3, 1.3); }
     }
-    stroke(c, a.coat, 3.2, 1, 3, 14, 2); oval(c, a.skin || "#dcb592", 14, 1.5, 2, 2);
+    stroke(c, a.coat, 3.2, -8, 3, 1, 8); stroke(c, a.coat, 3, 1, 8, 12, 2); oval(c, a.skin || "#dcb592", 12, 1.5, 2, 2);
     const handX = cycle < 0 || weapon === "musket" ? 3 : weapon === "longrifle" ? 6 + lowered * 24 : boltX;
     const handY = cycle < 0 || weapon === "musket" ? 3 : weapon === "longrifle" ? -2 : -2 - bolt * 3 + lever * 8;
-    stroke(c, a.coat, 3.6, 0, -1, -5, 6); stroke(c, a.coat, 3.2, -5, 6, handX, handY);
+    stroke(c, a.coat, 3.6, -10, 1, -12, 10); stroke(c, a.coat, 3.2, -12, 10, handX, handY);
     oval(c, a.skin || "#dcb592", handX, handY, 2, 2);
     if (since < .09) {
       shape(c, "#f4a23a", [muzzle,-4, muzzle+13,-9, muzzle+9,-3, muzzle+21,-2, muzzle+9,0, muzzle+13,5, muzzle,1]);
@@ -1062,7 +1074,7 @@ window.HometreeUniforms = (() => {
     // Spent cartridge thrown clear as the bolt comes back.
     if (!muzzleLoader && cycle > .42 && cycle < .8) {
       const t = (cycle - .42) / .38;
-      box(c, "#e0bb62", 2 - t * 13, -30 - Math.sin(t * Math.PI) * 9 + t * 16, 3, 1.6);
+      box(c, "#e0bb62", 11 - t * 13, -30 - Math.sin(t * Math.PI) * 9 + t * 16, 3, 1.6);
     }
   }
 

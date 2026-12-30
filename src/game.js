@@ -951,7 +951,7 @@
   }
   function updateSoldiers(dt) {
     const {level,tune}=state.band;
-    const music=hasMusicians(), power=firepower(), muzzleReach=scenario.rifle.art==="longrifle"?48:38;
+    const music=hasMusicians(), power=firepower(), muzzleReach=scenario.rifle.art==="longrifle"?62:52;
     const drill=(state.rapid>0?3:state.plan.modifier==="rain"?.8:1)*(music&&tune==="march"?1+.1*level:1)*(heroBonus("drill")?1.15:1);
     // The anthem steadies the men and binds their wounds.
     if (music && tune==="anthem") for (const d of defendersOnField()) if (d.hp>0) d.hp=Math.min(d.maxHp,d.hp+1.2*level*dt);
@@ -968,8 +968,9 @@
       const target=state.enemies.filter(e=>e.hp>0&&e.x>man.x+28&&e.type!=="gun"&&e.x-man.x<RIFLE_RANGE+120)
         .reduce((best,e)=>!best||distance(man,e)<distance(man,best)?e:best,null);
       if (!target || man.reload>0 || man.post) return;
-      const size=figureSize(), muzzle={x:man.x+muzzleReach*size,y:man.y-33*size};
-      const angle=Math.atan2(target.y-21*size-muzzle.y,target.x-muzzle.x)+rand(-.012,.012);
+      const size=figureSize(), muzzle={x:man.x+muzzleReach*size,y:man.y-37*size};
+      // Aimed from where the round starts, so a mark closer than the muzzle isn't shot at backwards.
+      const angle=Math.atan2(target.y-21*size-muzzle.y,target.x-man.x-12)+rand(-.012,.012);
       state.projectiles.push({x:man.x+12,y:muzzle.y,px:man.x,py:muzzle.y,vx:Math.cos(angle)*RIFLE_SPEED,vy:Math.sin(angle)*RIFLE_SPEED,kind:"rifle",damage,life:1.8,travel:0,source,volley:++state.volley,floor:target.y+rand(0,12)});
       reactions.smoke(state.fx,muzzle.x,muzzle.y,angle,scenario.rifle.smoke);
       man.reload=rand(...scenario.rifle.reload); report.shot(source); man.since=0; sound("rifle",{x:man.x,rate:scenario.rifle.pitch});
@@ -991,8 +992,8 @@
         if (s.melee<=0) { damageEnemy(nearest,20*power,"melee",1,"Riflemen bayonets"); sound("melee",{x:pos.x}); s.melee=1.15; s.strike=STRIKE; }
       } else if (s.reload<=0) {
         const targetX=nearest.x-(nearest.moving?nearest.speed*Math.max(0,gap/1000):0);
-        const size=figureSize(), muzzle={x:pos.x+muzzleReach*side*size, y:pos.y-(s.row?33:20)*size};
-        const angle=Math.atan2(nearest.y-21*size-muzzle.y,targetX-muzzle.x)+rand(-.012,.012);
+        const size=figureSize(), muzzle={x:pos.x+muzzleReach*side*size, y:pos.y-(s.row?37:24)*size};
+        const angle=Math.atan2(nearest.y-21*size-muzzle.y,targetX-pos.x-12*side)+rand(-.012,.012);
         // Quick-firing rifles hit a little lighter (weight), so no nation's line is in a class of its own.
         state.projectiles.push({x:pos.x+12*side,y:muzzle.y,px:pos.x,py:muzzle.y,vx:Math.cos(angle)*RIFLE_SPEED,vy:Math.sin(angle)*RIFLE_SPEED,kind:"rifle",damage:RIFLE_DAMAGE*weight*power,life:1.4,travel:0,source:"Riflemen",volley:++state.volley,floor:nearest.y+rand(0,12)});
         reactions.smoke(state.fx,muzzle.x,muzzle.y,angle,scenario.rifle.smoke);
@@ -1142,7 +1143,7 @@
     e.stance="aim";
     e.rounds??=fire.rounds; e.aim??=rand(.4,1.3); e.aim-=dt;
     if (e.aim>0) return true;
-    enemyShot(e,men,kneels(e)?19:26,fire.odds,fire);
+    enemyShot(e,men,kneels(e)?24:35,fire.odds,fire);
     e.rounds--; e.aim=reloadTime(e)+rand(...(fire.pause||[.2,.7]));
     return true;
   }
