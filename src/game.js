@@ -1222,7 +1222,6 @@
     if(state.shake>0)ctx.translate(rand(-state.shake,state.shake),rand(-state.shake,state.shake));
     ctx.drawImage(landscape,0,0);
     maps.ambient(ctx,scenario,state.time);
-    drawTrenches();
     for(const slice of walls.slices(scenario.theme,maps.material(scenario.theme),state.health))slice.draw(ctx);
     drawDefences();
     reactions.drawStains(ctx,state.fx);
@@ -1285,14 +1284,6 @@
       }
     }
     ctx.restore();
-  }
-  // The dug floor each company stands in, just behind its breastwork.
-  function drawTrenches() {
-    for (const lane of LANES) {
-      const top=lane-spread(46), bottom=lane+spread(44);
-      ctx.fillStyle="#4a3a2866";ctx.beginPath();ctx.moveTo(580,top);ctx.lineTo(646,top);ctx.lineTo(680,bottom);ctx.lineTo(614,bottom);ctx.closePath();ctx.fill();
-      line(ctx,580,top,614,bottom,"#c2ab7d99",3);
-    }
   }
   // The breastwork in front of each company, in pieces that are knocked out as it is shelled, and the belt ahead of it.
   function coverActors() {
