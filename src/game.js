@@ -95,7 +95,7 @@
   const CHARGE = {from:330, pace:1.7, cap:2.3, ready:.7};
   const CHARGERS = new Set(["infantry","armored","cavalry","officer"]);
   // Seconds a bayonet or lance thrust is on screen.
-  const STRIKE = .5;
+  const STRIKE = .5, APPEAR = .6;
   const stabbing = unit => unit.strike ? 1-unit.strike/STRIKE : undefined;
   // About one Zulu in seven carried a captured or traded Martini-Henry.
   const ZULU_GUNS = 1.5;
@@ -123,7 +123,7 @@
     if (state) silenceBugle();
     state = {
       gold:scenario.gold+WAR_CHEST, health:100, wave:1, phase:"prep", defeated:0,
-      waveDefeated:0, spawned:0, quota:0, spawnClock:0, time:0,
+      waveDefeated:0, spawned:0, summoned:0, quota:0, spawnClock:0, time:0,
       branches:scenario.spots.map(([x,y]) => ({x,y,weapon:null,reload:0,since:99})), plan:planAttack(1,null,scenario),
       soldiers:[], enemies:[], projectiles:[], effects:[], fx:reactions.create(),
       tracers:[], barrage:[], hazard:4, special:0, rapid:0, works:[0,0,0], cover:newCover([0,0,0]),
@@ -486,7 +486,7 @@
     if (type!=="gun") report.spawned(type,hp);
     state.enemies.push({id,x,y,lane,type,mounted,hp,maxHp:hp,
       speed,baseSpeed:speed,charging:false,
-      attack:rand(.2,1.5),heal:rand(0,1), muster:6, hit:0, seed:rand(0,10), armor:type==="champion"?.9:type==="armored"?.75:1, volleyHits:new Set()});
+      attack:rand(.2,1.5),heal:rand(0,1), muster:rand(2,7), hit:0, seed:rand(0,10), armor:type==="champion"?.9:type==="armored"?.75:1, volleyHits:new Set()});
   }
   function spawnEnemy() {
     let {type,lane,mounted}=state.plan.roster[state.spawned];
@@ -712,18 +712,44 @@
       }
     }
   }
-  // The general calls up his guard, and fights harder once he is wounded.
-  function lead(e,dt) {
-    const enraged=e.hp<e.maxHp/2;
-    if (enraged&&!e.enraged) { e.enraged=true; e.speed*=1.35; message(`${scenario.champion.name} is wounded and throws in everything!`); enemyCall(); }
-    e.muster-=dt;
-    if (e.muster>0 || e.x>W || state.enemies.length>220) return;
-    e.muster=enraged?9:13;
-    for (let i=0;i<(enraged?10:6);i++) {
-      const lane=i%3;
-      addEnemy(state.spawned+state.enemies.length+i,i===0?"flag":i===1?"bugler":"infantry",lane,false,Math.min(W+80,e.x+rand(40,200)),LANES[lane]+rand(-GROUND.jitter,GROUND.jitter));
+  // The general fights harder once he is wounded.
+  function lead(e) {
+    if (e.hp<e.maxHp/2&&!e.enraged) { e.enraged=true; e.speed*=1.35; message(`${scenario.champion.name} is wounded and throws in everything!`); enemyCall(); }
+  }
+  // Now and then a commander halts, raises his sword and more men gather round him.
+  const SUMMONS = {
+    officer:{men:[2,3], wait:[11,20], times:2},
+    boss:{men:[3,5], wait:[8,15], times:4},
+    champion:{men:[6,8], wait:[9,16], times:Infinity}
+  };
+  const SUMMON_TIME=1.2;
+  function summon(e,dt) {
+    const call=SUMMONS[e.type];
+    if (!call || e.x>W-60 || e.x<BELT_FROM) { e.summon=0; return false; }
+    if (!e.summon) {
+      e.muster-=dt;
+      if (e.muster>0 || e.calls>=call.times || state.enemies.length>220) return false;
+      e.summon=SUMMON_TIME; sound("charge",{x:e.x});
     }
-    enemyCall();
+    const before=e.summon;
+    e.summon-=dt; e.stance="summon";
+    if (before>SUMMON_TIME/2 && e.summon<=SUMMON_TIME/2) gather(e,call);
+    if (e.summon<=0) { e.summon=0; e.muster=rand(...call.wait)*(e.enraged?.7:1); }
+    return true;
+  }
+  function gather(e,call) {
+    const count=Math.round(rand(...call.men))+(e.enraged?2:0), turn=rand(0,Math.PI*2), champion=e.type==="champion";
+    e.calls=(e.calls||0)+1;
+    for (let i=0;i<count;i++) {
+      const angle=turn+i/count*Math.PI*2, id=10000+state.summoned++;
+      const x=clamp(e.x+Math.cos(angle)*rand(38,75), BELT_FROM, W+80), y=clamp(e.y+Math.sin(angle)*rand(22,48), ...FIELD);
+      let type=champion?i===0?"flag":i===1?"bugler":"infantry":"infantry";
+      if (type==="flag" && armies[armyOf({id,type})].noStandards) type="infantry";
+      addEnemy(id,type,nearestLane(y),false,x,y);
+      state.enemies[state.enemies.length-1].appear=APPEAR;
+      addEffect(x,y-4,"dust",7);
+    }
+    if (e.type!=="officer") { message(`${champion?scenario.champion.name:`The ${scenario.commander}`} calls up more men!`); enemyCall(); }
   }
   // Men fighting hand to hand stand a bayonet's length apart; horsemen need more room.
   const meleeGap = e => (e.mounted?64:e.type==="boss"||e.type==="champion"?60:52)*figureSize();
@@ -866,7 +892,8 @@
       if (e.type==="officer"&&!e.sounded&&e.x<W) { e.sounded=true; message("An enemy officer is urging his men on. Bring him down!"); sound("charge",{x:e.x}); }
       e.rallied=officers.some(o=>o!==e&&distance(o,e)<RALLY.radius);
       e.attack-=dt; e.hit=Math.max(0,e.hit-dt); e.strike=Math.max(0,(e.strike||0)-dt); e.flash=Math.max(0,(e.flash||0)-dt); reactions.step(e,dt);
-      if (e.type==="champion") lead(e,dt);
+      if (e.type==="champion") lead(e);
+      e.appear=Math.max(0,(e.appear||0)-dt);
       if (e.type==="flag") {
         e.heal-=dt;
         if (e.heal<=0) { for(const ally of state.enemies) if(ally!==e&&ally.hp>0&&ally.hp<ally.maxHp&&distance(e,ally)<130) ally.hp=Math.min(ally.maxHp,ally.hp+6); e.heal=1; }
@@ -885,7 +912,7 @@
       if (!e.crossed && e.x<BELT_FROM) { e.crossed=true; report.passed("crossedWire"); }
       if (!e.reached && e.x<700) { e.reached=true; report.passed("reachedLine"); }
       if (soldier) {
-        e.slot=undefined;
+        e.slot=undefined; e.summon=0;
         const side=e.x<soldierX?-1:1; e.face=-side;
         // Anyone who has pushed in too close gives ground until there is room to thrust.
         if (Math.abs(e.x-soldierX)<reach-6) e.x+=clamp(soldierX+side*(reach-4)-e.x,-40*dt,40*dt);
@@ -898,6 +925,7 @@
       }
       if (hunt(e,dt)) continue;
       e.face=-1;
+      if (summon(e,dt)) continue;
       if (!e.storm && openFire(e,dt,line) || throwBombs(e,dt,line) || storm(e,dt)) continue;
       const goal=wallGoal(e,taken);
       if (e.x>goal.x+1) {
@@ -1289,7 +1317,7 @@
       const p=soldierPosition(s), stepping=s.advance/STEP_UP, sortie=s.sortie?Math.sin(s.sortie/1.4*Math.PI):0;
       const x=p.x-22*stepping+sortie*200, kneel=!s.arrival&&s.row===0&&stepping<.5&&!sortie;
       // Rear-rank bars sit higher so the two ranks stay readable.
-      actors.push({y:p.y,draw:()=>{drawUnit(s,x,p.y,{army:defenderOf(s),kind:sortie?"infantry":"friendly",weapon:scenario.rifle.art,facing:sortie?1:s.facing||1,moving:!!s.arrival||stepping>0||sortie>0,charging:sortie>0,kneel,since:s.since,stab:stabbing(s)});drawHealthBar(x,p.y-(healthBarHeight("friendly")-(kneel?10:-3))*figureSize(),s.hp,s.maxHp,10);}});
+      actors.push({y:p.y,draw:()=>{drawUnit(s,x,p.y,{army:defenderOf(s),kind:sortie?"infantry":"friendly",pose:s.arrival?"march":undefined,weapon:scenario.rifle.art,facing:sortie?1:s.facing||1,moving:!!s.arrival||stepping>0||sortie>0,charging:sortie>0,kneel,since:s.since,stab:stabbing(s)});drawHealthBar(x,p.y-(healthBarHeight("friendly")-(kneel?10:-3))*figureSize(),s.hp,s.maxHp,10);}});
     }
     for(const e of state.enemies)actors.push({y:e.y,draw:()=>drawEnemy(e)});
     if(state.party)actors.push({y:state.party.pole.y,draw:drawFlagpole});
@@ -1431,7 +1459,9 @@
     // A sapper raises his grenade just before he lets fly, and swings his shovel at close quarters.
     const pose=state.party&&!e.moving?"cheer":e.type!=="sapper"?e.stance:e.strike||e.atWall?"dig":e.aim<.6&&e.bombs>0&&!e.moving?"throw":"carry";
     if(e.type==="officer"&&!state.party) drawRally(e);
+    if(e.appear) ctx.globalAlpha=1-e.appear/APPEAR;
     drawUnit(e,e.x,e.y,{army:armyOf(e),kind,pose,mounted:e.mounted,kneel:pose==="aim"&&kneels(e),rifle:!state.party&&!e.storm&&!e.atWall&&isZuluGunner(e),charging:pose===undefined&&((e.charging&&e.moving)||(e.atWall&&!e.mounted)),moving:e.moving,facing,hit:e.hit,flash:e.flash>0?1:0,scale,stab:stabbing(e)});
+    ctx.globalAlpha=1;
     if(state.party) return;
     drawHealthBar(e.x,top,e.hp,e.maxHp,champion?110:boss?70:22);
     if(e.rallied&&e.moving&&closePace(e)===1) for(const dx of [-5,2]) { line(ctx,e.x+dx+4,top-8,e.x+dx,top-5,"#ffd75e",2); line(ctx,e.x+dx,top-5,e.x+dx+4,top-2,"#ffd75e",2); }

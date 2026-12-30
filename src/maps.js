@@ -548,9 +548,11 @@ window.HometreeMaps = (() => {
       oval(c, "#6f6e68", at[0] + age * 70 + Math.sin(age * 8 + i) * 5, at[1] - age * 110, 6 + age * 20, 5 + age * 15);
     }
     c.globalAlpha = 1;
+    // Birds keep to the strip of sky above the hills.
+    const [ceiling, spread] = handset ? [14, 7] : [22, 9];
     for (let i = 0; i < 5; i++) {
-      const x = (time * (14 + i * 3) + i * 397) % (W + 120) - 60, y = 140 + i * 23 + Math.sin(time * .7 + i) * 12, wing = Math.sin(time * 6 + i * 2) * 3;
-      line(c, x - 7, y - wing, x, y, "#59665a", 1.5); line(c, x, y, x + 7, y - wing, "#59665a", 1.5);
+      const x = (time * (14 + i * 3) + i * 397) % (W + 120) - 60, y = ceiling + i * spread + Math.sin(time * .7 + i) * 6, wing = Math.sin(time * 6 + i * 2) * 3;
+      line(c, x - 6, y - wing, x, y, "#59665a", 1.5); line(c, x, y, x + 6, y - wing, "#59665a", 1.5);
     }
     // Drifting dust, petals or leaves.
     const fleck = {balkan:"#b0763c", pennsylvania:"#c9d59a", forest:"#8faf6f", sudan:"#e9d29a", natal:"#d9c486", bighorn:"#d8c58a", alamo:"#d9c08a", samana:"#d9c08a", baler:"#8fbf6a"}[scenario.theme];

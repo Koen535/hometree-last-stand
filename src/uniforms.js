@@ -281,8 +281,11 @@ window.HometreeUniforms = (() => {
   }
 
   // Weapon thrust into the air and the free fist pumping.
+  let summoning = false;
   function raise(c, a, sleeve, wave, held, weapon) {
     const skin = a.skin || "#dcb592", x = 9 + wave * 2, y = -43 - wave * 4;
+    // A commander calling up his men holds steel aloft and keeps the other arm by his side.
+    if (summoning && held !== "spear") held = "sword";
     if (held === "rifle") {
       c.save(); c.translate(x, y); c.rotate(-Math.PI / 2 + .25 + wave * .15);
       if (weapon) { c.translate(-9, 0); drawLongArm(c, weapon, 30); }
@@ -295,6 +298,11 @@ window.HometreeUniforms = (() => {
       shape(c, "#d9dcd4", [x + 4,y - 20, x + 9,y - 34, x + 9,y - 19]);
     }
     stroke(c, sleeve, 3.4, 1, -27, x, y); oval(c, skin, x, y, 2, 2);
+    if (summoning) {
+      oval(c, "#fff7d6", x + 9 + wave * 5, y - 23, 2.2, 2.2);
+      stroke(c, sleeve, 3.4, -2, -27, -7, -18); oval(c, skin, -7, -17, 2, 2);
+      return;
+    }
     stroke(c, sleeve, 3.4, -2, -27, -10, -34 - wave); stroke(c, sleeve, 3.2, -10, -34 - wave, -9 + wave * 3, -46 + wave * 3);
     oval(c, skin, -9 + wave * 3, -46 + wave * 3, 2.4, 2.4);
   }
@@ -533,7 +541,7 @@ window.HometreeUniforms = (() => {
     }
     if (kind === "cavalry") return;
     if (unarmed) return looseArms(c, a, coat);
-    if (cheer !== undefined && kind !== "flag") return raise(c, a, coat, cheer, "rifle");
+    if (cheer !== undefined && (kind !== "flag" || summoning)) return raise(c, a, coat, cheer, "rifle");
     if (kind === "flag") { stroke(c, coat, 3.5, 0, -27, 8, -23); oval(c, a.skin, 8, -23, 2, 2); return; }
     if (kind === "bugler") { // eagle-bone whistle
       stroke(c, coat, 3.5, -1, -27, 7, -28); stroke(c, "#efe8d2", 2, 6, -31, 14, -32); feather(c, 12, -31, 2, 8);
@@ -623,7 +631,7 @@ window.HometreeUniforms = (() => {
     headgear(c, a, false);
     if (a.general) regalia(c, a);
     if (unarmed && kind !== "cavalry") return looseArms(c, a, coat);
-    if (cheer !== undefined && kind !== "cavalry" && kind !== "flag") return raise(c, a, coat, cheer, a.blade || a.firearms || kind === "captain" ? "sword" : "spear");
+    if (cheer !== undefined && kind !== "cavalry" && (kind !== "flag" || summoning)) return raise(c, a, coat, cheer, a.blade || a.firearms || kind === "captain" ? "sword" : "spear");
     const level = charging || stab !== undefined, reach = (level ? 8 : 0) + thrust(stab);
     if (kind === "sapper") return sapper(c, a, coat, pose, beat, thrust(stab));
     if (kind === "captain") {
@@ -724,6 +732,14 @@ window.HometreeUniforms = (() => {
       shape(c, "#fbe29a", [33,-31, 45,-36, 41,-30, 50,-29, 41,-27.5, 45,-23, 33,-28]);
       oval(c, "#fff7d6", 36, -29.3, 3, 3);
     }
+  }
+
+  // Carried across the body on the march, muzzle up and bayonet fixed.
+  function marchRifle(c, a, weapon) {
+    const skin = a.skin || "#dcb592", length = weapon === "longrifle" ? 36 : 30;
+    c.save(); c.translate(1, -18); c.rotate(-1.02); drawLongArm(c, weapon, length); c.restore();
+    stroke(c, a.coat, 3.6, -2, -27, -4, -18); stroke(c, a.coat, 3.2, -4, -18, 2, -18); oval(c, skin, 2, -18, 2, 2);
+    stroke(c, a.coat, 3.6, 1, -28, 9, -22); stroke(c, a.coat, 3.2, 9, -22, 8, -29); oval(c, skin, 8, -29, 2, 2);
   }
 
   // A fixed bayonet running from the muzzle at (x1,y1) towards (x2,y2).
@@ -869,7 +885,7 @@ window.HometreeUniforms = (() => {
     if (unarmed) {
       if (kind === "captain") captain(c, a, a.coat, 0, false);
       if (kind !== "cavalry") looseArms(c, a, a.coat);
-    } else if (kind === "flag") {
+    } else if (kind === "flag" && !summoning) {
       stroke(c, a.coat, 3.5, 0, -27, 8, -23); oval(c, "#dcb592", 8, -23, 2, 2);
     } else if (cheer !== undefined && kind !== "cavalry") {
       raise(c, a, a.coat, cheer, a.general || kind === "officer" || kind === "captain" ? "sword" : "rifle", weapon);
@@ -888,6 +904,7 @@ window.HometreeUniforms = (() => {
     } else if (kind !== "cavalry") {
       const sword = a.general || kind === "officer";
       if (stab !== undefined && !sword) bayonet(c, a, reach, weapon);
+      else if (pose === "march" && !sword) marchRifle(c, a, weapon);
       else if (kind === "friendly") boltRifle(c, a, since, weapon);
       else if (sword) { // sword raised to urge the men on
         if (kind === "officer") { stroke(c, "#c8332d", 2.2, -4, -28, 5, -16); stroke(c, "#e0b84e", 2.4, -5, -29, -1, -29); }
@@ -990,8 +1007,8 @@ window.HometreeUniforms = (() => {
    * options: army (key of armies), kind, time, seed, facing (1 right, -1 left), moving, kneel, hit, flash,
    * part ("horse" or "rider" for a fallen cavalryman), mounted (a standard bearer or bugler on horseback),
    * charging (bayonet levelled, running), unarmed (a dead man who has dropped what he carried),
-   * pose ("aim" or "ready" for a halted rifleman; a sapper's "carry", "throw"
-   * or "dig"), rifle (a Zulu carrying a Martini-Henry), since (seconds after a defender last fired), scale (for commanders),
+   * pose ("aim" or "ready" for a halted rifleman; "march" with the rifle carried; "summon" for a
+   * commander calling up men; a sapper's "carry", "throw" or "dig"), rifle (a Zulu carrying a Martini-Henry), since (seconds after a defender last fired), scale (for commanders),
    * weapon (optional long-arm pattern), stab (progress 0 to 1 of a blow with bayonet, lance, spear or blade),
    * sever (a cuts name: that part is gone), piece (a cuts name: draw only that part, centred on x, y).
    */
@@ -1002,7 +1019,8 @@ window.HometreeUniforms = (() => {
     grip = grips[grasp] || grips.loose;
     const onHorse = mounted || kind === "cavalry";
     const reach = thrust(stab), lunging = stab !== undefined && !onHorse;
-    const cheer = pose === "cheer" ? Math.sin(time * 8 + seed * 3) : undefined;
+    summoning = pose === "summon";
+    const cheer = summoning ? .8 : pose === "cheer" ? Math.sin(time * 8 + seed * 3) : undefined;
     // A man stabbing on foot rises, plants his leading foot and throws his weight behind the point.
     const kneel = options.kneel && !lunging;
     const walk = lunging ? -Math.max(0, reach) * .55 : moving ? Math.sin(time * (charging ? 12 : 7) + seed) * (charging ? 6 : 4) : 0;
