@@ -107,8 +107,30 @@ window.HometreeUniforms = (() => {
   for (const [key, a] of Object.entries(armies)) {
     a.horse = a.horse || "#6f4c33"; a.cavalry = a.cavalry || a.coat; a.grenade = grenades[key] || "ball";
   }
-  // Armies that still loaded from the muzzle.
-  for (const key of ["russian55", "french55", "union63", "confederate", "mexican"]) armies[key].musket = true;
+  // The long arm each army carried. Warriors with their own mix of weapons have none listed.
+  const armoury = {
+    musket:["russian55", "french55", "union63", "confederate", "mexican"],
+    dreyse:["prussian"], chassepot:["french"], berdan:["russian", "russian77"],
+    martini:["ottoman", "british", "colonial", "sikh36"], remington:["egyptian"], trapdoor:["cavalry7"],
+    mosin:["russian04", "russian14"], gewehr98:["german14", "german_liege"], mauser:["boer", "boer2", "belgian", "spanish98", "usmc", "kansu"],
+    enfield:["british14", "british99"], arisaka:["japan04", "japan14"], lebel:["frenchcolonial", "tirailleur"]
+  };
+  for (const [arm, keys] of Object.entries(armoury)) for (const key of keys) armies[key].arm = arm;
+  // Breech-loaders opened with a lever or hammer under the block instead of a bolt.
+  const FALLING_BLOCK = ["martini", "remington", "trapdoor"];
+  const LENGTHS = {longrifle:42, musket:38, mosin:39, lebel:38, dreyse:38, berdan:38, chassepot:37, gewehr98:36, arisaka:36, mauser:35, enfield:33, trapdoor:31};
+  // How the bolt-action rifles differ: the wood, the bayonet and what hangs under the breech.
+  const BOLT_RIFLES = {
+    mosin:{wood:"#94501f", bayonet:"spike", magazine:"box"},
+    gewehr98:{wood:"#4a2a18", bayonet:"knife", sight:true},
+    enfield:{wood:"#6b4028", bayonet:"sword", magazine:"deep", full:true},
+    mauser:{wood:"#6b4028", bayonet:"knife", magazine:"flush"},
+    arisaka:{wood:"#7d3a22", bayonet:"sword", hook:true},
+    lebel:{wood:"#7a4a26", bayonet:"spike", receiver:true},
+    berdan:{wood:"#70452a", bayonet:"spike"},
+    dreyse:{wood:"#5d3a24", bayonet:"sword"},
+    chassepot:{wood:"#5d3a24", bayonet:"yataghan"}
+  };
   // The order in which armies march on the Hometree.
   const cycle = ["prussian", "ottoman", "french", "british", "russian"];
 
@@ -752,11 +774,35 @@ window.HometreeUniforms = (() => {
   }
 
   // Side view around the breech; the barrel ends at length, leaving the flash at the muzzle. The bayonet stays fixed.
-  function drawLongArm(c, weapon, length = 34, lever = 0) {
-    const wood = weapon === "longrifle" ? "#80502e" : "#6b4028";
-    shape(c, wood, [-9,-1, 2,-2.5, length-4,-2, length-4,1, 3,2, -7,5]);
+  function drawLongArm(c, weapon, length = 34, lever = 0, lift = 0, pull = 0) {
+    const model = BOLT_RIFLES[weapon];
+    const wood = model?.wood || (weapon === "longrifle" ? "#80502e" : "#6b4028");
+    const end = model?.full ? length - 1 : model ? length - 6 : length - 4;
+    shape(c, wood, [-9,-1, 2,-2.5, end,-2, end,1, 3,2, -7,5]);
     stroke(c, "#303235", 2, 1, -2.5, length, -2.5);
-    if (weapon === "martini") {
+    if (model) {
+      if (model.receiver) box(c, "#70757a", -2, -3, 9, 4.6);
+      if (model.magazine === "box") box(c, "#3a3d40", 3, 1, 4, 4);
+      else if (model.magazine === "deep") shape(c, "#2d3033", [2,1, 8,1, 7.5,5.5, 2.5,5]);
+      else if (model.magazine === "flush") box(c, "#3a3d40", 2, 1, 6, 1.8);
+      for (const x of [length * .45, end - 1.5]) stroke(c, "#8d9092", 1.3, x, -3.6, x, 1.2);
+      if (model.full) box(c, "#55585a", length - 3, -3.8, 3, 4.6);
+      if (model.sight) shape(c, "#26282a", [6,-3, 8,-5.6, 12,-4.6, 13,-3]);
+      const x = 1 - pull * 5;
+      stroke(c, "#d5d7d0", 1.4, x, -2.5, x - 2 + lift * 2, -5.2 - lift * 1.4);
+      oval(c, "#d5d7d0", x - 2 + lift * 2, -5.2 - lift * 1.4, 1.1, 1.1);
+      if (model.bayonet === "spike") { // the long socket bayonet, thin as a skewer
+        stroke(c, "#8d9092", 1.8, length-2, -4.4, length+2, -4.4); stroke(c, "#e4e6de", 1.1, length+1, -4.4, length+16, -3.6);
+      } else if (model.bayonet === "knife") {
+        stroke(c, "#3b3c3e", 2.6, length-3, -.8, length+1, -.8); shape(c, "#dde0d8", [length+1,-2.2, length+9,-2, length+12,-.6, length+1,.8]);
+      } else if (model.bayonet === "yataghan") {
+        stroke(c, "#c4a35c", 2.6, length-3, -.8, length+1, -.8); shape(c, "#dde0d8", [length+1,-2, length+6,.2, length+11,-.4, length+16,-3.4, length+11,1.4, length+6,2, length+1,.4]);
+      } else {
+        stroke(c, "#3b3c3e", 2.6, length-3, -.8, length+1, -.8); shape(c, "#e4e6de", [length+1,-1.8, length+15,-1.2, length+1,.2]);
+        if (model.hook) stroke(c, "#8d9092", 1.2, length+1, .2, length+3, 3);
+      }
+    } else if (FALLING_BLOCK.includes(weapon)) {
+      if (weapon !== "martini") stroke(c, "#3b3c3e", 1.5, -1, -3, weapon === "remington" ? -4 : -2.5, -6.5);
       box(c, "#383c3c", -1, -3.2, 7, 4.5);
       stroke(c, "#b0a38c", 1.2, 10, -3, 10, 1);
       stroke(c, "#b0a38c", 1.2, length-7, -3, length-7, 1);
@@ -798,14 +844,14 @@ window.HometreeUniforms = (() => {
     const pull = Math.max(0, Math.min(1, draw));
     // Falling-block rifles (Martini, Peabody) open with a lever under the breech instead of a bolt.
     const muzzleLoader = weapon === "longrifle" || weapon === "musket";
-    const fallingBlock = weapon === "martini" || (!weapon && a.lever), muzzle = weapon === "longrifle" ? 42 : weapon === "musket" ? 38 : 34;
+    const fallingBlock = FALLING_BLOCK.includes(weapon) || (!weapon && a.lever), muzzle = LENGTHS[weapon] || 34;
     const lever = fallingBlock ? lift : 0, bolt = fallingBlock || muzzleLoader ? 0 : lift;
     c.save();
     c.translate(-2 - kick * 4, -26);
     c.rotate(-kick * .2 + (weapon === "musket" ? 0 : lowered * (weapon === "longrifle" ? -.55 : .16)));
-    const boltX = fallingBlock || muzzleLoader ? 6 : 6 - pull * 6;
+    const boltX = fallingBlock || muzzleLoader ? 6 : (weapon ? 1 - pull * 5 : 6 - pull * 6);
     if (weapon) {
-      drawLongArm(c, weapon, muzzle, lever);
+      drawLongArm(c, weapon, muzzle, lever, bolt, fallingBlock ? 0 : pull);
       if (weapon === "longrifle" && lowered > 0) stroke(c, "#d1c6a9", 1, muzzle - 3, -3, muzzle - 3 + 9 * lowered, -3);
     } else {
       if (lever > 0) stroke(c, "#b9bcb5", 1.6, 2, 2, 7 - lever * 3, 3 + lever * 5);
@@ -852,7 +898,7 @@ window.HometreeUniforms = (() => {
 
   function figure(c, a, kind, walk, kneel, hit, flash, since, charging, beat = 0, pose, firearm, stab, weapon, cheer, unarmed) {
     const armored = kind === "armored", reach = thrust(stab);
-    weapon = weapon || (a.musket ? "musket" : undefined);
+    weapon = weapon || a.arm;
     if (a.zulu) {
       warrior(c, a, kind, walk, hit, charging, firearm, flash, stab, cheer, unarmed);
       if (a.general) { shape(c, "#d59b35", [-6,-29, -13,-10, -4,-14]); for (const x of [-4, 0, 4]) stroke(c, "#c3302a", 2.4, x, -39, x - 3, -51); }
@@ -1116,7 +1162,7 @@ window.HometreeUniforms = (() => {
   // What a figure has in his hands, so that it can leave them when he falls.
   function carried(army, kind, {weapon, rifle: firearm, mounted} = {}) {
     const a = armies[army];
-    weapon = weapon || (a.musket ? "musket" : undefined);
+    weapon = weapon || a.arm;
     const arm = {item:"longarm", weapon};
     const flag = a.flag ? [{item:"flag"}] : a.plains ? [{item:"featherlance"}] : [];
     if (mounted || kind === "cavalry") {
@@ -1163,7 +1209,7 @@ window.HometreeUniforms = (() => {
         else { shape(c, "#c8cbc4", [16,-2.5, 26,0, 16,2]); for (let x = -8; x < 14; x += 7) feather(c, x, 0, -9, 6); }
       }
     } else if (item === "longarm") {
-      const length = weapon === "longrifle" ? 42 : weapon === "musket" ? 38 : 34;
+      const length = LENGTHS[weapon] || 34;
       c.translate(-length / 2, 1); drawLongArm(c, weapon, length);
     } else if (item === "spear") {
       stroke(c, "#6b4a2d", 1.8, -16, 0, 10, 0); shape(c, "#d9dcd4", [9,-2, 21,0, 9,2]);

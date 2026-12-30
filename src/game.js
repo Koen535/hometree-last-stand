@@ -51,6 +51,8 @@
   const WEARY = .035, weariness = wave => 1-WEARY*clamp(wave-10,0,10);
   // Each man is worth less as the armies swell, so the treasury never runs away.
   const BOUNTY_FADE = .1;
+  // The armies march in greater numbers, so each man pays that much less.
+  const CROWD = 1.25;
   // Places from which attackers can strike the wall: two deep along its whole length.
   const SLOT_ROWS = 10, SLOT_COLUMNS = 2;
   const slotY = slot => GROUND.slotTop+Math.floor(slot/SLOT_COLUMNS)*GROUND.slotStep+(slot%SLOT_COLUMNS)*7;
@@ -149,7 +151,7 @@
     sync();
   }
   // The numbers a report was fought with, so reports from different versions can be told apart.
-  const balanceSheet = () => ({hpGrowth:HP_GROWTH, hpPlateau:HP_PLATEAU, weary:WEARY, bountyFade:BOUNTY_FADE, strength:scenario.strength, rifleDamage:RIFLE_DAMAGE, rifle:scenario.rifle.name,
+  const balanceSheet = () => ({hpGrowth:HP_GROWTH, hpPlateau:HP_PLATEAU, weary:WEARY, bountyFade:BOUNTY_FADE, crowd:CROWD, strength:scenario.strength, rifleDamage:RIFLE_DAMAGE, rifle:scenario.rifle.name,
     enemies:stats, arms:weapons.map(({name,price,reload,damage,mechanic,splash,pellets,wave})=>({name,price,reload,damage,mechanic,splash,pellets,unlocks:wave}))});
   // How the field stands, for the report at the start and end of a wave.
   function muster() {
@@ -570,7 +572,7 @@
     if (enemy.hp<=0) {
       silenceBugle(enemy);
       const {type}=enemy, boss=type==="boss", champion=type==="champion";
-      const fade=boss||champion?1:1+BOUNTY_FADE*(state.wave-1);
+      const fade=boss||champion?1:(1+BOUNTY_FADE*(state.wave-1))*(type==="gun"?1:CROWD);
       const gold=Math.max(1,Math.round((PIECES[enemy.kind]?.gold??stats[type].gold)*(BOUNTY_BONUS[state.plan.modifier]||1)/fade));
       state.gold+=gold; state.defeated++; state.waveDefeated++; report.bounty(gold);
       if (boss) message(`The ${scenario.commander} has fallen! +${gold} gold.`);

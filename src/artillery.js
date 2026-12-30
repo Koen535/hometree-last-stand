@@ -456,13 +456,13 @@ window.HometreeArtillery = (() => {
 
     // Three dismounted troopers firing by section with their trapdoor Springfields.
     squad(c, g, {angle, p, kick, crew, paint}) {
-      const open = there(span(p, .2, .75));
+      const open = there(span(p, .2, .75)), smallArm = paint?.smallArm || window.HometreeUniforms.armies[crew.army]?.arm;
       for (const [dx, dy, crouch] of [[-22, -3, 1], [-9, 0, 8], [6, 2, 10]]) {
         c.save(); c.translate(dx, dy);
         const pivot={x:0, y:g.y + crouch * .6}, aim=angle + open * .12;
         gunner(c, -7, crew, 0, 0, crouch, false);
         barrelFrame(c, pivot, aim, kick * 3, () => {
-          if (paint?.smallArm) window.HometreeUniforms.drawLongArm(c, paint.smallArm, 24);
+          if (smallArm) window.HometreeUniforms.drawLongArm(c, smallArm, 24);
           else carbine(c, 24, open);
         });
         grip(c, crew, -7, crouch, pivot, aim, kick * 3, 0, 2, -1);

@@ -19,14 +19,15 @@ window.HometreeAttacks = (() => {
     horns:{name:"Horns of the buffalo", surges:3, gap:7, gait:{base:1.2, rush:1.85, at:1150}, shout:true, front:4}
   };
 
-  // Which lanes surge number i strikes.
+  // How surge number i is shared between the three lanes. Every surge comes down all of them;
+  // a front only says where the weight falls.
   const fronts = [
-    {name:"along the whole line", lanes:() => [0, 1, 2]},
-    {name:"on the upper flank", lanes:i => i % 3 === 2 ? [1] : [0]},
-    {name:"on the lower flank", lanes:i => i % 3 === 2 ? [1] : [2]},
-    {name:"through the centre", lanes:i => i % 3 === 2 ? [0, 2] : [1]},
-    {name:"in a pincer on both flanks", lanes:() => [0, 2]},
-    {name:"rolling from lane to lane", lanes:(i, start) => [(start + i) % 3]}
+    {name:"along the whole line", weights:() => [1/3, 1/3, 1/3]},
+    {name:"along the whole line, heaviest on the upper flank", weights:() => [.44, .31, .25]},
+    {name:"along the whole line, heaviest on the lower flank", weights:() => [.25, .31, .44]},
+    {name:"along the whole line, heaviest in the centre", weights:() => [.29, .42, .29]},
+    {name:"in a pincer, heaviest on both flanks", weights:() => [.38, .24, .38]},
+    {name:"along the whole line, the weight rolling from lane to lane", weights:(i, start) => [0, 1, 2].map(l => l === (start + i) % 3 ? .44 : .28)}
   ];
 
   function styleFor(wave) {
@@ -47,16 +48,17 @@ window.HometreeAttacks = (() => {
     // A mounted wave is smaller: each rider is faster and hits harder. Early waves come in numbers, later ones grow gently.
     // Over the first eight waves each battle is weighted to what its own arsenal can stop.
     const weight = 1 + ((scenario.strength ?? 1) - 1) * Math.min(1, wave / 8);
-    const style = styles[key], quota = Math.round((22 + 6.5 * wave + .42 * wave * wave) * weight * (style.mounted ? .65 : 1));
+    const style = styles[key], quota = Math.round((30 + 9 * wave + .45 * wave * wave) * weight * (style.mounted ? .65 : 1));
     // The opening wave covers every lane; later ones never repeat the previous front.
     const front = style.front ?? (wave === 1 ? 0 : pick(fronts.map((_, i) => i).filter(i => i !== previous?.front)));
     const start = Math.floor(rand(0, 3)), roster = [];
     for (let surge = 0; surge < style.surges; surge++) {
       const size = Math.floor(quota * (surge + 1) / style.surges) - Math.floor(quota * surge / style.surges);
-      const struck = fronts[front].lanes(surge, start);
+      const weights = fronts[front].weights(surge, start), sent = [0, 0, 0];
       for (let i = 0; i < size; i++) {
-        // A few stragglers wander into other lanes.
-        const lane = Math.random() < .08 ? Math.floor(rand(0, 3)) : struck[i % struck.length];
+        // Deal each man to the lane furthest below its share, so all three arrive together.
+        const owed = weights.map((w, l) => w * (i + 1) - sent[l] + Math.random() * .01), lane = owed.indexOf(Math.max(...owed));
+        sent[lane]++;
         let type = "infantry", mounted = !!style.mounted;
         if (mounted) type = "cavalry";
         else if (key === "grenadier" && wave >= 3 && Math.random() < .3) type = "armored";
