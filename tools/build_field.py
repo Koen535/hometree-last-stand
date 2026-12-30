@@ -14,8 +14,6 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 
 # name: (Freesound sound id, uploader id)
 SOURCES = {
-    "musket1": (234869, 3883507), "musket5": (662875, 14530623), "booming": (438579, 2524442),
-    "enfield": (450853, 612689), "reverb": (486063, 2524442),
     "whiz1": (855248, 71257), "whiz2": (886465, 9839964), "whiz3": (730351, 15855556), "ricochet": (30932, 15696),
     "clash1": (326868, 4077311), "clash2": (364531, 3908740), "clash3": (471095, 9856191),
     "stabs": (399616, 7386498), "chicken": (870739, 18412227), "body": (411122, 1424100),
@@ -87,11 +85,6 @@ whistle *= np.concatenate([np.linspace(0, 1, int(.5 * RATE)) ** 2, np.ones(len(w
 whistle[-800:] *= np.linspace(1, 0, 800)
 
 bank = {
-    # Black powder: heavy, booming reports.
-    "rifle": [cut("booming", 2.8, 1.3), cut("booming", 7.5, 1.3), cut("booming", 16.8, 1.3),
-              cut("musket1", .6, 1.2), cut("musket5", 1.05, 1.2)],
-    # Smokeless: a sharper crack with the echo of open country.
-    "smokeless": [cut("enfield", 0, 1.3)] + [cut("reverb", at, 1.2) for at in (.25, 3.6, 7.2, 10.5)],
     "whiz": [cut("whiz1", 0, .2, .8, low=300)] + [cut("whiz2", at, .7, .8, low=200) for at in (.05, 1.15, 2.6)]
             + [cut("whiz3", at, .4, .8, low=200) for at in (1.4, 3.0)],
     "ricochet": [cut("ricochet", at, .5, .8, low=200) for at in (0, .5, .95, 1.6)],

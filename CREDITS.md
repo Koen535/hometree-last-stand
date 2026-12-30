@@ -41,8 +41,6 @@ All recordings are used under [CC0](https://creativecommons.org/publicdomain/zer
 
 | Used for | Recordings (Freesound id, uploader) |
 |---|---|
-| Black-powder rifles | [438579](https://freesound.org/s/438579/) craigsmith, [234869](https://freesound.org/s/234869/) mlsulli, [662875](https://freesound.org/s/662875/) alppdcjr12 |
-| Smokeless rifles | [450853](https://freesound.org/s/450853/) kyles (Lee-Enfield), [486063](https://freesound.org/s/486063/) craigsmith |
 | Bullets whizzing and ricocheting | [855248](https://freesound.org/s/855248/) qubodup, [886465](https://freesound.org/s/886465/) harrisonlace, [730351](https://freesound.org/s/730351/) GO_s0unds123, [30932](https://freesound.org/s/30932/) aust_paul |
 | Steel on steel | [326868](https://freesound.org/s/326868/) JohnBuhr, [364531](https://freesound.org/s/364531/) Christopherderp, [471095](https://freesound.org/s/471095/) spycrah |
 | Stabs and hits | [399616](https://freesound.org/s/399616/) SoundsForHim, [870739](https://freesound.org/s/870739/) CHallSmith, [411122](https://freesound.org/s/411122/) vdovitsky |
@@ -69,6 +67,8 @@ All recordings are used under [CC0](https://creativecommons.org/publicdomain/zer
 | Used for | Pack | Submitted by |
 |---|---|---|
 | Earth impacts | [Battle at sea](https://opengameart.org/content/battle-at-sea) | Thimras |
+| Rifles | [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library) | bart |
+| Rifles | [Gunshots](https://opengameart.org/content/gunshots) | kurt |
 | Wood | [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx) | rubberduck |
 | Ground impacts, marching | [Fantozzi's footsteps](https://opengameart.org/content/fantozzis-footsteps-grasssand-stone) | qubodup |
 | Marching | [Footsteps: leather, cloth, armor](https://opengameart.org/content/footsteps-leather-cloth-armor) | HaelDB |
@@ -78,10 +78,3 @@ All recordings are used under [CC0](https://creativecommons.org/publicdomain/zer
 | Charging | [Male grunt/yelling sounds](https://opengameart.org/content/male-gruntyelling-sounds) | HaelDB |
 | Battle crowd | [Crowd shouting](https://opengameart.org/content/crowd-shoutingspeaking-ambience) | StarNinjas |
 | Recruiting, wave clear | [RPG sound pack](https://opengameart.org/content/rpg-sound-pack) | artisticdude |
-
-`tools/build_rifles.py` builds `src/rifle-bank.js`, which trims and re-encodes:
-
-| Used for | Pack | Author and licence |
-|---|---|---|
-| Smokeless rifles (the Mosin-Nagant) | [Gunshot sounds](https://opengameart.org/content/gunshot-sounds) | Vincent Sevedge, © 2009. The download states [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) (the page lists CC0); shots are cut out and faded |
-| Working the bolt | [Gun reload sounds](https://opengameart.org/content/gun-reload-sounds) | [CC0](https://creativecommons.org/publicdomain/zero/1.0/), as listed on the pack page |

@@ -101,6 +101,11 @@ def add(group, *clips, peak=.9, low=35):
     bank[group] = [normal(band(c, low), peak) for c in clips]
 
 
+# The one rifle report every army shares.
+powder = load("Black Powder.wav")
+add("rifle", cut(powder, .66, .1), cut(powder, .66, .8), cut(powder, .66, 1.5),
+    cut(load("M_26P.wav"), 1.0, 1.0), cut(load("B_24P.wav"), 1.0, 1.2))
+
 sand = [cut(load(f"Fantozzi-Sand{n}.flac"), .3) for n in ("L1", "L2", "L3", "R1", "R2", "R3")]
 add("dirt", *[band(resample(s, 1.5), 350, 9000) for s in sand[:4]], peak=.7)
 debris = load("cannon_hit_wall_no_splash.ogg")

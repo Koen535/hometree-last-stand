@@ -474,7 +474,7 @@ window.HometreeScenarios = (() => {
     },
     {
       id:"miyako", title:"Miyako Bay", place:"Iwate, Japan", year:"May 1869", at:[140,36],
-      blurb:"At dawn the Ezo Republic's paddle steamer Kaiten runs in under an American flag, hoists her own colours and rams the ironclad Kōtetsu. Shinsengumi swordsmen leap down onto your deck. Hold the ship with your riflemen and the Gatling gun between the companies.",
+      blurb:"At dawn the Ezo Republic's paddle steamer Kaiten runs in under an American flag, hoists her own colours and rams the ironclad Kōtetsu. Shinsengumi swordsmen leap down onto your deck. Hold the ship with your riflemen, the Gatling gun between the companies and Armstrong guns up on the casemate behind them.",
       hold:"The Kōtetsu", fallen:"The Kōtetsu is taken and the Republic of Ezo rules the northern seas.", spot:"DECK GUN", troops:"Imperial infantry",
       theme:"kotetsu", ship:true, defender:"japan69", enemy:"ezo", cavalry:false, gold:340, rifle:rifles.snider, tunes:tunes.forest, flagAt:[232,44],
       deck:["line", "bayonet", "banzai", "grenadier", "combined"],
@@ -487,7 +487,8 @@ window.HometreeScenarios = (() => {
       ],
       // The guns stand on the open planks between and ahead of the companies, where boarders can get at them.
       // Deck guns stand in the alleys between the companies, which lie differently on phones.
-      spots:[720,900].flatMap(x=>(window.HometreeGround.handset?[356,526,660]:[268,410,554]).map(y=>[x,y,"deck",60])),
+      // Three more can go up on the casemate roof behind the line, out of reach of the swords.
+      spots:[720,900,340].flatMap(x=>(window.HometreeGround.handset?[356,526,660]:[268,410,554]).map(y=>[x,y,"deck",60])),
       start:[[1,0]],
       special:{name:"Fire by ranks!", kind:"rapid"},
       commander:"Shinsengumi captain",

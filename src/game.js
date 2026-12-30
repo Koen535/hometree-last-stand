@@ -47,6 +47,8 @@
   const BAND_PLACES = [["officer",582,3],["flag",556,-13],["drummer",558,21],["drummer",546,-35],["bugler",546,43],["drummer",522,-23],["bugler",522,31]].map(([kind,x,offset])=>[kind,x,LANES[1]+spread(offset)]);
   const BAND_SIZE = [0,3,5,7], BAND_HP = {officer:130, flag:110, drummer:90, bugler:90, piper:90};
   const heroPosition = () => ({x:520, y:LANES[1]-spread(75)});
+  // The hero's bodyguard: picked men, twice a rifleman's match, posted round him.
+  const GUARD_POSTS = [[22,-24],[22,24],[-20,-44],[-20,44]], GUARD_COST = 90, GUARD_HP = 180;
   // On top of each scenario's own gold, so the first wave meets a gun and a firm line.
   const WAR_CHEST = 250, STARTING_MEN = 2;
   // Attackers grow a little tougher each wave until wave eleven; after that only their numbers grow.
@@ -175,7 +177,7 @@
       tracers:[], barrage:[], special:0, rapid:0, works:[0,0,0], cut:[0,0,0], cutting:[0,0,0], cover:newCover([0,0,0]),
       band:{level:0, tune:"march", men:[]}, hover:null,
       aim:{x:1200,y:500,active:false}, shake:0, sound:state?state.sound:true, volley:0, cryClock:0,       callClock:5, wildClock:2,
-      countdown:0, clock:0, won:false, bugles:[], officer:newOfficer(), grenades:[], hero:null, heroUsed:false, party:null
+      countdown:0, clock:0, won:false, bugles:[], officer:newOfficer(), grenades:[], hero:null, heroUsed:false, guard:[], party:null
     };
     for (let lane=0;lane<3;lane++) for (let i=0;i<STARTING_MEN;i++) enlist(lane);
     for (const [spot,choice] of scenario.start||[]) mount(state.branches[spot],choice);
@@ -203,7 +205,7 @@
     const guns={};
     for (const b of state.branches) if (b.weapon!==null) guns[weapons[b.weapon].name]=(guns[weapons[b.weapon].name]||0)+1;
     return {men:state.soldiers.length, fort:Math.round(state.health), gold:Math.floor(state.gold), guns, works:[...state.works],
-      band:state.band.men.length, hero:!!state.hero};
+      band:state.band.men.length, hero:!!state.hero, guard:state.guard.length};
   }
   function load(id) {
     scenario=getScenario(id); weapons=scenario.arms; landscape=maps.scenery(scenario);
@@ -249,13 +251,6 @@
     $("start-wave").querySelector("span").textContent = state.phase === "battle" ? "WAVE UNDERWAY" : state.countdown>0 ? `NEXT WAVE IN ${Math.ceil(state.countdown)}` : "BEGIN WAVE";
   }
   function sound(name,options) { if (state.sound) return audio.play(name,options); }
-  // Smokeless rifles crack, black powder booms, and a bolt is now and then heard being worked.
-  const SMOKELESS=new Set(["mosin","gewehr98","mauser","enfield","arisaka","lebel"]), BOLTS=new Set([...SMOKELESS,"dreyse","chassepot","berdan"]);
-  function rifleShot(army,options) {
-    const arm=armies[army]?.arm;
-    sound(arm==="mosin"?"mosin":SMOKELESS.has(arm)?"smokeless":"rifle",options);
-    if (BOLTS.has(arm) && Math.random()<.12) sound("bolt",{x:options.x,delay:.45});
-  }
   function updateMusic() {
     const tune=scenario.tunes[state.band.tune];
     const playing=hasMusicians()&&tune&&state.sound&&!paused&&state.phase!=="defeat";
@@ -360,6 +355,8 @@
     sound("build"); sync();
   }
   const deckGuns = () => scenario.ship ? state.branches.filter(b=>b.weapon!==null&&b.hp>0) : [];
+  // Guns up on the casemate, behind the wall, can't be rushed with a blade.
+  const openGuns = () => deckGuns().filter(g=>g.x>walls.at(g.y));
   // Everything an attacker may shoot at or cut down: the men, and guns left in the open.
   const targetsOnDeck = () => [...defendersOnField(), ...deckGuns()];
   function loseGuns() {
@@ -382,6 +379,17 @@
     state.heroUsed=true;
     state.hero=walkOut({kind:"hero", ...heroPosition(), hp:180, maxHp:180, reload:0, melee:0, since:99, seed:3});
     message(`${hero.name} joins behind the line. ${hero.call}: ${hero.detail} while alive.`);
+    sound("recruit"); sync();
+  }
+  const fallenGuards = () => GUARD_POSTS.map((_,place)=>place).filter(place=>!state.guard.some(g=>g.place===place));
+  function callGuard() {
+    const places=fallenGuards();
+    if (state.phase==="defeat" || !(state.hero?.hp>0) || !places.length || !spend(places.length*GUARD_COST,"Bodyguard")) return;
+    for (const place of places) {
+      const [dx,dy]=GUARD_POSTS[place], at=heroPosition();
+      state.guard.push(walkOut({kind:"guard", place, x:at.x+dx, y:at.y+spread(dy), hp:GUARD_HP, maxHp:GUARD_HP, reload:rand(.3,1.8), melee:rand(0,1), since:99, seed:place*2.7+1}));
+    }
+    message(`${places.length===1?"A picked man takes":`${places.length} picked men take`} post beside ${scenario.hero.name}.`);
     sound("recruit"); sync();
   }
   function recruit(lane) {
@@ -436,7 +444,7 @@
   const heroBonus = kind => state.hero?.hp>0 && scenario.hero.bonus===kind;
   const firepower = () => (bandAlive("officer")?1.2:1)*(heroBonus("power")?1.15:1);
   const harm = () => (bandAlive("flag")?.8:1)*(heroBonus("resilience")?.85:1);
-  const staff = () => [...state.band.men, ...[state.officer,state.hero].filter(Boolean)];
+  const staff = () => [...state.band.men, ...[state.officer,state.hero].filter(Boolean), ...state.guard];
   const defendersOnField = () => [...state.soldiers, ...staff()];
   // The hero is not deliberately singled out while another defender is available.
   const screened = men => {
@@ -677,7 +685,7 @@
     if (w.mechanic!=="bullets") state.shake=Math.max(state.shake,1.5);
     const [name,rate]=w.sound;
     // Riflemen on the works sound like the companies in front of them.
-    if (w.art==="squad"||w.art==="scout") rifleShot(scenario.defender,{x:branch.x, rate:scenario.rifle.pitch});
+    if (w.art==="squad"||w.art==="scout") sound("rifle",{x:branch.x, rate:scenario.rifle.pitch});
     else sound(name,{x:branch.x,rate});
   }
   // Sends one discharge on its way. Guns of both sides fire through here, so their shot behaves alike.
@@ -720,7 +728,7 @@
       if (type==="gun") {
         message(`Enemy ${enemy.spec.name} knocked out! +${gold} gold.`);
         reactions.wreck(state.fx,enemy,armyOf(enemy),direction); state.shake=Math.max(state.shake,6); sound("explosion",{x:enemy.x});
-      } else reactions.kill(state.fx,enemy,cause,direction,{kind:enemy.mounted?"cavalry":boss?"flag":champion?"infantry":drawnAs(type),army:armyOf(enemy),seed:enemy.seed,facing:-1,scale:champion?1.6:boss?1.45:1,rifle:isZuluGunner(enemy),mounted:enemy.mounted});
+      } else reactions.kill(state.fx,enemy,cause,direction,{kind:enemy.mounted?"cavalry":boss?"flag":champion?"infantry":drawnAs(type),army:armyOf(enemy),seed:enemy.seed,facing:-1,scale:champion?1.6:boss?1.45:1,rifle:isZuluGunner(enemy),weapon:isSwordsman(enemy)?"katana":undefined,mounted:enemy.mounted});
       sound("death",{x:enemy.x});
     } else if (enemy.type==="gun") {
       addEffect(enemy.x+rand(-20,20),enemy.y-rand(8,30),"hit",2);
@@ -853,21 +861,24 @@
       if (m.hp<=0) continue;
       m.melee-=dt; m.strike=Math.max(0,(m.strike||0)-dt);
       const foe=m.melee<=0&&state.enemies.find(e=>e.hp>0 && e.type!=="gun" && Math.abs(e.y-m.y)<24 && Math.abs(e.x-m.x)<meleeGap(e)+3);
-      if (foe) { damageEnemy(foe,m.kind==="hero"?24:m.kind==="officer"?20:8,"melee",1,m.kind==="hero"?scenario.hero.name:"Officer and band"); sound("melee",{x:m.x}); m.melee=1.15; m.strike=STRIKE; }
+      if (foe) { damageEnemy(foe,m.kind==="hero"?24:m.kind==="guard"?40:m.kind==="officer"?20:8,"melee",1,m.kind==="hero"?scenario.hero.name:m.kind==="guard"?"Bodyguard":"Officer and band"); sound("melee",{x:m.x}); m.melee=1.15; m.strike=STRIKE; }
     }
-    const hero=state.hero;
-    if (hero?.hp>0) {
-      hero.reload-=dt; hero.since+=dt;
-      const target=state.enemies.filter(e=>e.hp>0&&e.x>hero.x+28&&e.type!=="gun"&&e.x-hero.x<RIFLE_RANGE+120)
-        .reduce((best,e)=>!best||distance(hero,e)<distance(hero,best)?e:best,null);
-      if (target && hero.reload<=0 && !hero.post) {
-        const size=figureSize(), muzzle={x:hero.x+muzzleReach*size,y:hero.y-33*size};
-        const angle=Math.atan2(target.y-21*size-muzzle.y,target.x-muzzle.x)+rand(-.012,.012);
-        state.projectiles.push({x:hero.x+12,y:muzzle.y,px:hero.x,py:muzzle.y,vx:Math.cos(angle)*RIFLE_SPEED,vy:Math.sin(angle)*RIFLE_SPEED,kind:"rifle",damage:36*power,life:1.8,travel:0,source:scenario.hero.name,volley:++state.volley,floor:target.y+rand(0,12)});
-        reactions.smoke(state.fx,muzzle.x,muzzle.y,angle,scenario.rifle.smoke);
-        hero.reload=rand(...scenario.rifle.reload); report.shot(scenario.hero.name); hero.since=0; rifleShot(scenario.defender,{x:hero.x,rate:scenario.rifle.pitch});
-      }
-    }
+    // The hero and his guard stand back of the line and pick their own marks.
+    const marksman = (man,damage,pace,source) => {
+      man.reload-=pace; man.since+=dt;
+      const target=state.enemies.filter(e=>e.hp>0&&e.x>man.x+28&&e.type!=="gun"&&e.x-man.x<RIFLE_RANGE+120)
+        .reduce((best,e)=>!best||distance(man,e)<distance(man,best)?e:best,null);
+      if (!target || man.reload>0 || man.post) return;
+      const size=figureSize(), muzzle={x:man.x+muzzleReach*size,y:man.y-33*size};
+      const angle=Math.atan2(target.y-21*size-muzzle.y,target.x-muzzle.x)+rand(-.012,.012);
+      state.projectiles.push({x:man.x+12,y:muzzle.y,px:man.x,py:muzzle.y,vx:Math.cos(angle)*RIFLE_SPEED,vy:Math.sin(angle)*RIFLE_SPEED,kind:"rifle",damage,life:1.8,travel:0,source,volley:++state.volley,floor:target.y+rand(0,12)});
+      reactions.smoke(state.fx,muzzle.x,muzzle.y,angle,scenario.rifle.smoke);
+      man.reload=rand(...scenario.rifle.reload); report.shot(source); man.since=0; sound("rifle",{x:man.x,rate:scenario.rifle.pitch});
+    };
+    // Quick-firing rifles hit a little lighter, so no nation's line is in a class of its own.
+    const weight=Math.sqrt((scenario.rifle.reload[0]+scenario.rifle.reload[1])/4);
+    if (state.hero?.hp>0) marksman(state.hero,36*power,dt,scenario.hero.name);
+    for (const g of state.guard) if (g.hp>0) marksman(g,2*RIFLE_DAMAGE*weight*power,dt*drill,"Bodyguard");
     for (const s of state.soldiers) {
       if (s.arrival) continue;
       const pos=soldierPosition(s); s.reload-=dt*drill; s.melee-=dt; s.strike=Math.max(0,(s.strike||0)-dt);
@@ -883,11 +894,10 @@
         const targetX=nearest.x-(nearest.moving?nearest.speed*Math.max(0,gap/1000):0);
         const size=figureSize(), muzzle={x:pos.x+muzzleReach*side*size, y:pos.y-(s.row?33:20)*size};
         const angle=Math.atan2(nearest.y-21*size-muzzle.y,targetX-muzzle.x)+rand(-.012,.012);
-        // Quick-firing rifles hit a little lighter, so no nation's line is in a class of its own.
-        const weight=Math.sqrt((scenario.rifle.reload[0]+scenario.rifle.reload[1])/4);
+        // Quick-firing rifles hit a little lighter (weight), so no nation's line is in a class of its own.
         state.projectiles.push({x:pos.x+12*side,y:muzzle.y,px:pos.x,py:muzzle.y,vx:Math.cos(angle)*RIFLE_SPEED,vy:Math.sin(angle)*RIFLE_SPEED,kind:"rifle",damage:RIFLE_DAMAGE*weight*power,life:1.4,travel:0,source:"Riflemen",volley:++state.volley,floor:nearest.y+rand(0,12)});
         reactions.smoke(state.fx,muzzle.x,muzzle.y,angle,scenario.rifle.smoke);
-        s.reload=rand(...scenario.rifle.reload); report.shot("Riflemen"); s.since=0; rifleShot(scenario.defender,{x:pos.x,rate:scenario.rifle.pitch});
+        s.reload=rand(...scenario.rifle.reload); report.shot("Riflemen"); s.since=0; sound("rifle",{x:pos.x,rate:scenario.rifle.pitch});
       }
     }
   }
@@ -969,6 +979,7 @@
   const SKIRMISH = {rounds:8, damage:24, odds:.55, range:[310,500], pause:[.6,1.5], source:"Light infantry"};
   const isZuluGunner = e => (e.type==="sniper" || e.type==="infantry" && e.seed<ZULU_GUNS) && !!armies[armyOf(e)].zulu;
   const bladesOnly = key => !!armies[key].blade && !armies[key].firearms;
+  const isSwordsman = e => (e.type==="infantry"||e.type==="armored") && !e.mounted && !!armies[armyOf(e)].swordsmen && e.seed>=5;
   const hidden = e => e.type==="sniper" && !e.moving && e.x<W;
   function updateSniper(e,dt,line) {
     e.moving=false; e.stance="aim";
@@ -989,7 +1000,7 @@
     const men=screened(line.filter(({d})=>d.hp>0&&d.weapon===undefined));
     if (!men.length) return;
     // Officers and bandsmen are the prize.
-    const leaders=men.filter(({d})=>d.kind);
+    const leaders=men.filter(({d})=>d.kind&&d.kind!=="guard");
     const pool=leaders.length&&Math.random()<.3?leaders:men;
     const {d,pos}=pool[Math.floor(Math.random()*pool.length)], size=figureSize();
     const from={x:e.x-30*size, y:e.y-19*size};
@@ -997,13 +1008,13 @@
     const angle=Math.atan2(pos.y-rise*size-from.y,pos.x-from.x);
     state.projectiles.push({x:from.x,y:from.y,px:from.x,py:from.y,vx:Math.cos(angle)*RIFLE_SPEED*1.5,vy:Math.sin(angle)*RIFLE_SPEED*1.5,kind:"rifle",hostile:true,mark:d,ground:pos.y,kill:true,life:1.4,travel:0,source:"Snipers",volley:++state.volley,floor:pos.y+rand(0,12)});
     reactions.smoke(state.fx,from.x,from.y,Math.PI,.5);
-    rifleShot(armyOf(e),{x:e.x, rate:.75, gain:.9});
+    sound("rifle",{x:e.x, rate:.75, gain:.9});
     e.rounds--; e.aim=rand(...SNIPER.wait); e.flash=.09; e.shotAt=state.time;
   }
   // Seconds a rifleman needs to work his bolt, or ram home the next ball, after a shot.
   const reloadTime = e => armies[armyOf(e)].arm==="musket" ? 2.3 : 1.35;
   function openFire(e,dt,line) {
-    if (e.type!=="infantry"&&e.type!=="armored" || e.mounted || e.x>W-40) return false;
+    if (e.type!=="infantry"&&e.type!=="armored" || e.mounted || e.x>W-40 || isSwordsman(e)) return false;
     // After his last round he still works the action before he charges.
     if (e.rounds===0) {
       if (!(state.time-e.shotAt<reloadTime(e))) return false;
@@ -1043,7 +1054,7 @@
     const angle=Math.atan2(pos.y-rise*size-from.y,pos.x-from.x);
     state.projectiles.push({x:from.x,y:from.y,px:from.x,py:from.y,vx:Math.cos(angle)*RIFLE_SPEED,vy:Math.sin(angle)*RIFLE_SPEED,kind:"rifle",hostile:true,ground:pos.y,damage,life:1.4,travel:0,source,volley:++state.volley,floor:pos.y+rand(0,12)});
     reactions.smoke(state.fx,from.x,from.y,Math.PI,.4);
-    rifleShot(armyOf(e),{x:e.x, rate:.92, gain:.7});
+    sound("rifle",{x:e.x, rate:.92, gain:.7});
     e.flash=.09; e.shotAt=state.time;
   }
   function rush(e) {
@@ -1156,7 +1167,7 @@
   function raid(e,dt) {
     if (e.type==="sniper") return false;
     let prey=null, near=DECK_GUN.lure;
-    for (const g of deckGuns()) { const gap=distance(e,g); if (gap<near && g.x<e.x) { near=gap; prey=g; } }
+    for (const g of openGuns()) { const gap=distance(e,g); if (gap<near && g.x<e.x) { near=gap; prey=g; } }
     if (!prey) return false;
     const dx=prey.x+meleeGap(e)-6-e.x, dy=prey.y-e.y, gap=Math.hypot(dx,dy), step=Math.min(gap,e.baseSpeed*(e.storm?CHARGE.pace:1)*dt);
     if (gap) { e.x+=dx/gap*step; e.y+=dy/gap*step; e.moving=true; e.charging=!!e.storm; }
@@ -1190,7 +1201,7 @@
         if (s.hp>0 && Math.abs(e.y-pos.y)<24 && e.x>=pos.x-(e.hunting?reach:8) && e.x-pos.x<reach && pos.x>soldierX) { soldier=s; soldierX=pos.x; }
       }
       for (const m of staff()) if (m.hp>0 && Math.abs(e.y-m.y)<24 && Math.abs(e.x-m.x)<reach && m.x>soldierX) { soldier=m; soldierX=m.x; }
-      for (const g of deckGuns()) if (Math.abs(e.y-g.y)<24 && e.x>=g.x-8 && e.x-g.x<reach && g.x>soldierX) { soldier=g; soldierX=g.x; }
+      for (const g of openGuns()) if (Math.abs(e.y-g.y)<24 && e.x>=g.x-8 && e.x-g.x<reach && g.x>soldierX) { soldier=g; soldierX=g.x; }
       e.moving=false; e.atWall=false; e.stance=undefined; e.cutting=false;
       if (closePace(e)<1) e.charging=false;
       if (e.z>0 || e.hp<=0) continue;
@@ -1253,6 +1264,12 @@
       fallDead(state.hero,state.hero,"friendly",scenario.hero.army||scenario.defender);
       state.hero=null;
       message(`${scenario.hero.name} has fallen. ${scenario.hero.call} is lost for this battle.`);
+      if (popup) renderPopup();
+    }
+    const guards=state.guard.filter(g=>g.hp<=0);
+    if (guards.length) {
+      for (const g of guards) fallDead(g,g,"friendly",scenario.hero.army||scenario.defender);
+      state.guard=state.guard.filter(g=>g.hp>0);
       if (popup) renderPopup();
     }
     const fallen=state.band.men.filter(m=>m.hp<=0);
@@ -1525,7 +1542,7 @@
     const s=getScenario(id), w=s.arms[index];
     return image(portrait(`${s.id}-arm-${index}`,g=>artillery.draw(g,w.art,{x:52,y:58,angle:-.06,since:99,period:w.reload,progress:1,time:0,army:s.defender,paint:w.paint})));
   }
-  const soldierSource = (army,kind,extra) => portrait(`${army}-${kind}-${extra?.weapon || ""}`,g=>drawSoldier(g,58,62,{army,kind,facing:1,moving:false,...extra}));
+  const soldierSource = (army,kind,extra) => portrait(`${army}-${kind}-${extra?.weapon || ""}${extra?.elite?"-elite":""}`,g=>drawSoldier(g,58,62,{army,kind,facing:1,moving:false,...extra}));
   // A picture of what the upgrade from this level looks like.
   function worksImage(level) {
     return image(portrait(`works-${scenario.id}-${level}`,g=>{
@@ -1625,6 +1642,10 @@
         ctx.fillText("★ "+scenario.hero.name,h.x,h.y-healthBarHeight("friendly")*figureSize()-14);ctx.restore();
       }});
     }
+    for (const g of state.guard) actors.push({y:g.y,draw:()=>{
+      drawUnit(g,g.x,g.y,{army:scenario.hero.army||scenario.defender,kind:"friendly",elite:true,pose:g.post?"march":undefined,weapon:scenario.rifle.art,facing:1,moving:!!g.post,since:g.since,stab:stabbing(g)});
+      drawHealthBar(g.x,g.y-(healthBarHeight("friendly")+3)*figureSize(),g.hp,g.maxHp,10);
+    }});
     for(const body of state.fx.bodies)actors.push({y:body.y-(body.airborne?0:8),draw:()=>drawBody(body)});
     for(const s of state.soldiers) {
       // A bayonet sortie runs the men out in front of the line and back again.
@@ -1780,7 +1801,7 @@
     const pose=state.party&&!e.moving?"cheer":e.type!=="sapper"?e.stance:e.strike||e.atWall||e.cutting?"dig":e.aim<.6&&e.bombs>0&&!e.moving?"throw":"carry";
     if(e.type==="officer"&&!state.party) drawRally(e);
     if(e.appear) ctx.globalAlpha=1-e.appear/APPEAR;
-    drawUnit(e,e.x,e.y,{army:armyOf(e),kind,pose,since:pose==="aim"&&e.shotAt!==undefined?state.time-e.shotAt:undefined,mounted:e.mounted,kneel:pose==="aim"&&(sniping||kneels(e)),rifle:!state.party&&!e.storm&&!e.atWall&&(e.type==="sniper"||isZuluGunner(e)),charging:pose===undefined&&((e.charging&&moving)||(e.atWall&&!e.mounted)),moving,facing,hit:e.hit,flash:e.flash>0?1:0,scale,stab:stabbing(e)});
+    drawUnit(e,e.x,e.y,{army:armyOf(e),kind,weapon:isSwordsman(e)?"katana":undefined,pose,since:pose==="aim"&&e.shotAt!==undefined?state.time-e.shotAt:undefined,mounted:e.mounted,kneel:pose==="aim"&&(sniping||kneels(e)),rifle:!state.party&&!e.storm&&!e.atWall&&(e.type==="sniper"||isZuluGunner(e)),charging:pose===undefined&&((e.charging&&moving)||(e.atWall&&!e.mounted)),moving,facing,hit:e.hit,flash:e.flash>0?1:0,scale,stab:stabbing(e)});
     ctx.globalAlpha=1;
     if(state.party) return;
     if(sniping) drawHide(e);
@@ -1884,7 +1905,7 @@
   // One small menu on the battlefield serves the gun positions, the works and the band.
   const bandMarker = () => state.band.level?{x:545,y:LANES[1]+spread(57)}:{x:558,y:LANES[1]+1};
   // Between waves the bandsmen themselves open the menu too; in battle they must not get in the way of aiming.
-  const onBand = (p,reach) => distance(p,bandMarker())<reach || state.phase==="prep"&&[...state.band.men,state.hero].filter(Boolean).some(m=>Math.hypot(p.x-m.x,p.y-(m.y-20))<18);
+  const onBand = (p,reach) => distance(p,bandMarker())<reach || state.phase==="prep"&&[...state.band.men,state.hero,...state.guard].filter(Boolean).some(m=>Math.hypot(p.x-m.x,p.y-(m.y-20))<18);
   function targetAt(p, reach) {
     const lane=RECRUIT_SPOTS.findIndex(spot=>distance(p,spot)<reach*.8);
     if (lane>=0) return {kind:"lane", index:lane};
@@ -1927,6 +1948,11 @@
     const {level,tune}=state.band, next=bandRanks[level];
     const hero=scenario.hero, heroStatus=state.heroUsed?(state.hero?"BEHIND THE LINE":"FALLEN · ONCE PER BATTLE"):`✦ ${hero.cost} · ${hero.detail} WHILE ALIVE`;
     const heroOption=option("data-hero",`★ ${hero.name}`,heroStatus,state.heroUsed||state.gold<hero.cost,image(soldierSource(hero.army||scenario.defender,"friendly",{weapon:scenario.rifle.art})));
+    // Only while the hero stands: four picked men to fight at his side.
+    const places=fallenGuards(), lacking=places.length;
+    const guardOption=state.heroUsed&&!state.hero?"":option("data-guard", lacking&&lacking<GUARD_POSTS.length?`Replace the bodyguard (${lacking})`:"Hero's bodyguard",
+      !state.hero?"Recruit the hero first":lacking?`✦ ${lacking*GUARD_COST} · picked men, twice the strength of a rifleman`:"AT HIS SIDE",
+      !state.hero||!lacking||state.gold<lacking*GUARD_COST, image(soldierSource(hero.army||scenario.defender,"friendly",{weapon:scenario.rifle.art,elite:true})));
     const bandsman=kind=>image(soldierSource(scenario.defender,kind));
     const hire=next?option("data-hire", level?`Enlarge: ${next.name}`:scenario.piper?"Muster a pipe band":"Muster a drum band", `✦ ${next.cost} · ${level?"two more men · stronger tunes":scenario.piper?"officer, flag and piper":"officer, flag and drummer"}`, false, bandsman(level?["officer","bugler","drummer"][level]:bandKind(2))):"";
     const fallen=fallenPlaces();
@@ -1938,7 +1964,7 @@
       option('data-tune="rest"', "Rest the band", "SILENCE · officer and flag still help", tune==="rest")
     ].join(""):"";
     const boosts=[bandAlive("officer")&&"OFFICER +20% DAMAGE", bandAlive("flag")&&"FLAG −20% WOUNDS"].filter(Boolean).join(" · ");
-    return [scenario.piper?"PIPE BAND & HERO":"BAND & HERO", level?boosts||bandRanks[level-1].name.toUpperCase():"BEHIND THE FIRING LINE", heroOption+choices+replace+hire];
+    return [scenario.piper?"PIPE BAND & HERO":"BAND & HERO", level?boosts||bandRanks[level-1].name.toUpperCase():"BEHIND THE FIRING LINE", heroOption+guardOption+choices+replace+hire];
   }
   function renderPopup() {
     const [title,subtitle,buttons]=popupContent();
@@ -1998,6 +2024,7 @@
     const {menuWeapon,tune}=button.dataset;
     if(menuWeapon!==undefined) { const {index}=popup; closePopup(); build(index,Number(menuWeapon)); }
     else if("hero" in button.dataset) { closePopup(); deployHero(); }
+    else if("guard" in button.dataset) { closePopup(); callGuard(); }
     else if(tune) chooseTune(tune);
     else if("hire" in button.dataset) hireBand();
     else if("replace" in button.dataset) replaceBandsmen();

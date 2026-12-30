@@ -149,10 +149,10 @@ window.HometreeShip = (() => {
     line(c, 176, 132, 290, 132, "#5f4a2f", 5);
     for (const x of [150, 188, 278, 318]) line(c, 232, 70, x, top + 6, "#2c323688", 1.3);
     for (let y = 150; y < top; y += 16) { const t = (y - 70) / (top - 64); line(c, 232 - 82 * t, y, 232 - 44 * t, y, "#2c323666", 1); }
-    // Hatches, a skylight and racks of rifles on the casemate roof.
-    for (const [x, y] of [[80, 430], [240, 555], [70, 600]]) grating(c, x, y, 62, 34);
-    for (const [x, y] of [[190, 410], [330, 470], [170, 640]]) { box(c, "#4a3a28", x - 26, y - 6, 52, 6); for (let i = -20; i <= 20; i += 8) line(c, x + i, y - 3, x + i + 4, y - 30, "#3a2a1c", 3); }
-    coil(c, 330, 600, 20); shot(c, 300, 372);
+    // Hatches, a skylight and racks of rifles on the casemate roof, clear of the gun positions behind the line.
+    for (const [x, y] of [[80, 430], [180, 555], [70, 600]]) grating(c, x, y, 62, 34);
+    for (const [x, y] of [[180, 410], [200, 480], [150, 640]]) { box(c, "#4a3a28", x - 26, y - 6, 52, 6); for (let i = -20; i <= 20; i += 8) line(c, x + i, y - 3, x + i + 4, y - 30, "#3a2a1c", 3); }
+    coil(c, 235, 612, 20); shot(c, 210, 355);
     lantern(c, 395, top + 4); lantern(c, edge(640) - 14, 640);
   }
 

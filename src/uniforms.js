@@ -29,8 +29,8 @@ window.HometreeUniforms = (() => {
     // Boshin War: the Imperial forces in dark Western drill and lacquered war hats.
     japan69:{name:"Japanese", style:"plain", hat:"jingasa", flag:"Japanese", gaiters:"#e6e0ce", officer:true,
       coat:"#27314f", trim:"#c8332d", pants:"#3a3f55", boots:"#2a211b", strap:"#efe9da", pack:"#8a6a48", sabre:true},
-    // The Republic of Ezo: black coats, white head cloths, and the sword never far behind the rifle.
-    ezo:{name:"Ezo", style:"plain", hat:"hachimaki", flag:"Ezo", sabre:true, noSappers:true,
+    // The Republic of Ezo: black coats and white head cloths; half its foot still fight with the sword.
+    ezo:{name:"Ezo", style:"plain", hat:"hachimaki", flag:"Ezo", sabre:true, noSappers:true, swordsmen:true,
       coat:"#26252a", trim:"#c9ccd4", pants:"#4a4750", boots:"#1d1a17", strap:"#a8402f", pack:"#4a3b2a", horse:"#2f2620", cavalry:"#26252a"},
     japan14:{name:"Japanese", style:"plain", hat:"cap", capColor:"#9a8a57", band:"#b8382c", flag:"Japanese", officer:true,
       coat:"#a08f5c", trim:"#b8382c", pants:"#918052", boots:"#3a2d1f", strap:"#5d4528", pack:"#806a44", horse:"#4a372a", cavalry:"#a08f5c", sabre:true},
@@ -819,6 +819,27 @@ window.HometreeUniforms = (() => {
     stroke(c, "#eef0e8", 2, 8 + reach, -25, 30 + reach, -24); stroke(c, "#d4ad51", 2.8, 9 + reach, -28, 9 + reach, -22);
   }
 
+  // A two-handed katana: held out before the body, swung up over the shoulder in the rush and brought down in a cut.
+  function katana(c, a, stab, charging) {
+    const skin = a.skin || "#dcb592";
+    const angle = stab === undefined ? (charging ? -2.2 : -.75)
+      : stab < .35 ? -.75 - stab / .35 * 1.6 : -2.35 + Math.min(1, (stab - .35) / .25) * 2.65;
+    const raised = Math.max(0, Math.min(1, (-.75 - angle) / 1.5));
+    const x = 9 - 8 * raised + (angle > 0 ? 3 : 0), y = -22 - 13 * raised;
+    stroke(c, a.coat, 3.4, -2, -27, x - 2, y + 1); stroke(c, a.coat, 3.6, 1, -26, x, y);
+    c.save(); c.translate(x, y); c.rotate(angle);
+    stroke(c, "#2a1c14", 3, -6, 0, 2, 0);
+    for (const at of [-4, -1.5]) stroke(c, "#c9b37a", .7, at, -1.3, at + 1.2, 1.3);
+    stroke(c, "#d4ad51", 1.6, 2.6, -3, 2.6, 3);
+    c.lineCap = "round";
+    for (const [color, width, lift] of [["#cfd4d2", 2.4, 0], ["#f8faf4", .8, -.6]]) {
+      c.strokeStyle = color; c.lineWidth = width;
+      c.beginPath(); c.moveTo(3, lift); c.quadraticCurveTo(16, .6 + lift, 29, -3.6 + lift); c.stroke();
+    }
+    oval(c, skin, -.5, 0, 2.2, 2.2); oval(c, skin, -4, .4, 2, 2);
+    c.restore();
+  }
+
   // Levelled at the shoulder to fire a volley.
   function aimedRifle(c, a, flash, weapon) {
     if (weapon) {
@@ -1018,7 +1039,9 @@ window.HometreeUniforms = (() => {
     } else if (kind === "flag" && !summoning) {
       stroke(c, a.coat, 3.5, 0, -27, 8, -23); oval(c, "#dcb592", 8, -23, 2, 2);
     } else if (cheer !== undefined && kind !== "cavalry") {
-      raise(c, a, a.coat, cheer, a.general || kind === "officer" || kind === "captain" ? "sword" : "rifle", weapon);
+      raise(c, a, a.coat, cheer, a.general || kind === "officer" || kind === "captain" || weapon === "katana" ? "sword" : "rifle", weapon);
+    } else if (weapon === "katana") {
+      katana(c, a, stab, charging);
     } else if (kind === "sapper") {
       sapper(c, a, a.coat, pose, beat, reach);
     } else if (kind === "captain") {
@@ -1247,6 +1270,11 @@ window.HometreeUniforms = (() => {
         c.beginPath(); c.rect(-90, -110, 180, 112); c.clip(); c.translate(0, KNEEL_DROP);
       }
       figure(c, a, kind, walk, kneel, hit, flash, since, charging, beat, pose, options.rifle, stab, options.weapon, cheer, unarmed);
+      // The hero's picked men wear a scarlet sash, gold shoulder cords and a red plume.
+      if (options.elite) {
+        stroke(c, "#c23a30", 2.6, -5, -28, 5, -17); stroke(c, "#e8c35a", 2.4, -6, -28.5, -2, -29); stroke(c, "#e8c35a", 2.4, 2, -29, 6, -28.5);
+        stroke(c, "#d8372c", 3.2, -2, -44, -9, -52); oval(c, "#f8f2e2", -9, -52, 1.8, 1.8);
+      }
     }
     if (cut) {
       c.restore();
@@ -1274,6 +1302,7 @@ window.HometreeUniforms = (() => {
   function carried(army, kind, {weapon, rifle: firearm, mounted} = {}) {
     const a = armies[army];
     weapon = weapon || a.arm;
+    if (weapon === "katana") return [{item:"sword"}];
     const arm = {item:"longarm", weapon};
     const flag = a.flag ? [{item:"flag"}] : a.plains ? [{item:"featherlance"}] : [];
     if (mounted || kind === "cavalry") {
