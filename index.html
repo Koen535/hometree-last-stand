@@ -12,7 +12,7 @@
   <link rel="icon" href="assets/icon-180.png">
   <title>The Last Stand</title>
   <!-- Raise ?v= with each release so phones drop their cached copies. -->
-  <link rel="stylesheet" href="src/style.css?v=16">
+  <link rel="stylesheet" href="src/style.css?v=17">
 </head>
 <body>
   <main class="app">
@@ -21,7 +21,8 @@
           <div class="branch-menu hidden" id="branch-menu" aria-label="Build menu"></div>
           <header class="hud">
             <div class="panel hud-fort">
-              <span class="hud-label" id="hold-name">THE HOMETREE</span>
+              <strong class="hold-name" id="hold-name">The Hometree</strong>
+              <span class="hud-year" id="hold-year">LEGEND</span>
               <div class="fort-line"><strong id="health">100</strong><div class="health-track"><span id="health-bar"></span></div></div>
             </div>
             <div class="panel hud-wave">
@@ -34,7 +35,7 @@
             </div>
             <div class="top-actions">
               <div class="panel gold-display" title="Treasury"><span class="coin">✦</span><strong id="gold">0</strong></div>
-              <button class="start-button" id="start-wave"><span>BEGIN WAVE</span></button>
+              <button class="start-button" id="start-wave"><span>BEGIN WAVE</span><b>↗</b></button>
               <button class="icon-button" id="sound" aria-label="Toggle sound" title="Toggle sound">♫</button>
               <button class="icon-button" id="map-button" aria-label="War map" title="War map">⚑</button>
             </div>
@@ -89,7 +90,7 @@
   <script src="src/maps.js?v=14"></script>
   <script src="src/walls.js?v=12"></script>
   <script src="src/stats.js?v=1"></script>
-  <script src="src/game.js?v=32"></script>
+  <script src="src/game.js?v=33"></script>
   <script src="src/camera.js?v=9"></script>
   <script src="src/menu.js?v=12"></script>
 </body>

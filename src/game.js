@@ -137,7 +137,9 @@
     closePopup();
     updateSound();
     updateMusic();
-    $("hold-name").textContent = scenario.hold.toUpperCase();
+    // The same name and year as the battle's label on the war map.
+    $("hold-name").textContent = scenario.title;
+    $("hold-year").textContent = scenario.at ? scenario.year.replace(/^[A-Za-z]+ /,"") : "LEGEND";
     // The sky above the painted field is the same colour as its top edge.
     canvas.parentElement.style.background = maps.sky(scenario, state.plan.modifier);
     $("fallen-text").textContent = scenario.fallen;
