@@ -524,6 +524,18 @@ window.HometreeScenarios = (() => {
     veterans:{name:"Veteran troops", note:"Tougher foes, richer bounties."}
   };
 
+  // The guns each attacker could really bring up: [field guns, machine guns, first wave they appear].
+  // Those left out had no artillery at all.
+  const batteries = {
+    hometree:[3,1,5], alamo:[2,0,7], sevastopol:[6,0,4], gettysburg:[2,0,7], gravelotte:[6,0,4], pleven:[5,1,4],
+    khartoum:[2,1,6], baler:[1,0,6], paardenberg:[5,1,6], peking:[2,0,6], portarthur:[4,2,4], mons:[4,2,4],
+    liege:[4,2,4], tsingtao:[4,1,5], tannenberg:[4,2,5], morhange:[4,1,5]
+  };
+  for (const scenario of list) {
+    const [field, mg, from] = batteries[scenario.id] || [0, 0, 1];
+    scenario.battery = {field, mg, from};
+  }
+
   // How hard each battle is: [share of their pattern's punch the defenders' pieces keep, size of the attacking armies].
   // Strong arsenals face more men with weaker guns; weak or early ones get some help.
   const difficulty = {

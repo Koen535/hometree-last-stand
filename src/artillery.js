@@ -909,20 +909,16 @@ window.HometreeArtillery = (() => {
     return enemyGuns[key] ? {field:enemyGuns[key], ...support[key]} : {};
   };
 
-  // The wave from which each kind of piece may appear.
-  const debut = {field:5, mg:6};
-  /** The kinds rolling up this wave: a newcomer is always shown, the rest are drawn without repeats while they last. */
-  function battery(count, wave, pieces) {
+  // The wave from which machine guns may join the field guns.
+  const MG_DEBUT = 6;
+  /** The pieces rolling up this wave, never more of a kind than `limits` allows; a newcomer is always shown. */
+  function battery(count, wave, pieces, limits) {
     if (!count || !pieces.field) return [];
-    const open = Object.keys(debut).filter(kind => pieces[kind] && wave >= debut[kind]);
-    if (!open.length) open.push("field");
-    const first = open.filter(kind => debut[kind] === wave);
-    const picked = first.slice(0, count);
-    let bag = open.filter(kind => !picked.includes(kind));
-    while (picked.length < count) {
-      if (!bag.length) bag = [...open];
-      picked.push(bag.splice(Math.floor(Math.random() * bag.length), 1)[0]);
-    }
+    const bag = Array(limits.field).fill("field");
+    if (pieces.mg && wave >= MG_DEBUT) bag.push(...Array(limits.mg).fill("mg"));
+    const picked = [], take = at => picked.push(...bag.splice(at, 1));
+    if (bag.includes("mg")) take(bag.indexOf("mg"));
+    while (picked.length < count && bag.length) take(Math.floor(Math.random() * bag.length));
     return picked;
   }
 

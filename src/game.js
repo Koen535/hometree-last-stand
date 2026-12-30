@@ -38,7 +38,7 @@
     mg:{hp:.7, speed:80, stop:[1680,1725], supply:18, gold:40, size:1}
   };
   // Snipers lie up far behind the assault, out of rifle range, and pick off single men.
-  const SNIPER = {spot:[1400,1640], rounds:8, damage:60, odds:.65, first:[2,3.5], wait:[5.5,8]};
+  const SNIPER = {spot:[1400,1640], rounds:24, damage:36, odds:.65, first:[1,2], wait:[2.2,2.8]};
   // How hard enemy fire hits breastworks and the tree, for each point of its damage.
   const SIEGE = {works:1.5, tree:.025, damage:1.6};
   // The drum band stands right behind the centre company. Larger bands fill more of these places.
@@ -110,7 +110,10 @@
   const SAPPER = {bombs:3, range:[170,260], cut:6};
   const GRENADE = {radius:40, wound:42, men:4, works:45};
   // Companies hold their fire until the enemy is within effective range; only guns reach farther.
-  const RIFLE_SPEED = 1000, RIFLE_RANGE = 650, RIFLE_DAMAGE = 24;
+  const RIFLE_SPEED = 1000, RIFLE_RANGE = 500, RIFLE_DAMAGE = 24;
+  // Positions firing small arms; like the riflemen they can't harm a shielded gun.
+  const SMALL_ARMS = new Set(["squad","scout","sharps","colts"]);
+  const BARRAGE_FLIGHT = .9;
   // Blasts weaken towards their edge: full force within this share of the radius, this much at the rim.
   const FALLOFF = {core:.4, edge:.5};
   let state, last = 0, popup = null, menuTimer;
@@ -177,7 +180,9 @@
   }
   function scoutReport() {
     const modifier=modifierOf(state.plan);
-    return `Scouts report: ${state.plan.name.toLowerCase()} ${state.plan.frontName}.${gunCount()?` Enemy artillery: ${battery().map(kind=>enemyPark()[kind].name).join(", ")}.`:""}${state.plan.roster.some(man=>man.type==="sniper")?" Snipers are with them.":""}${state.plan.boss?` The ${scenario.commander} leads it!`:""}${state.plan.champion?` ${scenario.champion.name} takes the field in person!`:""}${modifier?` ${modifier.name}: ${modifier.note}`:""}`;
+    const park=gunCount() ? battery().map(kind=>enemyPark()[kind].name) : [];
+    const guns=[...new Set(park)].map(name=>{ const n=park.filter(other=>other===name).length; return n>1?`${n} × ${name}`:name; });
+    return `Scouts report: ${state.plan.name.toLowerCase()} ${state.plan.frontName}.${guns.length?` Enemy artillery (only your guns can reach it): ${guns.join(", ")}.`:""}${state.plan.roster.some(man=>man.type==="sniper")?" Snipers are with them.":""}${state.plan.boss?` The ${scenario.commander} leads it!`:""}${state.plan.champion?` ${scenario.champion.name} takes the field in person!`:""}${modifier?` ${modifier.name}: ${modifier.note}`:""}`;
   }
   function updateSpecial() {
     const wait=Math.ceil(state.special), ready=state.phase==="battle"&&wait<=0;
@@ -372,21 +377,24 @@
   }
   const enemyPark = () => artillery.park(enemyArmy(), scenario.id);
   // Chosen once per wave plan, so the scouts report what really turns up.
-  const battery = () => state.plan.battery ??= artillery.battery(gunCount(), state.wave, enemyPark());
-  // Batteries grow with the campaign. The Zulu and the Plains nations had none.
+  const battery = () => state.plan.battery ??= artillery.battery(gunCount(), state.wave, enemyPark(), scenario.battery);
+  // Batteries grow to the army's full strength by wave fourteen. Some armies had none.
   function gunCount() {
     if (!enemyPark().field) return 0;
-    const {wave, plan}=state;
-    const battery=wave<5 ? 0 : wave<10 ? 1 : wave<16 ? 2 : 3;
-    return Math.min(3, battery+(plan.modifier==="bombardment"||wave===FINAL_WAVE ? 1 : 0));
+    const {wave, plan}=state, {field, mg, from}=scenario.battery, most=field+mg;
+    const grown=wave<from ? 0 : 1+Math.floor((wave-from+1)*most/(15-from));
+    return Math.min(most, grown+(plan.modifier==="bombardment"||wave===FINAL_WAVE ? 1 : 0));
   }
   function rollInGuns() {
-    const first=Math.floor(Math.random()*3), park=enemyPark();
-    battery().forEach((kind,i)=>{
-      const lane=(first+i)%3, spec=park[kind], role=PIECES[kind];
-      addEnemy(90000+state.wave*10+i,"gun",lane,false,W+10+i*30,LANES[lane]+(i>2?-28:0)+rand(-10,10));
+    const first=Math.floor(Math.random()*3), park=enemyPark(), guns=battery(), doubled=guns.length>3;
+    guns.forEach((kind,i)=>{
+      // A second gun in a lane unlimbers behind and beside the first.
+      const lane=(first+i)%3, spec=park[kind], role=PIECES[kind], second=i>2;
+      const offset=doubled ? (second?-30:24) : 0;
+      addEnemy(90000+state.wave*10+i,"gun",lane,false,W+10+lane*8+(second?30:0),LANES[lane]+offset+rand(-6,6));
       const gun=state.enemies.at(-1), hp=gun.hp*role.hp;
-      Object.assign(gun,{lane, kind, spec, crew:spec.crew||enemyArmy(), hp, maxHp:hp, stop:rand(...role.stop), reload:.3+i*.4, supply:role.supply, aimed:0, since:99, armor:1, speed:role.speed});
+      const stop=role.stop[0]+(second?35:0)+rand(-10,10);
+      Object.assign(gun,{lane, kind, spec, crew:spec.crew||enemyArmy(), hp, maxHp:hp, stop, reload:.3+i*.4, supply:role.supply, aimed:0, since:99, armor:1, speed:role.speed});
       report.spawned(`gun: ${spec.name}`,hp);
     });
   }
@@ -557,7 +565,7 @@
     const target={x:state.aim.x+scatter()*reach, y:state.aim.y+scatter()*reach*.22};
     // Shots that pass the target bury themselves in the ground just beyond it.
     const floor=()=>Math.max(clamp(target.y+28,LANES[0]+25,662)+rand(-8,10),branch.y+15);
-    const smokeAngle=launch(w,from,target,floor,{source:w.name});
+    const smokeAngle=launch(w,from,target,floor,{source:w.name, smallArm:SMALL_ARMS.has(w.art)});
     report.shot(w.name);
     branch.reload+=w.reload; branch.since=0;
     // Black powder smokes heavily; the later cordite guns barely do.
@@ -590,8 +598,8 @@
   }
   function damageEnemy(enemy,amount,cause="bullet",direction=1,source="Other") {
     if (enemy.hp<=0) return;
-    // The gun shield turns some bullets.
-    if (enemy.type==="gun"&&cause==="bullet") amount*=.75;
+    // Steel shields turn most bullets.
+    if (enemy.type==="gun"&&cause==="bullet") amount*=.5;
     report.dealt(source,Math.min(enemy.hp,amount*enemy.armor),enemy.hp<=amount*enemy.armor,enemy.type==="gun");
     enemy.hp-=amount*enemy.armor; enemy.hit=.12;
     if (enemy.hp<=0) {
@@ -671,8 +679,8 @@
         const hitY=p.py+(p.y-p.py)*t;
         const big=(e.type==="champion"?1.6:e.type==="boss"?1.45:1)*figureSize();
         const gun=e.type==="gun";
-        // Shots laid on a gun are fired over the heads of the infantry in front of it.
-        if (p.atGun && !gun) continue;
+        // Rifle fire can't touch a gun behind its shield; only artillery and machine guns reach it.
+        if (gun && (p.kind==="rifle" || p.smallArm)) continue;
         if (Math.abs(e.x-hitX)<(gun?30*PIECES[e.kind].size*gunSize():15*big) && Math.abs((e.y-20*big-(e.z||0))-hitY)<(e.mounted?27:20)*big) {
           e.volleyHits.add(p.volley);
           const falloff=p.kind==="pellet"?pelletForce(p):1;
@@ -701,12 +709,12 @@
     const hero=state.hero;
     if (hero?.hp>0) {
       hero.reload-=dt; hero.since+=dt;
-      const target=state.enemies.filter(e=>e.hp>0&&e.x>hero.x+28&&(e.type!=="gun"||e.x<=e.stop+1))
+      const target=state.enemies.filter(e=>e.hp>0&&e.x>hero.x+28&&e.type!=="gun"&&e.x-hero.x<RIFLE_RANGE+120)
         .reduce((best,e)=>!best||distance(hero,e)<distance(hero,best)?e:best,null);
       if (target && hero.reload<=0) {
         const size=figureSize(), muzzle={x:hero.x+muzzleReach*size,y:hero.y-33*size};
         const angle=Math.atan2(target.y-21*size-muzzle.y,target.x-muzzle.x)+rand(-.012,.012);
-        state.projectiles.push({x:hero.x+12,y:muzzle.y,px:hero.x,py:muzzle.y,vx:Math.cos(angle)*RIFLE_SPEED,vy:Math.sin(angle)*RIFLE_SPEED,kind:"rifle",atGun:target.type==="gun",damage:36*power,life:1.8,travel:0,source:scenario.hero.name,volley:++state.volley,floor:target.y+rand(0,12)});
+        state.projectiles.push({x:hero.x+12,y:muzzle.y,px:hero.x,py:muzzle.y,vx:Math.cos(angle)*RIFLE_SPEED,vy:Math.sin(angle)*RIFLE_SPEED,kind:"rifle",damage:36*power,life:1.8,travel:0,source:scenario.hero.name,volley:++state.volley,floor:target.y+rand(0,12)});
         reactions.smoke(state.fx,muzzle.x,muzzle.y,angle,scenario.rifle.smoke);
         hero.reload=rand(...scenario.rifle.reload); report.shot(scenario.hero.name); hero.since=0; rifleShot(scenario.defender,{x:hero.x,rate:scenario.rifle.pitch});
       }
@@ -717,11 +725,6 @@
       // Men turn about to fire on attackers who have got past them to the wall.
       const targets=state.enemies.filter(e=>e.hp>0 && e.type!=="gun" && (e.x>pos.x-15 || e.hunting || e.x<walls.at(e.y)+100) && e.x-pos.x<RIFLE_RANGE && Math.abs(e.y-pos.y)<LANE_GAP*.45+GROUND.step);
       let nearest=targets.reduce((best,e)=>!best||e.x<best.x?e:best,null);
-      // With no attacker close, the standing rank turns on the nearest unlimbered gun, whichever lane it is in.
-      if (!nearest || s.row===1&&nearest.x-pos.x>260) {
-        const gun=state.enemies.filter(e=>e.type==="gun"&&e.hp>0&&e.x<=e.stop+1).sort((a,b)=>distance(a,pos)-distance(b,pos))[0];
-        if (gun) nearest=gun;
-      }
       if (!nearest) continue;
       const gap=nearest.x-pos.x, side=gap<-12?-1:1;
       s.facing=side;
@@ -733,7 +736,7 @@
         const angle=Math.atan2(nearest.y-21*size-muzzle.y,targetX-muzzle.x)+rand(-.012,.012);
         // Quick-firing rifles hit a little lighter, so no nation's line is in a class of its own.
         const weight=Math.sqrt((scenario.rifle.reload[0]+scenario.rifle.reload[1])/4);
-        state.projectiles.push({x:pos.x+12*side,y:muzzle.y,px:pos.x,py:muzzle.y,vx:Math.cos(angle)*RIFLE_SPEED,vy:Math.sin(angle)*RIFLE_SPEED,kind:"rifle",atGun:nearest.type==="gun",damage:RIFLE_DAMAGE*weight*power,life:1.4,travel:0,source:"Riflemen",volley:++state.volley,floor:nearest.y+rand(0,12)});
+        state.projectiles.push({x:pos.x+12*side,y:muzzle.y,px:pos.x,py:muzzle.y,vx:Math.cos(angle)*RIFLE_SPEED,vy:Math.sin(angle)*RIFLE_SPEED,kind:"rifle",damage:RIFLE_DAMAGE*weight*power,life:1.4,travel:0,source:"Riflemen",volley:++state.volley,floor:nearest.y+rand(0,12)});
         reactions.smoke(state.fx,muzzle.x,muzzle.y,angle,scenario.rifle.smoke);
         s.reload=rand(...scenario.rifle.reload); report.shot("Riflemen"); s.since=0; rifleShot(scenario.defender,{x:pos.x,rate:scenario.rifle.pitch});
       }
@@ -810,7 +813,8 @@
   }
   // Foot soldiers with firearms halt when they are close, fire a few rounds at the men in their lane, then charge.
   const nearestLane = y => LANES.reduce((best,at,i)=>Math.abs(at-y)<Math.abs(LANES[best]-y)?i:best,0);
-  const VOLLEY = {rounds:3, damage:18, odds:.42, range:[500,650]};
+  // Attackers halt inside the defenders' rifle range, so a firefight runs both ways.
+  const VOLLEY = {rounds:3, damage:18, odds:.42, range:[430,500]};
   const isZuluGunner = e => (e.type==="sniper" || e.type==="infantry" && e.seed<ZULU_GUNS) && !!armies[armyOf(e)].zulu;
   const bladesOnly = key => !!armies[key].blade && !armies[key].firearms;
   const hidden = e => e.type==="sniper" && !e.moving && e.x<W;
@@ -1139,7 +1143,7 @@
       sound("charge",{x:600}); state.shake=4;
     } else {
       const x=state.aim.active?Math.max(TREE+110,state.aim.x):1050;
-      for (let i=0;i<14;i++) state.barrage.push({x:x+rand(-220,220), y:rand(LANES[0]-10,645), t:.3+i*.2});
+      for (let i=0;i<14;i++) state.barrage.push({x:x+rand(-220,220), y:rand(LANES[0]-10,645), t:BARRAGE_FLIGHT+i*.2});
       sound("fieldgun",{x:200,rate:.6});
     }
     state.special=SPECIAL_COOLDOWN; message(`${scenario.special.name}!`); updateSpecial();
@@ -1231,6 +1235,16 @@
     line(c,-5,-3,4,-3,"#a4a9a0",1);
     c.fillStyle="#ba9154"; c.fillRect(-6,-4,2,8);
     c.restore();
+  }
+  // Heavy shells plunge in from behind the fort onto the spot where they burst.
+  function drawIncoming(c,shot) {
+    if (shot.t>BARRAGE_FLIGHT) return;
+    const p=1-shot.t/BARRAGE_FLIGHT, fall=620, back=260;
+    const x=shot.x-back*(1-p), y=shot.y-fall*(1-p**1.6), vx=back, vy=fall*1.6*p**.6;
+    ellipse(c,shot.x,shot.y,8+22*p,3+6*p,`rgba(30,30,20,${.1+.3*p})`);
+    const angle=Math.atan2(vy,vx);
+    line(c,x-Math.cos(angle)*90,y-Math.sin(angle)*90,x,y,"#ece5cc55",5);
+    c.save(); c.translate(x,y); c.scale(1.8,1.8); drawShell(c,{x:0,y:0,vx,vy}); c.restore();
   }
   function drawDefences() {
     const forest=scenario.theme==="forest";
@@ -1408,6 +1422,7 @@
       ctx.beginPath();ctx.moveTo(p.px,p.py);ctx.lineTo(p.x,p.y);ctx.stroke();
     }
     for(const t of state.tracers) line(ctx,t.x1,t.y1,t.x2,t.y2,"#f8e7aecc",1.5);
+    for(const shot of state.barrage) drawIncoming(ctx,shot);
     for(const g of state.grenades) {
       ellipse(ctx,g.x,g.y,6,2,"#2f3a2455");
       ctx.save();ctx.translate(g.x,g.y-(g.t>0?g.z:4));ctx.scale(figureSize()*1.2,figureSize()*1.2);
