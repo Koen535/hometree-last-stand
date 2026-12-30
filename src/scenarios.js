@@ -16,10 +16,10 @@ window.HometreeScenarios = (() => {
   const gatling = sub => arm("bullets", "gatling", 260, .18, 5, 900, {name:"Gatling gun", sub, spread:.024, sound:["machinegun"], smoke:.3});
 
   // Black powder smokes and single-shot breeches are slow; the 1900s magazine rifles are quick and clean.
-  const rifle = (name, min, max, smoke, pitch = 1) => ({name, reload:[min, max], smoke, pitch});
+  const rifle = (name, min, max, smoke, pitch = 1, art) => ({name, reload:[min, max], smoke, pitch, art});
   const rifles = {
     huntsman:rifle("hunting rifle", 2.2, 2.6, .18),
-    martini:rifle("Martini-Henry", 2.2, 2.5, .34, .85),
+    martini:rifle("Martini-Henry", 2.2, 2.5, .34, .85, "martini"),
     chassepot:rifle("Chassepot M1866", 2.1, 2.5, .3),
     peabody:rifle("Peabody-Martini", 2.2, 2.5, .3, .9),
     mosin:rifle("Mosin-Nagant M1891", 1.7, 2.1, .08),
@@ -27,7 +27,7 @@ window.HometreeScenarios = (() => {
     mauser:rifle("Mauser M1889", 1.8, 2.1, .08, 1.08),
     springfield:rifle("Springfield rifle-musket", 2.7, 3.2, .5, .72),
     trapdoor:rifle("Springfield 1873 carbine", 1.9, 2.3, .26, .92),
-    longrifle:rifle("Kentucky long rifle", 2.6, 3.1, .42, .8),
+    longrifle:rifle("Kentucky long rifle", 2.6, 3.1, .42, .8, "longrifle"),
     musket:rifle("rifled musket", 2.8, 3.3, .5, .75),
     enfield:rifle("Lee-Enfield SMLE", 1.3, 1.6, .08, 1.12),
     remington:rifle("Remington rolling-block", 2.3, 2.7, .34, .88),
@@ -85,9 +85,9 @@ window.HometreeScenarios = (() => {
       modifiers:["night", "fog", "bombardment", "march", "veterans"],
       arms:[
         arm("canister", "cannon", 120, 3.2, 56, 780, {name:"The Gonzales cannon", sub:"\"COME AND TAKE IT\" · SCRAP SHOT", scatter:75, pellets:12, sound:["canister"], smoke:1.6}),
-        arm("volley", "squad", 190, 2.6, 42, 1200, {name:"Crockett's Tennesseans", sub:"LONG RIFLES · VOLLEY", spread:.025, pellets:4, sound:["rifle",.8], smoke:.8}),
+        arm("volley", "squad", 190, 2.6, 42, 1200, {name:"Crockett's Tennesseans", sub:"LONG RIFLES · VOLLEY", spread:.025, pellets:4, sound:["rifle",.8], smoke:.8, paint:{smallArm:"longrifle"}}),
         arm("round", "cannon", 330, 3.4, 150, 750, {name:"The 18-pounder", sub:"SOUTHWEST CORNER · SOLID SHOT", scatter:55, sound:["bombard",1.15], smoke:2, paint:{barrel:"#34373a", light:"#6e7377", band:"#222427"}}),
-        arm("bullets", "scout", 420, .3, 18, 1100, {name:"Marksman with loaded muskets", sub:"HANDED UP READY TO FIRE", spread:.022, sound:["rifle",1.1], smoke:.55})
+        arm("bullets", "scout", 420, .3, 18, 1100, {name:"Marksman with loaded muskets", sub:"HANDED UP READY TO FIRE", spread:.022, sound:["rifle",1.1], smoke:.55, paint:{smallArm:"longrifle"}})
       ],
       spots:[[396,540,"wall",80],[262,522,"mud",100],[108,514,"mud",90],[382,430,"deck",72],[226,420,"deck",80],[70,412,"deck",80],[322,338,"deck",74],[110,300,"deck",74],[388,262,"deck",62]],
       special:{name:"Bowie knives!", kind:"charge"},

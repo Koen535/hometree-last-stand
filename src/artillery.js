@@ -398,10 +398,13 @@ window.HometreeArtillery = (() => {
     },
 
     // A buckskinned scout working the lever of his Winchester.
-    scout(c, g, {angle, p, kick, crew}) {
+    scout(c, g, {angle, p, kick, crew, paint}) {
       const lever = there(span(p, .2, .8));
       gunner(c, -8, crew, 0, 0, 4, false);
-      barrelFrame(c, g, angle, kick * 2, () => carbine(c, g.length, lever));
+      barrelFrame(c, g, angle, kick * 2, () => {
+        if (paint?.smallArm) window.HometreeUniforms.drawLongArm(c, paint.smallArm, g.length);
+        else carbine(c, g.length, lever);
+      });
       grip(c, crew, -8, 4, g, angle, kick * 2, 0, 2, -1);
       grip(c, crew, -8, 4, g, angle, kick * 2, 9, 2, 1);
     },
@@ -434,13 +437,16 @@ window.HometreeArtillery = (() => {
     },
 
     // Three dismounted troopers firing by section with their trapdoor Springfields.
-    squad(c, g, {angle, p, kick, crew}) {
+    squad(c, g, {angle, p, kick, crew, paint}) {
       const open = there(span(p, .2, .75));
       for (const [dx, dy, crouch] of [[-22, -3, 1], [-9, 0, 8], [6, 2, 10]]) {
         c.save(); c.translate(dx, dy);
         const pivot={x:0, y:g.y + crouch * .6}, aim=angle + open * .12;
         gunner(c, -7, crew, 0, 0, crouch, false);
-        barrelFrame(c, pivot, aim, kick * 3, () => carbine(c, 24, open));
+        barrelFrame(c, pivot, aim, kick * 3, () => {
+          if (paint?.smallArm) window.HometreeUniforms.drawLongArm(c, paint.smallArm, 24);
+          else carbine(c, 24, open);
+        });
         grip(c, crew, -7, crouch, pivot, aim, kick * 3, 0, 2, -1);
         grip(c, crew, -7, crouch, pivot, aim, kick * 3, 9, 2, 1);
         c.restore();

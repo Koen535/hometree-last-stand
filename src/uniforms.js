@@ -399,7 +399,7 @@ window.HometreeUniforms = (() => {
     }
     if (firearm) { // a Martini-Henry at the shoulder, the shield slung low
       oval(c, "#4a3326", -7, -18, 4.5, 11); oval(c, "#e6dcc4", -7, -21, 1.8, 3);
-      aimedRifle(c, {coat:skin}, flash);
+      aimedRifle(c, {coat:skin, skin}, flash, "martini");
       return;
     }
     // Spear drawn back, or thrust forward at the charge and in the stab.
@@ -609,13 +609,17 @@ window.HometreeUniforms = (() => {
   }
 
   // Levelled for the charge; reach drives it forward in a stab.
-  function bayonet(c, a, reach = 0) {
-    stroke(c, "#6b4a2d", 3, reach - 7, -18, reach + 8, -19);
-    stroke(c, "#35332e", 2, reach + 7, -19.5, reach + 23, -20);
-    stroke(c, "#eef0e8", 1.6, reach + 23, -20.5, reach + 36, -21);
+  function bayonet(c, a, reach = 0, weapon) {
+    if (weapon) {
+      c.save(); c.translate(reach, -20); drawLongArm(c, weapon, 23, 0, weapon === "martini"); c.restore();
+    } else {
+      stroke(c, "#6b4a2d", 3, reach - 7, -18, reach + 8, -19);
+      stroke(c, "#35332e", 2, reach + 7, -19.5, reach + 23, -20);
+      stroke(c, "#eef0e8", 1.6, reach + 23, -20.5, reach + 36, -21);
+    }
     stroke(c, a.coat, 3.6, -2, -27, -2 + reach * .4, -20); stroke(c, a.coat, 3.2, -2 + reach * .4, -20, 8 + reach, -19);
     stroke(c, a.coat, 3, -3, -27, reach - 3, -18);
-    oval(c, "#dcb592", 8 + reach, -19, 2, 2); oval(c, "#dcb592", reach - 3, -18, 2, 2);
+    oval(c, a.skin || "#dcb592", 8 + reach, -19, 2, 2); oval(c, a.skin || "#dcb592", reach - 3, -18, 2, 2);
   }
 
   // A sword run straight through.
@@ -625,12 +629,16 @@ window.HometreeUniforms = (() => {
   }
 
   // Levelled at the shoulder to fire a volley.
-  function aimedRifle(c, a, flash) {
-    shape(c, "#6b4a2d", [-4,-28, 4,-30, 14,-29, 14,-26.5, 3,-26, -3,-22]);
-    stroke(c, "#35332e", 2, 10, -28.6, 25, -29);
-    stroke(c, "#d8dad2", 1.2, 25, -29.2, 33, -29.4);
-    stroke(c, a.coat, 3.2, 1, -26, 14, -27); oval(c, "#dcb592", 14, -27.5, 2, 2);
-    stroke(c, a.coat, 3.6, -2, -28, -6, -21); stroke(c, a.coat, 3.2, -6, -21, 2, -26); oval(c, "#dcb592", 2, -26, 2, 2);
+  function aimedRifle(c, a, flash, weapon) {
+    if (weapon) {
+      c.save(); c.translate(0, -28); drawLongArm(c, weapon, 33); c.restore();
+    } else {
+      shape(c, "#6b4a2d", [-4,-28, 4,-30, 14,-29, 14,-26.5, 3,-26, -3,-22]);
+      stroke(c, "#35332e", 2, 10, -28.6, 25, -29);
+      stroke(c, "#d8dad2", 1.2, 25, -29.2, 33, -29.4);
+    }
+    stroke(c, a.coat, 3.2, 1, -26, 14, -27); oval(c, a.skin || "#dcb592", 14, -27.5, 2, 2);
+    stroke(c, a.coat, 3.6, -2, -28, -6, -21); stroke(c, a.coat, 3.2, -6, -21, 2, -26); oval(c, a.skin || "#dcb592", 2, -26, 2, 2);
     if (flash > 0) {
       shape(c, "#fbe29a", [33,-31, 45,-36, 41,-30, 50,-29, 41,-27.5, 45,-23, 33,-28]);
       oval(c, "#fff7d6", 36, -29.3, 3, 3);
@@ -645,8 +653,27 @@ window.HometreeUniforms = (() => {
     stroke(c, a.coat, 3.6, -2, -27, -1, -19); stroke(c, a.coat, 3.2, -1, -19, 8.5, -18); oval(c, "#dcb592", 8.5, -18, 2, 2);
   }
 
-  // A defender's rifle: aim, recoil, then work the bolt. since = seconds after the shot.
-  function boltRifle(c, a, since) {
+  // Side view around the breech; the barrel ends at length, leaving the flash at the muzzle.
+  function drawLongArm(c, weapon, length = 34, lever = 0, bayonet = false) {
+    const wood = weapon === "longrifle" ? "#80502e" : "#6b4028";
+    shape(c, wood, [-9,-1, 2,-2.5, length-4,-2, length-4,1, 3,2, -7,5]);
+    stroke(c, "#303235", 2, 1, -2.5, length, -2.5);
+    if (weapon === "martini") {
+      box(c, "#383c3c", -1, -3.2, 7, 4.5);
+      stroke(c, "#b0a38c", 1.2, 10, -3, 10, 1);
+      stroke(c, "#b0a38c", 1.2, length-7, -3, length-7, 1);
+      stroke(c, "#353739", 1.5, 1, 2, 4 - lever * 3, 3 + lever * 5);
+      if (bayonet) shape(c, "#d9dcd4", [length,-3, length+11,-2.5, length,-.8]);
+    } else {
+      stroke(c, "#bdb7a1", .8, 5, 1.8, length-1, 1.2);
+      box(c, "#bb985d", -1, -2.7, 5, 2.8);
+      stroke(c, "#b9b8a9", 1.2, 1, -2.5, -1, -5.2);
+      oval(c, "#d1b16d", -6, 3, 1, 1);
+    }
+  }
+
+  // A defender's rifle: aim, recoil, then reload. since = seconds after the shot.
+  function boltRifle(c, a, since, weapon) {
     const kick = since < .28 ? (1 - since / .28) ** 2 : 0;
     const cycle = since > .35 && since < 1.35 ? (since - .35) : -1;
     const lowered = cycle < 0 ? 0 : Math.min(1, cycle / .15, (1 - cycle) / .15);
@@ -655,35 +682,42 @@ window.HometreeUniforms = (() => {
     const draw = cycle < .25 ? 0 : cycle < .45 ? (cycle - .25) / .2 : cycle < .7 ? 1 - (cycle - .5) / .2 : 0;
     const pull = Math.max(0, Math.min(1, draw));
     // Falling-block rifles (Martini, Peabody) open with a lever under the breech instead of a bolt.
-    const lever = a.lever ? lift : 0, bolt = a.lever ? 0 : lift;
+    const fallingBlock = weapon === "martini" || (!weapon && a.lever), muzzle = weapon === "longrifle" ? 42 : 34;
+    const lever = fallingBlock ? lift : 0, bolt = fallingBlock || weapon === "longrifle" ? 0 : lift;
     c.save();
     c.translate(-2 - kick * 4, -26);
-    c.rotate(-kick * .2 + lowered * .16);
-    if (lever > 0) stroke(c, "#b9bcb5", 1.6, 2, 2, 7 - lever * 3, 3 + lever * 5);
-    shape(c, "#6b4a2d", [-7,-1, 3,-2, 14,0, 14,2.5, 2,2.5, -5,5]);
-    stroke(c, "#35332e", 2, 8, -.8, 25, -1.2);
-    stroke(c, "#d8dad2", 1.2, 25, -1.4, 34, -1.8);
-    const boltX = a.lever ? 6 : 6 - pull * 6;
-    stroke(c, "#b9bcb5", 2, boltX - 3, -2, boltX + 3, -2);
-    if (!a.lever) { stroke(c, "#e4e6de", 1.6, boltX, -2, boltX, -2 - bolt * 4); oval(c, "#e4e6de", boltX, -2.5 - bolt * 4, 1.3, 1.3); }
-    stroke(c, a.coat, 3.2, 1, 3, 14, 2); oval(c, "#dcb592", 14, 1.5, 2, 2);
-    const handX = cycle < 0 ? 3 : boltX, handY = cycle < 0 ? 3 : -2 - bolt * 3 + lever * 8;
+    c.rotate(-kick * .2 + lowered * (weapon === "longrifle" ? -.55 : .16));
+    const boltX = fallingBlock || weapon === "longrifle" ? 6 : 6 - pull * 6;
+    if (weapon) {
+      drawLongArm(c, weapon, muzzle, lever, weapon === "martini");
+      if (weapon === "longrifle" && lowered > 0) stroke(c, "#d1c6a9", 1, muzzle - 3, -3, muzzle - 3 + 9 * lowered, -3);
+    } else {
+      if (lever > 0) stroke(c, "#b9bcb5", 1.6, 2, 2, 7 - lever * 3, 3 + lever * 5);
+      shape(c, "#6b4a2d", [-7,-1, 3,-2, 14,0, 14,2.5, 2,2.5, -5,5]);
+      stroke(c, "#35332e", 2, 8, -.8, 25, -1.2);
+      stroke(c, "#d8dad2", 1.2, 25, -1.4, 34, -1.8);
+      stroke(c, "#b9bcb5", 2, boltX - 3, -2, boltX + 3, -2);
+      if (!fallingBlock) { stroke(c, "#e4e6de", 1.6, boltX, -2, boltX, -2 - bolt * 4); oval(c, "#e4e6de", boltX, -2.5 - bolt * 4, 1.3, 1.3); }
+    }
+    stroke(c, a.coat, 3.2, 1, 3, 14, 2); oval(c, a.skin || "#dcb592", 14, 1.5, 2, 2);
+    const handX = cycle < 0 ? 3 : weapon === "longrifle" ? 6 + lowered * 24 : boltX;
+    const handY = cycle < 0 ? 3 : weapon === "longrifle" ? -2 : -2 - bolt * 3 + lever * 8;
     stroke(c, a.coat, 3.6, 0, -1, -5, 6); stroke(c, a.coat, 3.2, -5, 6, handX, handY);
-    oval(c, "#dcb592", handX, handY, 2, 2);
+    oval(c, a.skin || "#dcb592", handX, handY, 2, 2);
     if (since < .09) {
-      shape(c, "#f4a23a", [34,-4, 47,-9, 43,-3, 55,-2, 43,0, 47,5, 34,1]);
-      shape(c, "#ffe58c", [34,-3, 44,-4, 49,-2, 44,0, 34,0]);
-      oval(c, "#fff9e0", 36, -2, 3, 2.5);
+      shape(c, "#f4a23a", [muzzle,-4, muzzle+13,-9, muzzle+9,-3, muzzle+21,-2, muzzle+9,0, muzzle+13,5, muzzle,1]);
+      shape(c, "#ffe58c", [muzzle,-3, muzzle+10,-4, muzzle+15,-2, muzzle+10,0, muzzle,0]);
+      oval(c, "#fff9e0", muzzle+2, -2, 3, 2.5);
     }
     c.restore();
     // Spent cartridge thrown clear as the bolt comes back.
-    if (cycle > .42 && cycle < .8) {
+    if (weapon !== "longrifle" && cycle > .42 && cycle < .8) {
       const t = (cycle - .42) / .38;
       box(c, "#e0bb62", 2 - t * 13, -30 - Math.sin(t * Math.PI) * 9 + t * 16, 3, 1.6);
     }
   }
 
-  function figure(c, a, kind, walk, kneel, hit, flash, since, charging, beat = 0, pose, firearm, stab) {
+  function figure(c, a, kind, walk, kneel, hit, flash, since, charging, beat = 0, pose, firearm, stab, weapon) {
     const armored = kind === "armored", reach = thrust(stab);
     if (a.zulu) {
       warrior(c, a, kind, walk, hit, charging, firearm, flash, stab);
@@ -718,16 +752,16 @@ window.HometreeUniforms = (() => {
       c.strokeStyle = "#d9b354"; c.lineWidth = 1.4; c.beginPath(); c.arc(8, -28.5, 2.8, 0, TAU); c.stroke();
     } else if (kind !== "cavalry") {
       const sword = a.general || kind === "officer";
-      if (stab !== undefined && !sword) bayonet(c, a, reach);
-      else if (kind === "friendly") boltRifle(c, a, since);
+      if (stab !== undefined && !sword) bayonet(c, a, reach, weapon);
+      else if (kind === "friendly") boltRifle(c, a, since, weapon);
       else if (sword) { // sword raised to urge the men on
         if (kind === "officer") { stroke(c, "#c8332d", 2.2, -4, -28, 5, -16); stroke(c, "#e0b84e", 2.4, -5, -29, -1, -29); }
         if (stab !== undefined) { swordThrust(c, a, a.coat, reach); c.restore(); return; }
         stroke(c, a.coat, 3.6, 0, -27, 9, -30); oval(c, "#dcb592", 9, -30, 2, 2);
         stroke(c, "#d9dcd4", 1.8, 10, -31, 24, -46); stroke(c, "#d4ad51", 2.6, 7, -32, 12, -28);
       }
-      else if (charging) bayonet(c, a);
-      else if (pose === "aim") aimedRifle(c, a, flash);
+      else if (charging) bayonet(c, a, 0, weapon);
+      else if (pose === "aim") aimedRifle(c, a, flash, weapon);
       else if (pose === "fix") fixBayonet(c, a);
       else rifle(c, a, flash);
     }
@@ -821,7 +855,7 @@ window.HometreeUniforms = (() => {
    * part ("horse" or "rider" for a fallen cavalryman), mounted (a standard bearer or bugler on horseback),
    * charging (bayonet levelled, running), pose ("aim" or "fix" for a halted rifleman; a sapper's "carry", "throw"
    * or "dig"), rifle (a Zulu carrying a Martini-Henry), since (seconds after a defender last fired), scale (for commanders),
-   * stab (progress 0 to 1 of a blow with bayonet, lance, spear or blade),
+   * weapon (optional long-arm pattern), stab (progress 0 to 1 of a blow with bayonet, lance, spear or blade),
    * sever (a cuts name: that part is gone), piece (a cuts name: draw only that part, centred on x, y).
    */
   function drawSoldier(c, x, y, options) {
@@ -893,7 +927,7 @@ window.HometreeUniforms = (() => {
       }
     } else {
       const beat = kind === "captain" ? Math.sin(time * 7 + seed) : kind === "sapper" ? time : playing ? Math.sin(time * 10 + seed) : 0;
-      figure(c, a, kind, walk, kneel, hit, flash, since, charging, beat, pose, options.rifle, stab);
+      figure(c, a, kind, walk, kneel, hit, flash, since, charging, beat, pose, options.rifle, stab, options.weapon);
     }
     if (cut) {
       c.restore();
@@ -945,5 +979,5 @@ window.HometreeUniforms = (() => {
     return (kind === "flag" ? (mounted ? 96 : 82) : mounted || kind === "cavalry" ? 72 : kind === "captain" ? 64 : 56) * SCALE;
   }
 
-  return {armies, cycle, SCALE, drawSoldier, drawCrewman, drawGrenade, drawFallenHorse, horseFalls, drawFlag, healthBarHeight};
+  return {armies, cycle, SCALE, drawSoldier, drawCrewman, drawLongArm, drawGrenade, drawFallenHorse, horseFalls, drawFlag, healthBarHeight};
 })();

@@ -97,6 +97,7 @@
     for (const pin of document.querySelectorAll(".war-pin")) pin.setAttribute("aria-pressed", String(pin.dataset.id === id));
     $("info-place").textContent = `${s.place} · ${s.year}`;
     $("info-title").textContent = s.title;
+    $("info-hero-preview").textContent = `★ ${s.hero.name} · ${s.hero.detail}`;
     $("info-blurb").textContent = s.blurb;
     $("info-sides").textContent = `${armies[s.defender].name} troops with the ${s.rifle.name} against ${s.enemy ? `the ${armies[s.enemy].name} army` : "five armies"}`;
     $("info-arms").replaceChildren(...s.arms.map((w, i) => {
@@ -145,10 +146,17 @@
     const pin = document.createElement("button");
     pin.className = "war-pin";
     pin.dataset.id = s.id;
-    const name = document.createElement("strong"), year = document.createElement("small");
+    const name = document.createElement("strong"), year = document.createElement("small"), hero = document.createElement("span");
     name.textContent = s.title;
     year.textContent = s.at ? s.year.replace(/^[A-Za-z]+ /, "") : "Legend";
-    pin.append(name, year);
+    hero.className = "war-pin-hero";
+    hero.textContent = `★ ${s.hero.name} · ${s.hero.detail}`;
+    hero.setAttribute("aria-hidden", "true");
+    pin.setAttribute("aria-label", `${s.title}, ${s.year}. Unique defender: ${s.hero.name}, ${s.hero.detail}.`);
+    pin.append(name, year, hero);
+    if (!s.at || s.at[0] < -65) pin.classList.add("pin-left");
+    else if (s.at[0] > 110) pin.classList.add("pin-right");
+    if (s.at && s.at[1] > 40) pin.classList.add("pin-top");
     if (!s.at) pin.classList.add("legend");
     else {
       pin.style.left = `${xPercent(s.at[0])}%`;

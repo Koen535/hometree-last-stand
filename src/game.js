@@ -605,7 +605,7 @@
   }
   function updateSoldiers(dt) {
     const {level,tune}=state.band;
-    const music=hasMusicians(), power=firepower();
+    const music=hasMusicians(), power=firepower(), muzzleReach=scenario.rifle.art==="longrifle"?48:38;
     const drill=(state.rapid>0?3:state.plan.modifier==="rain"?.8:1)*(music&&tune==="march"?1+.1*level:1)*(heroBonus("drill")?1.15:1);
     // The anthem steadies the men and binds their wounds.
     if (music && tune==="anthem") for (const d of defendersOnField()) if (d.hp>0) d.hp=Math.min(d.maxHp,d.hp+1.2*level*dt);
@@ -622,7 +622,7 @@
       const target=state.enemies.filter(e=>e.hp>0&&e.x>hero.x+28&&(e.type!=="gun"||e.x<=e.stop+1))
         .reduce((best,e)=>!best||distance(hero,e)<distance(hero,best)?e:best,null);
       if (target && hero.reload<=0) {
-        const size=figureSize(), muzzle={x:hero.x+38*size,y:hero.y-33*size};
+        const size=figureSize(), muzzle={x:hero.x+muzzleReach*size,y:hero.y-33*size};
         const angle=Math.atan2(target.y-21*size-muzzle.y,target.x-muzzle.x)+rand(-.012,.012);
         state.projectiles.push({x:hero.x+12,y:muzzle.y,px:hero.x,py:muzzle.y,vx:Math.cos(angle)*RIFLE_SPEED,vy:Math.sin(angle)*RIFLE_SPEED,kind:"rifle",atGun:target.type==="gun",damage:36*power,life:1.8,travel:0,volley:++state.volley,floor:target.y+rand(0,12)});
         reactions.smoke(state.fx,muzzle.x,muzzle.y,angle,scenario.rifle.smoke);
@@ -646,7 +646,7 @@
         if (s.melee<=0) { damageEnemy(nearest,20*power,"melee"); sound("melee",{x:pos.x}); s.melee=1.15; s.strike=STRIKE; }
       } else if (s.reload<=0) {
         const targetX=nearest.x-(nearest.moving?nearest.speed*Math.max(0,gap/1000):0);
-        const size=figureSize(), muzzle={x:pos.x+38*side*size, y:pos.y-(s.row?33:20)*size};
+        const size=figureSize(), muzzle={x:pos.x+muzzleReach*side*size, y:pos.y-(s.row?33:20)*size};
         const angle=Math.atan2(nearest.y-21*size-muzzle.y,targetX-muzzle.x)+rand(-.012,.012);
         state.projectiles.push({x:pos.x+12*side,y:muzzle.y,px:pos.x,py:muzzle.y,vx:Math.cos(angle)*RIFLE_SPEED,vy:Math.sin(angle)*RIFLE_SPEED,kind:"rifle",atGun:nearest.type==="gun",damage:24*power,life:1.4,travel:0,volley:++state.volley,floor:nearest.y+rand(0,12)});
         reactions.smoke(state.fx,muzzle.x,muzzle.y,angle,scenario.rifle.smoke);
@@ -692,7 +692,7 @@
   // A defender goes down: thrown back by a blade, or blown apart by a shell.
   function fallDead(man,at,kind,army) {
     const away=man.cause==="blast"&&at.x>=man.blastX?1:-1;
-    reactions.kill(state.fx,at,man.cause||"melee",away,{kind,army,seed:man.seed,facing:1});
+    reactions.kill(state.fx,at,man.cause||"melee",away,{kind,army,seed:man.seed,facing:1,weapon:kind==="friendly"?scenario.rifle.art:undefined});
     sound("death",{x:at.x});
   }
   // Foot soldiers with firearms halt when they are close, fire a few rounds at the men in their lane, then charge.
@@ -984,7 +984,7 @@
       ellipse(ctx,b.x,b.y+5,28,8,forest?"#68563c":"#4f4a3e"); ellipse(ctx,b.x,b.y+1,28,7,forest?"#a38351":"#9d947c");
       if(state.hero && state.branches[state.hero.slot]===b) {
         const h=state.hero;
-        drawUnit(h,h.x,h.y,{army:scenario.hero.army||scenario.defender,kind:"friendly",facing:1,moving:false,since:h.since,stab:stabbing(h)});
+        drawUnit(h,h.x,h.y,{army:scenario.hero.army||scenario.defender,kind:"friendly",weapon:scenario.rifle.art,facing:1,moving:false,since:h.since,stab:stabbing(h)});
         drawHealthBar(h.x,h.y-healthBarHeight("friendly")*figureSize()-8,h.hp,h.maxHp,22);
         ctx.save();ctx.textAlign="center";ctx.font="bold 13px Georgia";ctx.fillStyle="#f8e2a2";ctx.strokeStyle="#283426";ctx.lineWidth=3;
         ctx.strokeText("★ "+scenario.hero.name,h.x,h.y-healthBarHeight("friendly")*figureSize()-14);
@@ -1045,7 +1045,7 @@
     const s=getScenario(id), w=s.arms[index];
     return image(portrait(`${s.id}-arm-${index}`,g=>artillery.draw(g,w.art,{x:52,y:58,angle:-.06,since:99,period:w.reload,progress:1,time:0,army:s.defender,paint:w.paint})));
   }
-  const soldierSource = (army,kind,extra) => portrait(`${army}-${kind}`,g=>drawSoldier(g,58,62,{army,kind,facing:1,moving:false,...extra}));
+  const soldierSource = (army,kind,extra) => portrait(`${army}-${kind}-${extra?.weapon || ""}`,g=>drawSoldier(g,58,62,{army,kind,facing:1,moving:false,...extra}));
   // A picture of what the upgrade from this level looks like.
   function worksImage(level) {
     return image(portrait(`works-${scenario.id}-${level}`,g=>{
@@ -1065,7 +1065,7 @@
   }
   function paintBody(c,body,x,y) {
     const upright=Math.abs(Math.cos(body.rot)), pivot=24;
-    const look={army:body.army,kind:body.kind,seed:body.seed,facing:body.facing,part:body.part,scale:body.scale,sever:body.sever,piece:body.piece,moving:false};
+    const look={army:body.army,kind:body.kind,weapon:body.weapon,seed:body.seed,facing:body.facing,part:body.part,scale:body.scale,sever:body.sever,piece:body.piece,moving:false};
     c.save();
     if(body.part==="horse") {
       const middle=14*(body.scale||1);
@@ -1125,7 +1125,7 @@
       const p=soldierPosition(s), stepping=s.advance/STEP_UP, sortie=s.sortie?Math.sin(s.sortie/1.4*Math.PI):0;
       const x=p.x-22*stepping+sortie*200, kneel=s.row===0&&stepping<.5&&!sortie;
       // Rear-rank bars sit higher so the two ranks stay readable.
-      actors.push({y:p.y,draw:()=>{drawUnit(s,x,p.y,{army:defenderOf(s),kind:sortie?"infantry":"friendly",facing:sortie?1:s.facing||1,moving:stepping>0||sortie>0,charging:sortie>0,kneel,since:s.since,stab:stabbing(s)});drawHealthBar(x,p.y-(healthBarHeight("friendly")-(kneel?10:-3))*figureSize(),s.hp,s.maxHp,10);}});
+      actors.push({y:p.y,draw:()=>{drawUnit(s,x,p.y,{army:defenderOf(s),kind:sortie?"infantry":"friendly",weapon:scenario.rifle.art,facing:sortie?1:s.facing||1,moving:stepping>0||sortie>0,charging:sortie>0,kneel,since:s.since,stab:stabbing(s)});drawHealthBar(x,p.y-(healthBarHeight("friendly")-(kneel?10:-3))*figureSize(),s.hp,s.maxHp,10);}});
     }
     for(const e of state.enemies)actors.push({y:e.y,draw:()=>drawEnemy(e)});
     actors.sort((a,b)=>a.y-b.y);for(const actor of actors)actor.draw();
@@ -1366,7 +1366,7 @@
       const hero=scenario.hero, occupied=state.hero?.slot===popup.index;
       const heroStatus=state.heroUsed?(occupied?"HOLDING THIS POSITION":state.hero?"ALREADY DEPLOYED":"FALLEN · ONCE PER BATTLE"):
         b.weapon!==null?"REQUIRES AN EMPTY POSITION":`✦ ${hero.cost} · ${hero.detail} WHILE ALIVE`;
-      const heroOption=option("data-hero",`★ ${hero.name}`,heroStatus,state.heroUsed||b.weapon!==null||state.gold<hero.cost,image(soldierSource(hero.army||scenario.defender,"friendly")));
+      const heroOption=option("data-hero",`★ ${hero.name}`,heroStatus,state.heroUsed||b.weapon!==null||state.gold<hero.cost,image(soldierSource(hero.army||scenario.defender,"friendly",{weapon:scenario.rifle.art})));
       return [`${scenario.spot} ${String(popup.index+1).padStart(2,"0")}`, "CHOOSE A DEFENDER", heroOption+weapons.map((w,i)=>{
         const unlocked=testMode||state.wave>=w.wave, equipped=b.weapon===i;
         return option(`data-menu-weapon="${i}"`, w.name, equipped?"EQUIPPED":occupied?"HERO HOLDS THIS POSITION":unlocked?`✦ ${w.price} · ${w.detail} · ${reloadText(w)} s`:`UNLOCKS WAVE ${w.wave}`, !unlocked||equipped||occupied, weaponImage(scenario.id,i));
