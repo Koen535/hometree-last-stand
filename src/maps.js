@@ -613,7 +613,8 @@ window.HometreeMaps = (() => {
   function sky(scenario, weather) {
     const top = (skies[weather] || themes[scenario.theme]).sky[0], veil = veils[weather];
     if (!veil) return top;
-    return `linear-gradient(rgba(${veil}),rgba(${veil})),${top}`;
+    const [r, g, b, alpha] = veil, hex = top.replace("#", "");
+    return `rgb(${[r, g, b].map((v, i) => Math.round(parseInt(hex.slice(i * 2, i * 2 + 2), 16) * (1 - alpha) + v * alpha))})`;
   }
 
   return {background, banner, ambient, material, sky, moon};

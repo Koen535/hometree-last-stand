@@ -132,10 +132,31 @@ window.HometreeReactions = (() => {
     heavy:["flip", "flip", "rear", "buckle", "collapse"]
   };
 
+  // How often a fatal hit tears the horse apart, and what it loses.
+  const horseGore = {blast:.8, round:.8, shrapnel:.45, pellet:.4};
+  const horseLosses = ["head", "head", "fore", "hind"];
+
+  function tearHorse(fx, body, lost) {
+    const forward = body.facing, head = lost === "head";
+    for (let i = 0; i < (head ? 1 : 2); i++) {
+      addBody(fx, {
+        ...body, part:"horsepiece", piece:head ? "head" : "leg", flat:true,
+        x:body.x + forward * (head ? 22 : lost === "fore" ? 10 : -12), z:body.z + (head ? 38 : 12),
+        vx:body.vx * rand(.4, 1) + forward * rand(-60, 160), vz:rand(220, 420), spin:(Math.random() < .5 ? -1 : 1) * rand(7, 15)
+      });
+    }
+    const x = body.x + forward * (head ? 16 : lost === "fore" ? 10 : -12), height = head ? 34 : 14;
+    spray(fx, x, body.y, height, forward, 34, 1.7);
+    spray(fx, x, body.y, height, -forward, 14, 1.1);
+    addStain(fx, x, body.y + 3, 7, 20);
+  }
+
   function unhorse(fx, body, type) {
-    const list = falls[type === "blast" || type === "round" ? "heavy" : "shot"];
+    const lost = Math.random() < (horseGore[type] || 0) ? horseLosses[Math.floor(Math.random() * horseLosses.length)] : undefined;
+    const list = falls[lost || type === "blast" || type === "round" ? "heavy" : "shot"];
     const fall = list[Math.floor(Math.random() * list.length)];
     const forward = body.facing, {direction} = body;
+    if (lost) tearHorse(fx, body, lost);
     const rider = {...body, part:"rider", z:body.z + 24, vx:body.vx + direction * 45, vz:body.vz + 130};
     if (fall === "bolt" || fall === "drag") {
       // The horse wheels about and gallops back the way it came.
@@ -143,7 +164,7 @@ window.HometreeReactions = (() => {
       if (fall === "bolt") addBody(fx, rider);
       return;
     }
-    const horse = {...body, part:"horse", fall, age:0, airborne:false, spin:0, vz:0, z:0, vx:body.vx * .3};
+    const horse = {...body, part:"horse", lost, fall, age:0, airborne:false, spin:0, vz:0, z:0, vx:body.vx * .3};
     if (fall === "buckle") {
       // Nose into the ground; the rider sails on over its head.
       horse.vx = forward * rand(60, 110);

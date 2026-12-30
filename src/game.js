@@ -2,7 +2,7 @@
   "use strict";
 
   const W = 1800, H = 700, TREE = 385;
-  const {armies, cycle, drawDropped, drawSoldier, drawGrenade, drawFallenHorse, horseFalls, drawFlag, drawStandard, healthBarHeight} = window.HometreeUniforms;
+  const {armies, cycle, drawDropped, drawSoldier, drawGrenade, drawFallenHorse, drawHorsePart, horseFalls, drawFlag, drawStandard, healthBarHeight} = window.HometreeUniforms;
   const reactions = window.HometreeReactions;
   const artillery = window.HometreeArtillery;
   const maps = window.HometreeMaps;
@@ -83,6 +83,12 @@
   const $ = id => document.getElementById(id);
   const canvas = $("battlefield"), ctx = canvas.getContext("2d");
   let scenario = scenarios[0], weapons = scenario.arms, landscape = maps.background(scenario), painted = null, paused = false;
+  // Day turns to night, or fog rolls in, over a few seconds: the old sky and weather fade out as the new fade in.
+  const WEATHER_TURN = 2500;
+  let turning = null;
+  // Shell holes stay in the ground for the rest of the battle.
+  const craterField = document.createElement("canvas"); craterField.width = W; craterField.height = H;
+  const craters = [];
   const rand = (a,b) => a + Math.random() * (b-a);
   const clamp = (n,a,b) => Math.max(a,Math.min(b,n));
   const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
@@ -107,7 +113,7 @@
   // About one Zulu in seven carried a captured or traded Martini-Henry.
   const ZULU_GUNS = 1.5;
   // Sappers stop to lob grenades, and their shovels carry them through the belts.
-  const SAPPER = {bombs:3, range:[170,260], cut:6};
+  const SAPPER = {bombs:3, range:[170,260], cut:18};
   const GRENADE = {radius:40, wound:42, men:4, works:45};
   // Companies hold their fire until the enemy is within effective range; only guns reach farther.
   const RIFLE_SPEED = 1000, RIFLE_RANGE = 500, RIFLE_DAMAGE = 24;
@@ -159,7 +165,8 @@
     $("hold-name").textContent = scenario.title;
     $("hold-year").textContent = scenario.at ? scenario.year.replace(/^[A-Za-z]+ /,"") : "LEGEND";
     // The sky above the painted field is the same colour as its top edge.
-    canvas.parentElement.style.background = maps.sky(scenario, weatherNow());
+    canvas.parentElement.style.backgroundColor = maps.sky(scenario, weatherNow());
+    craterField.getContext("2d").clearRect(0,0,W,H); craters.length=0;
     $("fallen-text").textContent = scenario.fallen;
     canvas.setAttribute("aria-label",`${scenario.title} battlefield. Press 1, 2 or 3 to recruit to a lane. Hover or tap a gun position to choose a weapon, and point at enemies to fire.`);
     message(scoutReport());
@@ -176,7 +183,7 @@
       band:state.band.men.length, hero:!!state.hero};
   }
   function load(id) {
-    scenario=getScenario(id); weapons=scenario.arms; landscape=maps.background(scenario); painted=null;
+    scenario=getScenario(id); weapons=scenario.arms; landscape=maps.background(scenario); painted=null; turning=null;
     reset();
   }
   function scoutReport() {
@@ -212,7 +219,7 @@
     ui.type.textContent = `· ${state.plan.name.toUpperCase()}${modifier?` · ${modifier.name.toUpperCase()}`:""}`;
     ui.count.classList.toggle("hidden",state.phase!=="battle");
     syncCount();
-    canvas.parentElement.style.background = maps.sky(scenario, weatherNow());
+    canvas.parentElement.style.backgroundColor = maps.sky(scenario, weatherNow());
     updateSpecial();
     ui.hint.textContent = state.phase === "prep" ? `+ RECRUITS BEHIND, IMPROVES WORKS AHEAD · HOVER ${aSpot()} FOR GUNS, BAND + HERO FOR SUPPORT` : "";
     syncStart();
@@ -482,6 +489,7 @@
     if (at.x>570&&at.x<725) LANES.forEach((y,lane)=>{ if (Math.abs(at.y-y)<spread(55)) batter(lane,p.damage*SIEGE.works,p.source); });
     if (p.works && !standing()) damageFort(p.damage*SIEGE.tree*soft(),p.source);
     reactions.blast(state.fx,at.x,at.y,p.splash*.7,true); state.shake=Math.max(state.shake,4); sound("explosion",{x:at.x, rate:1.25, gain:.7});
+    crater(at.x,at.y,p.splash);
     p.life=0;
   }
   // Enemy fire meets the men of the line, nearest first.
@@ -641,6 +649,31 @@
       damageEnemy(e,damage*blastForce(off),"blast",e.x<x?-1:1,source);
     }
     reactions.blast(state.fx,x,y,radius,y>LANES[0]-45); state.shake=Math.max(state.shake,5); sound("explosion",{x});
+    crater(x,y,radius);
+  }
+  // Only high-explosive shells and bombs dig a hole: small pom-poms, grenades and air bursts don't.
+  function crater(x,y,splash) {
+    if (!(splash>=48) || y<LANES[0]-30 || x<TREE+90) return;
+    const r=clamp(splash*.28,13,32)*rand(.85,1.15);
+    // A second hit in the same spot barely changes the hole, and dense fire mustn't turn the ground black.
+    if (craters.length>=260 || craters.some(o=>Math.hypot(o.x-x,(o.y-y)*2)<Math.max(r,o.r)*.8)) return;
+    craters.push({x,y,r});
+    paintCrater(craterField.getContext("2d"),x,y+4,r);
+  }
+  function paintCrater(c,x,y,r) {
+    const oval=(color,px,py,rx,ry)=>{c.fillStyle=color;c.beginPath();c.ellipse(px,py,rx,ry,0,0,Math.PI*2);c.fill();};
+    // Thrown earth all round, a raised lip catching the light, and a dark hollow.
+    oval("rgba(96,76,48,.28)",x,y,r*1.7,r*.68);
+    for (let i=0;i<22;i++) {
+      const a=rand(0,Math.PI*2), d=rand(1,2.1)*r;
+      oval(i%3?"rgba(84,64,40,.55)":"rgba(176,150,104,.6)",x+Math.cos(a)*d,y+Math.sin(a)*d*.4,rand(1,3),rand(.8,1.8));
+    }
+    oval("#9a7f55",x,y,r*1.12,r*.45);
+    oval("#b59a6b",x,y-r*.07,r*1.02,r*.38);
+    const bowl=c.createRadialGradient(x,y+r*.05,0,x,y+r*.05,r);
+    bowl.addColorStop(0,"#2e241a"); bowl.addColorStop(.6,"#4a3a27"); bowl.addColorStop(1,"#6e5737");
+    oval(bowl,x,y+r*.02,r*.86,r*.3);
+    c.strokeStyle="rgba(214,190,140,.7)"; c.lineWidth=1.4; c.beginPath(); c.ellipse(x,y+r*.02,r*.86,r*.3,0,.15*Math.PI,.85*Math.PI); c.stroke();
   }
   function hitGround(p) {
     const y=p.floor, x=p.x-(p.y-y)*p.vx/p.vy, heavy=p.kind==="round"||p.kind==="shell";
@@ -717,7 +750,7 @@
     for (const m of staff()) {
       if (m.hp<=0) continue;
       m.melee-=dt; m.strike=Math.max(0,(m.strike||0)-dt);
-      const foe=m.melee<=0&&state.enemies.find(e=>e.hp>0 && Math.abs(e.y-m.y)<24 && Math.abs(e.x-m.x)<meleeGap(e)+3);
+      const foe=m.melee<=0&&state.enemies.find(e=>e.hp>0 && e.type!=="gun" && Math.abs(e.y-m.y)<24 && Math.abs(e.x-m.x)<meleeGap(e)+3);
       if (foe) { damageEnemy(foe,m.kind==="hero"?24:m.kind==="officer"?20:8,"melee",1,m.kind==="hero"?scenario.hero.name:"Officer and band"); sound("melee",{x:m.x}); m.melee=1.15; m.strike=STRIKE; }
     }
     const hero=state.hero;
@@ -860,10 +893,17 @@
     state.projectiles.push({x:from.x,y:from.y,px:from.x,py:from.y,vx:Math.cos(angle)*RIFLE_SPEED*1.5,vy:Math.sin(angle)*RIFLE_SPEED*1.5,kind:"rifle",hostile:true,mark:d,ground:pos.y,damage:SNIPER.damage,life:1.4,travel:0,source:"Snipers",volley:++state.volley,floor:pos.y+rand(0,12)});
     reactions.smoke(state.fx,from.x,from.y,Math.PI,.5);
     rifleShot(armyOf(e),{x:e.x, rate:.75, gain:.9});
-    e.rounds--; e.aim=rand(...SNIPER.wait); e.flash=.09;
+    e.rounds--; e.aim=rand(...SNIPER.wait); e.flash=.09; e.shotAt=state.time;
   }
+  // Seconds a rifleman needs to work his bolt, or ram home the next ball, after a shot.
+  const reloadTime = e => armies[armyOf(e)].arm==="musket" ? 2.3 : 1.35;
   function openFire(e,dt,line) {
-    if (e.type!=="infantry"&&e.type!=="armored" || e.mounted || e.rounds===0 || e.x>W-40) return false;
+    if (e.type!=="infantry"&&e.type!=="armored" || e.mounted || e.x>W-40) return false;
+    // After his last round he still works the action before he charges.
+    if (e.rounds===0) {
+      if (!(state.time-e.shotAt<reloadTime(e))) return false;
+      e.stance="aim"; return true;
+    }
     const army=armies[armyOf(e)];
     if (army.zulu ? !isZuluGunner(e) : army.irregular && !army.firearms) return false;
     e.range??=rand(...VOLLEY.range);
@@ -883,7 +923,7 @@
     state.projectiles.push({x:from.x,y:from.y,px:from.x,py:from.y,vx:Math.cos(angle)*RIFLE_SPEED,vy:Math.sin(angle)*RIFLE_SPEED,kind:"rifle",hostile:true,ground:pos.y,damage:VOLLEY.damage,life:1.4,travel:0,source:"Enemy rifles",volley:++state.volley,floor:pos.y+rand(0,12)});
     reactions.smoke(state.fx,from.x,from.y,Math.PI,.4);
     rifleShot(armyOf(e),{x:e.x, rate:.92, gain:.7});
-    e.rounds--; e.aim=rand(1.2,1.9); e.flash=.09;
+    e.rounds--; e.aim=reloadTime(e)+rand(.2,.7); e.flash=.09; e.shotAt=state.time;
     return true;
   }
   // Some men go down on one knee to shoot.
@@ -1368,7 +1408,9 @@
     if(body.part==="horse") {
       const middle=14*(body.scale||1);
       c.translate(x,y-body.z-middle);c.rotate(body.rot);c.translate(0,middle);
-      drawFallenHorse(c,0,0,{...look,fall:body.fall,progress:body.age/horseFalls[body.fall].time});
+      drawFallenHorse(c,0,0,{...look,fall:body.fall,lost:body.lost,progress:body.age/horseFalls[body.fall].time});
+    } else if(body.part==="horsepiece") {
+      c.translate(x,y-body.z-4);c.rotate(body.rot);drawHorsePart(c,body.army,body.piece,body.scale);
     } else if(body.part==="bolt") {
       // The riderless horse gallops off, sometimes with its rider still caught in the stirrup.
       c.translate(x,y);
@@ -1412,8 +1454,15 @@
     ctx.save();
     if(state.shake>0)ctx.translate(rand(-state.shake,state.shake),rand(-state.shake,state.shake));
     const weather=weatherNow();
-    if (weather!==painted) { painted=weather; landscape=maps.background(scenario,weather); }
-    ctx.drawImage(landscape,0,0);
+    if (weather!==painted) {
+      turning={landscape, weather:painted, at:performance.now()};
+      painted=weather; landscape=maps.background(scenario,weather);
+    }
+    const turned=turning?clamp((performance.now()-turning.at)/WEATHER_TURN,0,1):1;
+    if (turned>=1) turning=null;
+    if (turning) { ctx.drawImage(turning.landscape,0,0); ctx.globalAlpha=turned; }
+    ctx.drawImage(landscape,0,0); ctx.globalAlpha=1;
+    ctx.drawImage(craterField,0,0);
     maps.ambient(ctx,scenario,state.time,weather);
     for(const shot of state.barrage) drawIncoming(ctx,shot,true);
     for(const slice of walls.slices(scenario.theme,maps.material(scenario.theme),state.health))slice.draw(ctx);
@@ -1461,7 +1510,8 @@
       ctx.save();ctx.translate(hat.x,hat.y);ctx.rotate(state.time*hat.spin);
       ellipse(ctx,0,2,9,3,"#2a241e");ctx.fillStyle=hat.color;ctx.fillRect(-5,-6,10,8);ctx.restore();
     }
-    drawWeather();
+    if (turning) drawWeather(turning.weather,1-turned);
+    drawWeather(weather,turned);
     drawControls();
     drawChampionBar();
     if(state.party) drawVictoryTitle();
@@ -1586,7 +1636,7 @@
     const pose=state.party&&!e.moving?"cheer":e.type!=="sapper"?e.stance:e.strike||e.atWall||e.cutting?"dig":e.aim<.6&&e.bombs>0&&!e.moving?"throw":"carry";
     if(e.type==="officer"&&!state.party) drawRally(e);
     if(e.appear) ctx.globalAlpha=1-e.appear/APPEAR;
-    drawUnit(e,e.x,e.y,{army:armyOf(e),kind,pose,mounted:e.mounted,kneel:pose==="aim"&&(sniping||kneels(e)),rifle:!state.party&&!e.storm&&!e.atWall&&(e.type==="sniper"||isZuluGunner(e)),charging:pose===undefined&&((e.charging&&moving)||(e.atWall&&!e.mounted)),moving,facing,hit:e.hit,flash:e.flash>0?1:0,scale,stab:stabbing(e)});
+    drawUnit(e,e.x,e.y,{army:armyOf(e),kind,pose,since:pose==="aim"&&e.shotAt!==undefined?state.time-e.shotAt:undefined,mounted:e.mounted,kneel:pose==="aim"&&(sniping||kneels(e)),rifle:!state.party&&!e.storm&&!e.atWall&&(e.type==="sniper"||isZuluGunner(e)),charging:pose===undefined&&((e.charging&&moving)||(e.atWall&&!e.mounted)),moving,facing,hit:e.hit,flash:e.flash>0?1:0,scale,stab:stabbing(e)});
     ctx.globalAlpha=1;
     if(state.party) return;
     if(sniping) drawHide(e);
@@ -1632,10 +1682,10 @@
     ctx.restore();
   }
   const darkness=document.createElement("canvas"); darkness.width=W/4; darkness.height=H/4;
-  function drawWeather() {
-    const modifier=state.plan.modifier;
-    if(state.phase!=="battle"||!modifier)return;
-    if(modifier==="night") {
+  function drawWeather(weather,strength) {
+    if(!weather||strength<=0)return;
+    ctx.save();ctx.globalAlpha=strength;
+    if(weather==="night") {
       // A dark veil with holes cut by lanterns, muzzle flashes and shell bursts.
       const c=darkness.getContext("2d");
       c.globalCompositeOperation="source-over";c.clearRect(0,0,W/4,H/4);c.fillStyle="rgba(10,18,44,.64)";c.fillRect(0,0,W/4,H/4);
@@ -1651,21 +1701,22 @@
       for(const p of state.fx.puffs) if(p.ring) light(p.x,p.y,300);
       if(state.aim.active) light(state.aim.x,state.aim.y,190,.85);
       ctx.drawImage(darkness,0,0,W,H);
-    } else if(modifier==="fog") {
-      const tone=weatherNow()==="dust"?"212,188,146":"226,229,220";
+    } else if(weather==="fog"||weather==="dust") {
+      const tone=weather==="dust"?"212,188,146":"226,229,220";
       const g=ctx.createLinearGradient(700,0,W,0);g.addColorStop(0,`rgba(${tone},0)`);g.addColorStop(.55,`rgba(${tone},.62)`);g.addColorStop(1,`rgba(${tone},.9)`);
       const near=LANES[0]-15;
       ctx.fillStyle=g;
       // The bank thins out upward, so it has no hard edge against the hills.
-      for(let i=0;i<14;i++){ctx.globalAlpha=(i+1)/15;ctx.fillRect(700,near-190+i*9,W-700,9);}
-      ctx.globalAlpha=1;ctx.fillRect(700,near-64,W-700,H-near+64);
+      for(let i=0;i<14;i++){ctx.globalAlpha=(i+1)/15*strength;ctx.fillRect(700,near-190+i*9,W-700,9);}
+      ctx.globalAlpha=strength;ctx.fillRect(700,near-64,W-700,H-near+64);
       for(let i=0;i<9;i++) ellipse(ctx,800+((i*211+state.time*14)%1100),near+(i*67)%(670-near),130,30,`rgba(${tone},.3)`);
-    } else if(modifier==="rain") {
+    } else if(weather==="rain") {
       ctx.fillStyle="rgba(48,62,86,.2)";ctx.fillRect(0,0,W,H);
       ctx.strokeStyle="rgba(214,226,240,.55)";ctx.lineWidth=1.2;ctx.beginPath();
       for(let i=0;i<220;i++){const x=(i*137+state.time*220)%(W+100)-50,y=(i*311+state.time*900)%H;ctx.moveTo(x,y);ctx.lineTo(x-5,y+20);}
       ctx.stroke();
     }
+    ctx.restore();
   }
   function frame(timestamp) {
     const dt=last?Math.min((timestamp-last)/1000,.05):0;last=timestamp;

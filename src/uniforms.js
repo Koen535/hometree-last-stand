@@ -281,13 +281,26 @@ window.HometreeUniforms = (() => {
     flags[army.flag] = canvas;
   }
 
+  // How cloth hangs and billows at u (0 at the hoist, 1 at the fly): a long swell with a quicker ripple over it,
+  // both growing towards the free end, which also droops a little.
+  const cloth = (u, phase, height) => u * height * (Math.sin(phase - u * 6.5) * .14 + Math.sin(phase * 1.7 - u * 13) * .05 + u * .08);
+
   function drawFlag(c, army, x, y, width, height, phase) {
     const image = flags[armies[army].flag];
     if (!image) return;
-    const slices = 10, source = 60 / slices, step = width / slices;
+    const slices = 18, source = 60 / slices, step = width / slices;
+    let left = x;
     for (let i = 0; i < slices; i++) {
-      const wave = Math.sin(phase - i * .7) * height * .11 * (i / slices);
-      c.drawImage(image, i * source, 0, source, 40, x + i * step, y + wave, step + .4, height);
+      const u = i / slices, y0 = cloth(u, phase, height), y1 = cloth((i + 1) / slices, phase, height);
+      const slope = (y1 - y0) / step, w = step / Math.sqrt(1 + slope * slope * .6), swell = 1 + Math.sin(phase - u * 6.5 + 1.2) * .04 * u;
+      // Each strip is sheared to meet its neighbours, then lit or shaded by the way it turns.
+      c.save(); c.transform(1, (y1 - y0) / w, 0, 1, left, y + y0);
+      c.drawImage(image, i * source, 0, source, 40, 0, 0, w + .5, height * swell);
+      const fold = Math.max(-1, Math.min(1, slope * 1.8)) * Math.min(1, u * 3);
+      c.fillStyle = fold > 0 ? `rgba(20,14,8,${fold * .34})` : `rgba(255,250,232,${-fold * .26})`;
+      c.fillRect(0, 0, w + .2, height * swell);
+      c.restore();
+      left += w;
     }
   }
 
@@ -295,7 +308,7 @@ window.HometreeUniforms = (() => {
   function drawStandard(c, army, x, y, width, height, phase) {
     const a = armies[army];
     if (a.flag) return drawFlag(c, army, x, y, width, height, phase);
-    const sway = i => Math.sin(phase - i * .9) * height * .09 * (i / 5);
+    const sway = i => cloth(i / 5, phase, height);
     const band = (colour, top, depth) => shape(c, colour, [
       ...[0,1,2,3,4,5].flatMap(i => [x + width * i / 5, y + height * top + sway(i)]),
       ...[5,4,3,2,1,0].flatMap(i => [x + width * i / 5, y + height * (top + depth) + sway(i)])]);
@@ -482,7 +495,12 @@ window.HometreeUniforms = (() => {
     if (grip === grips.throat || grip === grips.chest) oval(c, "#a8261d", 2, grip === grips.throat ? -29 : -21, 2.6, 2);
   }
 
-  function warrior(c, a, kind, walk, hit, charging, firearm, flash, stab, cheer, unarmed) {
+  // An attacker's firearm: levelled until he has fired, then recoil and reloading. since = seconds after his shot.
+  function firing(c, a, flash, since, weapon) {
+    if (since < Infinity) boltRifle(c, a, since, weapon); else aimedRifle(c, a, flash, weapon);
+  }
+
+  function warrior(c, a, kind, walk, hit, charging, firearm, flash, stab, cheer, unarmed, since) {
     const skin = hit > 0 ? "#c98f72" : a.coat;
     const veteran = kind === "armored" || kind === "flag" || kind === "captain";
     for (const [hip, foot] of [[-2.5, -4 + walk], [2.5, 4 - walk]]) {
@@ -511,7 +529,7 @@ window.HometreeUniforms = (() => {
     }
     if (firearm) { // a Martini-Henry at the shoulder, the shield slung low
       oval(c, "#4a3326", -7, -18, 4.5, 11); oval(c, "#e6dcc4", -7, -21, 1.8, 3);
-      aimedRifle(c, {coat:skin, skin}, flash, "martini");
+      firing(c, {coat:skin, skin}, flash, since, "martini");
       return;
     }
     // Spear drawn back, or thrust forward at the charge and in the stab.
@@ -547,7 +565,7 @@ window.HometreeUniforms = (() => {
   }
 
   // Lakota and Cheyenne: fringed buckskin, braids and eagle feathers, with repeating rifle, lance or war club.
-  function plains(c, a, kind, walk, hit, charging, flash, stab, cheer, unarmed) {
+  function plains(c, a, kind, walk, hit, charging, flash, stab, cheer, unarmed, pose, since, weapon) {
     if (kind !== "cavalry") legs(c, a, walk, false);
     const coat = hit > 0 ? "#f1d3bd" : kind === "armored" ? "#8e4a34" : a.coat;
     shape(c, coat, [-5.5,-30, 5.5,-30, 6.5,-13, -6.5,-13]);
@@ -589,6 +607,8 @@ window.HometreeUniforms = (() => {
       stroke(c, coat, 3.6, -2, -27, 7, -32); oval(c, a.skin, 7, -32, 2, 2);
       stroke(c, "#6b4a2d", 2, 4, -27, 15, -40); oval(c, "#77756a", 15, -40, 4, 3.4); feather(c, 5, -27, -6, 6);
       c.restore();
+    } else if (pose === "aim") {
+      firing(c, {...a, coat}, flash, since, weapon);
     } else {
       rifle(c, {...a, coat}, flash);
     }
@@ -651,7 +671,7 @@ window.HometreeUniforms = (() => {
   }
 
   // Irregulars fight in their own clothes with spear and broadsword; some shoot first and draw steel for the charge.
-  function irregular(c, a, kind, walk, hit, charging, pose, beat, stab, flash, cheer, unarmed, firearm) {
+  function irregular(c, a, kind, walk, hit, charging, pose, beat, stab, flash, cheer, unarmed, firearm, since, weapon) {
     if (kind !== "cavalry") legs(c, a, walk, false);
     const coat = hit > 0 ? "#f1d3bd" : a.coat;
     shape(c, coat, [-5.5,-30, 5.5,-30, 7,-10, -7,-10]);
@@ -671,7 +691,7 @@ window.HometreeUniforms = (() => {
       return;
     }
     if ((a.firearms || firearm || pose === "aim") && !charging && stab === undefined && (kind === "infantry" || kind === "armored")) {
-      if (pose === "aim") aimedRifle(c, {coat}, flash); else rifle(c, {coat}, flash);
+      if (pose === "aim") firing(c, {coat, skin:a.skin}, flash, since, weapon); else rifle(c, {coat}, flash);
       return;
     }
     stroke(c, coat, 3.6, -2, -27, 4 + reach, -23); oval(c, a.skin, 5 + reach, -23, 2, 2);
@@ -913,12 +933,12 @@ window.HometreeUniforms = (() => {
     const armored = kind === "armored", reach = thrust(stab);
     weapon = weapon || a.arm;
     if (a.zulu) {
-      warrior(c, a, kind, walk, hit, charging, firearm, flash, stab, cheer, unarmed);
+      warrior(c, a, kind, walk, hit, charging, firearm, flash, stab, cheer, unarmed, since);
       if (a.general) { shape(c, "#d59b35", [-6,-29, -13,-10, -4,-14]); for (const x of [-4, 0, 4]) stroke(c, "#c3302a", 2.4, x, -39, x - 3, -51); }
       return;
     }
-    if (a.irregular) return irregular(c, a, kind, walk, hit, charging, pose, beat, stab, flash, cheer, unarmed, firearm);
-    if (a.plains) return plains(c, a, kind, walk, hit, charging, flash, stab, cheer, unarmed);
+    if (a.irregular) return irregular(c, a, kind, walk, hit, charging, pose, beat, stab, flash, cheer, unarmed, firearm, since, weapon);
+    if (a.plains) return plains(c, a, kind, walk, hit, charging, flash, stab, cheer, unarmed, pose, since, weapon);
     if (kind !== "cavalry") legs(c, a, walk, kneel);
     if (kind === "piper") {
       shape(c, "#263e39", [-7,-17, 7,-17, 9,-7, -9,-7]);
@@ -972,7 +992,7 @@ window.HometreeUniforms = (() => {
         stroke(c, "#d9dcd4", 1.8, 10, -31, 24, -46); stroke(c, "#d4ad51", 2.6, 7, -32, 12, -28);
       }
       else if (charging) bayonet(c, a, 0, weapon);
-      else if (pose === "aim") aimedRifle(c, a, flash, weapon);
+      else if (pose === "aim") firing(c, a, flash, since, weapon);
       else if (pose === "ready") bayonet(c, a, 0, weapon);
       else rifle(c, a, flash, weapon);
     }
@@ -1025,7 +1045,7 @@ window.HometreeUniforms = (() => {
   };
 
   /** A falling or fallen horse; progress runs from 0 (hit) to 1 (at rest). */
-  function drawFallenHorse(c, x, y, {army, seed = 0, facing = -1, fall, progress, scale = 1}) {
+  function drawFallenHorse(c, x, y, {army, seed = 0, facing = -1, fall, progress, scale = 1, lost}) {
     const a = armies[army], {through} = horseFalls[fall];
     const at = Math.min(.999, Math.max(0, progress)) * (through.length - 1), step = Math.floor(at);
     const ease = (at - step) ** (step ? 2 : 1.4), from = horsePoses[through[step]], to = horsePoses[through[step + 1]];
@@ -1035,6 +1055,11 @@ window.HometreeUniforms = (() => {
     const hide = a.horse, hips = [[-13,3], [-7,5], [9,5], [15,3]];
     const leg = i => {
       const [sx, sy] = on(...hips[i]), [kx, ky, fx, fy] = legs.slice(i * 4, i * 4 + 4);
+      if (lost === (i < 2 ? "hind" : "fore")) { // torn off above the knee
+        const mx = sx + (kx - sx) * .5, my = sy + (ky - sy) * .5;
+        stroke(c, hide, 4.2, sx, sy, mx, my); oval(c, "#6e1512", mx, my, 2.8, 2.8); oval(c, "#a8261d", mx, my, 1.5, 1.5);
+        return;
+      }
       stroke(c, hide, 4.2, sx, sy, kx, ky); stroke(c, hide, 3, kx, ky, fx, fy); stroke(c, "#211c18", 3.6, fx, fy, fx + 2, fy);
     };
     c.save(); c.translate(x, y); c.scale(facing * SCALE * scale, SCALE * scale); c.lineCap = "round";
@@ -1042,15 +1067,37 @@ window.HometreeUniforms = (() => {
     leg(0); leg(2);
     c.fillStyle = hide; c.beginPath();     c.ellipse(bx, by, 19, 10, r, 0, TAU); c.fill();
     if (a.pinto && !a.general && Math.floor(seed) % 3) for (const [dx, dy, size] of [[-9,-1,7], [7,3,5]]) oval(c, "#efe8d8", ...on(dx, dy), size, size * .75);
-    shape(c, hide, [...on(8,-7), hx, hy - 3, hx + 5, hy + 2, ...on(19,3)]);
-    stroke(c, "#2a211b", 3, ...on(12,-8), hx - 1, hy - 2);
-    stroke(c, hide, 8, hx + 1, hy, nx - (nx - hx) * .3, ny - (ny - hy) * .3); stroke(c, hide, 5.5, hx + 1, hy, nx, ny);
-    shape(c, hide, [hx - 2, hy - 2, hx - 1, hy - 8, hx + 3, hy - 3]);
-    stroke(c, "#1b1714", 1.4, hx + 4, hy + 1, hx + 6, hy + 2);
+    if (lost === "head") { // a ragged stump of neck
+      const [sx, sy] = on(12,-3), mx = sx + (hx - sx) * .45, my = sy + (hy - sy) * .45;
+      stroke(c, hide, 9, sx, sy, mx, my); oval(c, "#6e1512", mx, my, 4.6, 4.6); oval(c, "#b02a1f", mx, my, 2.6, 2.6);
+      oval(c, "#e8d9c4", mx, my, 1, 1);
+      for (const [dx, dy] of [[5,-2], [6,3], [2,6]]) stroke(c, "#8f1e17", 1.4, mx, my, mx + dx, my + dy);
+    } else {
+      shape(c, hide, [...on(8,-7), hx, hy - 3, hx + 5, hy + 2, ...on(19,3)]);
+      stroke(c, "#2a211b", 3, ...on(12,-8), hx - 1, hy - 2);
+      stroke(c, hide, 8, hx + 1, hy, nx - (nx - hx) * .3, ny - (ny - hy) * .3); stroke(c, hide, 5.5, hx + 1, hy, nx, ny);
+      shape(c, hide, [hx - 2, hy - 2, hx - 1, hy - 8, hx + 3, hy - 3]);
+      stroke(c, "#1b1714", 1.4, hx + 4, hy + 1, hx + 6, hy + 2);
+    }
     // Saddle cloth in the army's colour.
     shape(c, a.cavalry, [...on(-9,-10), ...on(5,-10), ...on(7,0), ...on(-11,0)]);
     stroke(c, "#3a2b1e", 2.4, ...on(-7,-10), ...on(3,-10));
     leg(1); leg(3);
+    c.restore();
+  }
+
+  // A horse's severed head or leg, centred on the origin.
+  function drawHorsePart(c, army, piece, scale = 1) {
+    const hide = armies[army].horse;
+    c.save(); c.scale(SCALE * scale, SCALE * scale); c.lineCap = "round";
+    if (piece === "head") {
+      stroke(c, hide, 9, -9, -2, 0, 0); shape(c, hide, [-3,-5, 4,-4, 13,3, 10,6, 0,3]);
+      shape(c, hide, [-3,-4, -3,-10, 2,-5]); stroke(c, "#2a211b", 3, -10, -6, 1, -5);
+      oval(c, "#1b1714", 5, -1, 1, 1); oval(c, "#6e1512", -10, -2, 3, 4.6); oval(c, "#b02a1f", -10, -2, 1.6, 2.6);
+    } else {
+      stroke(c, hide, 4.2, -10, -1, -1, 1); stroke(c, hide, 3, -1, 1, 9, -1); stroke(c, "#211c18", 3.6, 9, -1, 11, -1);
+      oval(c, "#6e1512", -10, -1, 2.6, 2.6); oval(c, "#b02a1f", -10, -1, 1.4, 1.4);
+    }
     c.restore();
   }
 
@@ -1292,5 +1339,5 @@ window.HometreeUniforms = (() => {
     return (kind === "flag" ? (mounted ? 96 : 82) : mounted || kind === "cavalry" ? 72 : kind === "captain" ? 64 : 56) * SCALE;
   }
 
-  return {armies, cycle, SCALE, carried, drawDropped, drawSoldier, drawCrewman, drawLongArm, drawGrenade, drawFallenHorse, horseFalls, drawFlag, drawStandard, healthBarHeight};
+  return {armies, cycle, SCALE, carried, drawDropped, drawSoldier, drawCrewman, drawLongArm, drawGrenade, drawFallenHorse, drawHorsePart, horseFalls, drawFlag, drawStandard, healthBarHeight};
 })();
