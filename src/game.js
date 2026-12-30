@@ -113,7 +113,8 @@
   const RIFLE_SPEED = 1000, RIFLE_RANGE = 500, RIFLE_DAMAGE = 24;
   // Positions firing small arms; like the riflemen they can't harm a shielded gun.
   const SMALL_ARMS = new Set(["squad","scout","sharps","colts"]);
-  const BARRAGE_FLIGHT = .9;
+  // Seconds a barrage shell is in sight, and how long its whistle lasts before it lands.
+  const BARRAGE_FLIGHT = .75, BARRAGE_WHISTLE = 1.2;
   // Blasts weaken towards their edge: full force within this share of the radius, this much at the rim.
   const FALLOFF = {core:.4, edge:.5};
   let state, last = 0, popup = null, menuTimer;
@@ -230,7 +231,7 @@
   const SMOKELESS=new Set(["mosin","gewehr98","mauser","enfield","arisaka","lebel"]), BOLTS=new Set([...SMOKELESS,"dreyse","chassepot","berdan"]);
   function rifleShot(army,options) {
     const arm=armies[army]?.arm;
-    sound(SMOKELESS.has(arm)?"smokeless":"rifle",options);
+    sound(arm==="mosin"?"mosin":SMOKELESS.has(arm)?"smokeless":"rifle",options);
     if (BOLTS.has(arm) && Math.random()<.12) sound("bolt",{x:options.x,delay:.45});
   }
   function updateMusic() {
@@ -258,6 +259,15 @@
       call.stop(); return false;
     });
   }
+  // Wind all day, birds by daylight that fall quiet under fire, and crickets by night.
+  function countryside() {
+    const weather=weatherNow(), night=weather==="night";
+    return {
+      wind:weather==="dust"||weather==="rain"?1:.55,
+      birds:night?0:(state.phase==="battle"?.35:1)*(weather?.5:1),
+      crickets:night?1:0
+    };
+  }
   // Marching, galloping and shouting follow how many attackers are on the field.
   function updateAmbience(dt) {
     let foot=0, horse=0, total=0, cryX=0;
@@ -268,7 +278,7 @@
     }
     const charging=state.phase==="battle"&&!!state.plan.shout;
     const level=(count,full)=>count?Math.min(1,.3+.7*count/full):0;
-    audio.ambience({march:level(foot,50),gallop:level(horse,18),crowd:level(total,90)*(charging?1:.7)},charging?1.45:1.1);
+    audio.ambience({march:level(foot,50),gallop:level(horse,18),crowd:level(total,90)*(charging?1:.7),...countryside()},charging?1.45:1.1);
     state.cryClock-=dt;
     if (total>8 && state.cryClock<=0) { sound("charge",{x:cryX/total}); state.cryClock=charging?rand(4,6):rand(9,14); }
     state.callClock-=dt;
@@ -572,7 +582,8 @@
     reactions.smoke(state.fx,from.x,from.y,smokeAngle,w.smoke);
     if (w.mechanic!=="bullets") state.shake=Math.max(state.shake,1.5);
     const [name,rate]=w.sound;
-    sound(name,{x:branch.x,rate});
+    // Rifle squads with smokeless powder crack rather than boom.
+    sound(name==="rifle"&&w.smoke<.3?"smokeless":name,{x:branch.x,rate});
   }
   // Sends one discharge on its way. Guns of both sides fire through here, so their shot behaves alike.
   function launch(w,from,target,floor,tag) {
@@ -636,6 +647,7 @@
     reactions.impact(state.fx,x,y,heavy?4:1,Math.sign(p.vx));
     if (heavy) state.shake=Math.max(state.shake,3);
     sound(heavy?"thud":"dirt",{x});
+    if (!heavy && Math.random()<.1) sound("ricochet",{x});
   }
   function updateProjectiles(dt) {
     let line;
@@ -661,6 +673,8 @@
         reactions.smoke(state.fx,p.px,p.py,Math.atan2(-p.vy,-p.vx),.12);
       }
       if (p.hostile) {
+        // Enemy bullets whizz past as they reach the defences.
+        if (p.kind!=="shell" && !p.whizzed && p.x<TREE+450) { p.whizzed=true; if (Math.random()<.6) sound("whiz",{x:p.x}); }
         line??=defendersOnField().map(d=>({d, pos:positionOf(d)})).sort((a,b)=>b.pos.x-a.pos.x);
         if (p.kind!=="shell") strikeLine(p,line);
         continue;
@@ -684,7 +698,7 @@
         if (Math.abs(e.x-hitX)<(gun?30*PIECES[e.kind].size*gunSize():15*big) && Math.abs((e.y-20*big-(e.z||0))-hitY)<(e.mounted?27:20)*big) {
           e.volleyHits.add(p.volley);
           const falloff=p.kind==="pellet"?pelletForce(p):1;
-          damageEnemy(e,p.damage*falloff,p.kind==="rifle"?"bullet":p.kind,1,p.source); sound("flesh",{x:e.x});
+          damageEnemy(e,p.damage*falloff,p.kind==="rifle"?"bullet":p.kind,1,p.source); sound(gun&&p.kind!=="round"?"ricochet":"flesh",{x:e.x});
           // Solid shot ploughs on through the ranks and machine-gun rounds pass into a second man; the rest stop in the man they hit.
           if ((p.pierced=(p.pierced||0)+1) >= (p.kind==="round"?6:p.pierce||1) || gun) { p.life=0; break; }
         }
@@ -1143,7 +1157,7 @@
       sound("charge",{x:600}); state.shake=4;
     } else {
       const x=state.aim.active?Math.max(TREE+110,state.aim.x):1050;
-      for (let i=0;i<14;i++) state.barrage.push({x:x+rand(-220,220), y:rand(LANES[0]-10,645), t:BARRAGE_FLIGHT+i*.2});
+      for (let i=0;i<14;i++) state.barrage.push({x:x+rand(-220,220), y:rand(LANES[0]-10,645), t:BARRAGE_WHISTLE+i*.2});
       sound("fieldgun",{x:200,rate:.6});
     }
     state.special=SPECIAL_COOLDOWN; message(`${scenario.special.name}!`); updateSpecial();
@@ -1151,7 +1165,11 @@
   // Off-map fire: the player's barrage and grenades in flight.
   function updateSupport(dt) {
     state.special=Math.max(0,state.special-dt); state.rapid=Math.max(0,state.rapid-dt);
-    for (const shot of state.barrage) { shot.t-=dt; if (shot.t<=0) explode(shot.x,shot.y,130,78,scenario.special.name); }
+    for (const shot of state.barrage) {
+      shot.t-=dt;
+      if (!shot.heard && shot.t<=BARRAGE_WHISTLE) { shot.heard=true; sound("incoming",{x:shot.x}); }
+      if (shot.t<=0) explode(shot.x,shot.y,130,78,scenario.special.name);
+    }
     state.barrage=state.barrage.filter(shot=>shot.t>0);
     for (const g of state.grenades) flyGrenade(g,dt);
     state.grenades=state.grenades.filter(g=>!g.done);
@@ -1236,15 +1254,24 @@
     c.fillStyle="#ba9154"; c.fillRect(-6,-4,2,8);
     c.restore();
   }
-  // Heavy shells plunge in from behind the fort onto the spot where they burst.
-  function drawIncoming(c,shot) {
+  // Heavy shells are fired from far behind the fort: up over its roofs and hard down into the ground.
+  // Until they have cleared it they are drawn behind the fort.
+  function drawIncoming(c,shot,behind) {
     if (shot.t>BARRAGE_FLIGHT) return;
-    const p=1-shot.t/BARRAGE_FLIGHT, fall=620, back=260;
-    const x=shot.x-back*(1-p), y=shot.y-fall*(1-p**1.6), vx=back, vy=fall*1.6*p**.6;
+    const p=1-shot.t/BARRAGE_FLIGHT;
+    const from={x:-120,y:330}, over={x:shot.x*.45,y:-170};
+    const at=u=>({x:(1-u)**2*from.x+2*(1-u)*u*over.x+u*u*shot.x, y:(1-u)**2*from.y+2*(1-u)*u*over.y+u*u*shot.y});
+    const u=p**1.15, head=at(u);
+    if ((head.x<TREE+120)!==behind) return;
     ellipse(c,shot.x,shot.y,8+22*p,3+6*p,`rgba(30,30,20,${.1+.3*p})`);
-    const angle=Math.atan2(vy,vx);
-    line(c,x-Math.cos(angle)*90,y-Math.sin(angle)*90,x,y,"#ece5cc55",5);
-    c.save(); c.translate(x,y); c.scale(1.8,1.8); drawShell(c,{x:0,y:0,vx,vy}); c.restore();
+    let last=at(Math.max(0,u-.16));
+    for (let i=1;i<=6;i++) {
+      const next=at(Math.max(0,u-.16*(1-i/6)));
+      line(c,last.x,last.y,next.x,next.y,`rgba(240,233,210,${i*.11})`,2+i);
+      last=next;
+    }
+    const before=at(Math.max(0,u-.02));
+    c.save(); c.translate(head.x,head.y); c.scale(2,2); drawShell(c,{x:0,y:0,vx:head.x-before.x,vy:head.y-before.y}); c.restore();
   }
   function drawDefences() {
     const forest=scenario.theme==="forest";
@@ -1388,6 +1415,7 @@
     if (weather!==painted) { painted=weather; landscape=maps.background(scenario,weather); }
     ctx.drawImage(landscape,0,0);
     maps.ambient(ctx,scenario,state.time,weather);
+    for(const shot of state.barrage) drawIncoming(ctx,shot,true);
     for(const slice of walls.slices(scenario.theme,maps.material(scenario.theme),state.health))slice.draw(ctx);
     drawDefences();
     reactions.drawStains(ctx,state.fx);
@@ -1422,7 +1450,7 @@
       ctx.beginPath();ctx.moveTo(p.px,p.py);ctx.lineTo(p.x,p.y);ctx.stroke();
     }
     for(const t of state.tracers) line(ctx,t.x1,t.y1,t.x2,t.y2,"#f8e7aecc",1.5);
-    for(const shot of state.barrage) drawIncoming(ctx,shot);
+    for(const shot of state.barrage) drawIncoming(ctx,shot,false);
     for(const g of state.grenades) {
       ellipse(ctx,g.x,g.y,6,2,"#2f3a2455");
       ctx.save();ctx.translate(g.x,g.y-(g.t>0?g.z:4));ctx.scale(figureSize()*1.2,figureSize()*1.2);

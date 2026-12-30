@@ -101,9 +101,6 @@ def add(group, *clips, peak=.9, low=35):
     bank[group] = [normal(band(c, low), peak) for c in clips]
 
 
-powder = load("Black Powder.wav")
-add("rifle", cut(powder, .66, .1), cut(powder, .66, .8), cut(powder, .66, 1.5),
-    cut(load("M_26P.wav"), 1.0, 1.0), cut(load("B_24P.wav"), 1.0, 1.2))
 add("machinegun", cut(load("L_17P.wav"), .26, .5), cut(load("L_23P.wav"), .26, .5),
     cut(load("B_24P.wav"), .26, 1.2), low=90)
 add("canister", mix((cut(load("K_17P.wav"), 1.4, .8), 1), (cut(load("cannon_04.ogg"), .9), .7)),
@@ -123,10 +120,6 @@ add("dirt", *[band(resample(s, 1.5), 350, 9000) for s in sand[:4]], peak=.7)
 debris = load("cannon_hit_wall_no_splash.ogg")
 add("thud", *[mix((band(resample(cut(debris, 1.0), r), 30, 2200), 1), (resample(sand[i], .6), .7))
               for i, r in enumerate((.8, .95))])
-add("flesh", *[mix((band(resample(sand[i], .75), 60, 1100), 1), (band(load(f"hit_0{i + 1}.ogg"), 60, 1500), .7))
-               for i in range(3)], peak=.8)
-add("melee", *[mix((cut(load(f"metal_{n}.ogg"), .35), .6), (band(resample(sand[i], .8), 60, 1200), 1))
-               for i, n in enumerate(("02", "04", "05"))], peak=.7)
 
 grunts = segments(load("death pain grunts.wav"))
 screams = [cut(load(f"slightscream-{i:02}.flac"), .8, fade=.2) for i in range(1, 16)]

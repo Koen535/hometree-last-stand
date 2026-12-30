@@ -35,16 +35,30 @@ Recordings from Wikimedia Commons and the Internet Archive, as noted below. `too
 
 ## Sound effects
 
-All recordings are used under [CC0](https://creativecommons.org/publicdomain/zero/1.0/) (public domain dedication), as listed on OpenGameArt when downloaded. Attribution is not required; it is given here with thanks. `tools/build_sounds.py` trims, filters, layers and re-encodes them into `src/sound-bank.js`.
+All recordings are used under [CC0](https://creativecommons.org/publicdomain/zero/1.0/) (public domain dedication), as listed on the source site when downloaded. Attribution is not required; it is given here with thanks.
+
+`tools/build_field.py` downloads the recordings below from [Freesound](https://freesound.org/), trims them and packs them into `src/field-bank.js`:
+
+| Used for | Recordings (Freesound id, uploader) |
+|---|---|
+| Black-powder rifles | [438579](https://freesound.org/s/438579/) craigsmith, [234869](https://freesound.org/s/234869/) mlsulli, [662875](https://freesound.org/s/662875/) alppdcjr12 |
+| Smokeless rifles | [450853](https://freesound.org/s/450853/) kyles (Lee-Enfield), [486063](https://freesound.org/s/486063/) craigsmith |
+| Bullets whizzing and ricocheting | [855248](https://freesound.org/s/855248/) qubodup, [886465](https://freesound.org/s/886465/) harrisonlace, [730351](https://freesound.org/s/730351/) GO_s0unds123, [30932](https://freesound.org/s/30932/) aust_paul |
+| Steel on steel | [326868](https://freesound.org/s/326868/) JohnBuhr, [364531](https://freesound.org/s/364531/) Christopherderp, [471095](https://freesound.org/s/471095/) spycrah |
+| Stabs and hits | [399616](https://freesound.org/s/399616/) SoundsForHim, [870739](https://freesound.org/s/870739/) CHallSmith, [411122](https://freesound.org/s/411122/) vdovitsky |
+| Incoming shell | [486026](https://freesound.org/s/486026/) craigsmith |
+| Wind, night crickets | [215853](https://freesound.org/s/215853/) and [479041](https://freesound.org/s/479041/) felix.blume |
+| Birdsong | [547901](https://freesound.org/s/547901/) nicotep |
+
+`tools/build_sounds.py` trims, filters, layers and re-encodes these OpenGameArt packs into `src/sound-bank.js`.
 
 | Used for | Pack | Submitted by |
 |---|---|---|
-| Rifles, machine guns, canister | [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library) | bart |
-| Rifles | [Gunshots](https://opengameart.org/content/gunshots) | kurt |
+| Machine guns, canister | [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library) | bart |
 | Cannon fire, earth impacts | [Battle at sea](https://opengameart.org/content/battle-at-sea) | Thimras |
 | Artillery, explosions, air bursts | [25 CC0 bang / firework SFX](https://opengameart.org/content/25-cc0-bang-firework-sfx) | rubberduck |
 | Explosions | [Muffled distant explosion](https://opengameart.org/content/muffled-distant-explosion) | NenadSimic |
-| Hits, melee, wood | [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx) | rubberduck |
+| Wood | [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx) | rubberduck |
 | Ground impacts, marching | [Fantozzi's footsteps](https://opengameart.org/content/fantozzis-footsteps-grasssand-stone) | qubodup |
 | Marching | [Footsteps: leather, cloth, armor](https://opengameart.org/content/footsteps-leather-cloth-armor) | HaelDB |
 | Cavalry | [Horse trotting](https://opengameart.org/content/horse-trotting) | EZduzziteh |
@@ -58,5 +72,5 @@ All recordings are used under [CC0](https://creativecommons.org/publicdomain/zer
 
 | Used for | Pack | Author and licence |
 |---|---|---|
-| Smokeless rifles (a Mosin-Nagant) | [Gunshot sounds](https://opengameart.org/content/gunshot-sounds) | Vincent Sevedge, © 2009. The download states [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) (the page lists CC0); shots are cut out and faded |
+| Smokeless rifles (the Mosin-Nagant) | [Gunshot sounds](https://opengameart.org/content/gunshot-sounds) | Vincent Sevedge, © 2009. The download states [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) (the page lists CC0); shots are cut out and faded |
 | Working the bolt | [Gun reload sounds](https://opengameart.org/content/gun-reload-sounds) | [CC0](https://creativecommons.org/publicdomain/zero/1.0/), as listed on the pack page |

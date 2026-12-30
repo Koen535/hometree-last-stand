@@ -1,4 +1,4 @@
-"""Build src/rifle-bank.js, the smokeless rifles and their bolts, from the packs listed in CREDITS.md.
+"""Build src/rifle-bank.js, the Mosin-Nagant and the rifle bolts, from the packs listed in CREDITS.md.
 
 Usage: python tools/build_rifles.py <folder holding the extracted sounds.zip and gunreload1.wav>
 Needs: pip install numpy soundfile
@@ -39,7 +39,7 @@ mosin = load("sounds", "mosin.wav")
 reload = load("gunreload1.wav")
 bank = {
     # The clean shots in the recording; what lies between them is echo and handling.
-    "smokeless": [cut(mosin, at - .03, .95, .9) for at in (.43, 3.56, 5.98, 8.84, 12.18)],
+    "mosin": [cut(mosin, at - .03, .95, .9) for at in (.43, 3.56, 5.98, 8.84, 12.18)],
     "bolt": [cut(reload, .15, .55, .8), cut(reload, 1.25, .33, .8)],
 }
 

@@ -4,15 +4,16 @@ window.HometreeAudio = (() => {
 
   // volume, minimum seconds between starts, simultaneous voices, pitch variation
   const mix = {
-    rifle:[.34,.07,6,.08], smokeless:[.34,.07,6,.08], bolt:[.2,.35,2,.1], machinegun:[.3,.07,5,.07], canister:[.8,.1,3,.05], bombard:[.9,.1,3,.05],
+    rifle:[.34,.07,6,.08], smokeless:[.34,.07,6,.08], mosin:[.34,.07,6,.08], bolt:[.2,.35,2,.1], machinegun:[.3,.07,5,.07], canister:[.8,.1,3,.05], bombard:[.9,.1,3,.05],
+    whiz:[.3,.13,3,.12], ricochet:[.2,.3,2,.12], incoming:[.45,.3,3,.08],
     breech:[.65,.1,3,.06], fieldgun:[.8,.1,4,.05], explosion:[.75,.09,4,.1], airburst:[.5,.09,3,.1],
-    dirt:[.3,.045,5,.25], thud:[.7,.1,3,.12], flesh:[.4,.06,4,.18], melee:[.35,.12,3,.15],
+    dirt:[.3,.045,5,.25], thud:[.7,.1,3,.12], flesh:[.34,.06,4,.14], melee:[.34,.12,3,.1],
     pain:[.34,.16,3,.1], death:[.46,.11,5,.1], charge:[.6,2,2,.04], tree:[.55,.15,3,.1],
     build:[.5,.05,2,.03], recruit:[.5,.05,2,.05], clear:[.55,.5,1,0],
     // The enemy's signals from across the valley.
     bugle:[.5,2,2,.02], drum:[.55,2,2,.03], horn:[.55,2,2,.03], shields:[.55,2,2,.03]
   };
-  const loopMix = {march:.34, gallop:.5, crowd:.3};
+  const loopMix = {march:.34, gallop:.5, crowd:.3, wind:.3, birds:.45, crickets:.3};
   const clips = {}, loops = {}, voices = {}, last = {};
   // The band has its own output: through the battle limiter, gunfire ducked it to near silence.
   const DUCK = .75;
@@ -22,12 +23,12 @@ window.HometreeAudio = (() => {
   const decode = data => decodeBytes(Uint8Array.from(atob(data), ch => ch.charCodeAt(0)).buffer);
 
   function load() {
-    const bank = window.HometreeSoundBank;
-    for (const [name, list] of Object.entries({...bank.clips, ...window.HometreeCallBank, ...window.HometreeRifleBank})) {
+    const bank = window.HometreeSoundBank, field = window.HometreeFieldBank;
+    for (const [name, list] of Object.entries({...bank.clips, ...window.HometreeCallBank, ...window.HometreeRifleBank, ...field.clips})) {
       clips[name] = [];
       list.forEach(data => decode(data).then(buffer => clips[name].push(buffer)).catch(fail));
     }
-    for (const [name, loop] of Object.entries(bank.loops)) {
+    for (const [name, loop] of Object.entries({...bank.loops, ...field.loops})) {
       decode(loop.data).then(buffer => {
         const source = context.createBufferSource(), gain = context.createGain();
         source.buffer = buffer; source.loop = true;
@@ -100,7 +101,7 @@ window.HometreeAudio = (() => {
     };
   }
 
-  // Levels from 0 to 1 for the continuous marching, galloping and shouting beds.
+  // Levels from 0 to 1 for the continuous beds: the armies on the march and the countryside round them.
   function ambience(levels, rate = 1) {
     if (!context) return;
     for (const [name, loop] of Object.entries(loops)) {
