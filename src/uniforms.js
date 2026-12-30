@@ -107,6 +107,8 @@ window.HometreeUniforms = (() => {
   for (const [key, a] of Object.entries(armies)) {
     a.horse = a.horse || "#6f4c33"; a.cavalry = a.cavalry || a.coat; a.grenade = grenades[key] || "ball";
   }
+  // Armies that still loaded from the muzzle.
+  for (const key of ["russian55", "french55", "union63", "confederate", "mexican"]) armies[key].musket = true;
   // The order in which armies march on the Hometree.
   const cycle = ["prussian", "ottoman", "french", "british", "russian"];
 
@@ -261,6 +263,42 @@ window.HometreeUniforms = (() => {
     }
   }
 
+  // The colours an army plants on a taken fort; those without a flag raise their own standard.
+  function drawStandard(c, army, x, y, width, height, phase) {
+    const a = armies[army];
+    if (a.flag) return drawFlag(c, army, x, y, width, height, phase);
+    const sway = i => Math.sin(phase - i * .9) * height * .09 * (i / 5);
+    const band = (colour, top, depth) => shape(c, colour, [
+      ...[0,1,2,3,4,5].flatMap(i => [x + width * i / 5, y + height * top + sway(i)]),
+      ...[5,4,3,2,1,0].flatMap(i => [x + width * i / 5, y + height * (top + depth) + sway(i)])]);
+    band(a.sash || a.cavalry || (a.zulu ? "#efe9d8" : a.coat), 0, 1);
+    band(a.trim, .38, .24);
+    if (a.zulu) { // a war shield on the cloth
+      const cx = x + width * .45, cy = y + height * .5 + sway(2);
+      stroke(c, "#6b4a2d", 2, cx - 18, cy + 18, cx + 18, cy - 18); stroke(c, "#6b4a2d", 2, cx + 18, cy + 18, cx - 18, cy - 18);
+      oval(c, "#4a3326", cx, cy, height * .24, height * .42); oval(c, "#efe9d8", cx, cy - 5, 4, 6);
+    } else if (a.plains) for (const i of [1, 2, 3, 4]) feather(c, x + width * i / 5, y + height + sway(i), 2, 12);
+  }
+
+  // Weapon thrust into the air and the free fist pumping.
+  function raise(c, a, sleeve, wave, held, weapon) {
+    const skin = a.skin || "#dcb592", x = 9 + wave * 2, y = -43 - wave * 4;
+    if (held === "rifle") {
+      c.save(); c.translate(x, y); c.rotate(-Math.PI / 2 + .25 + wave * .15);
+      if (weapon) { c.translate(-9, 0); drawLongArm(c, weapon, 30, 0, true); }
+      else { stroke(c, "#6b4a2d", 3, -13, 0, 2, 0); stroke(c, "#35332e", 2, 1, -.5, 18, -.5); stroke(c, "#d8dad2", 1.2, 18, -.5, 27, -1); }
+      c.restore();
+    } else if (held === "sword") {
+      stroke(c, "#eef0e8", 2.2, x + 1, y - 1, x + 9 + wave * 5, y - 23); stroke(c, "#d4ad51", 2.8, x - 2, y - 2, x + 4, y);
+    } else {
+      stroke(c, "#6b4a2d", 1.8, x - 3, y + 14, x + 6, y - 22);
+      shape(c, "#d9dcd4", [x + 4,y - 20, x + 9,y - 34, x + 9,y - 19]);
+    }
+    stroke(c, sleeve, 3.4, 1, -27, x, y); oval(c, skin, x, y, 2, 2);
+    stroke(c, sleeve, 3.4, -2, -27, -10, -34 - wave); stroke(c, sleeve, 3.2, -10, -34 - wave, -9 + wave * 3, -46 + wave * 3);
+    oval(c, skin, -9 + wave * 3, -46 + wave * 3, 2.4, 2.4);
+  }
+
   function headgear(c, a, mounted) {
     const hat = mounted ? a.mounted || a.hat : a.hat;
     if (hat === "turban") {
@@ -388,7 +426,7 @@ window.HometreeUniforms = (() => {
   }
 
   // Zulu warrior: cowhide shield and iklwa. Veterans carry white shields, the young regiments dark ones.
-  function warrior(c, a, kind, walk, hit, charging, firearm, flash, stab) {
+  function warrior(c, a, kind, walk, hit, charging, firearm, flash, stab, cheer) {
     const skin = hit > 0 ? "#c98f72" : a.coat;
     const veteran = kind === "armored" || kind === "flag" || kind === "captain";
     for (const [hip, foot] of [[-2.5, -4 + walk], [2.5, 4 - walk]]) {
@@ -408,6 +446,7 @@ window.HometreeUniforms = (() => {
       box(c, "#d9b354", -8, -27, 4, 3); box(c, "#d9b354", 4, -27, 4, 3);
     } else if (veteran) oval(c, "#1c1b19", -3, -43, 2.4, 4.5);
     else stroke(c, "#e9e2cc", 1.8, -3, -39, -7, -46);
+    if (cheer !== undefined) return raise(c, a, skin, cheer, "spear");
     if (kind === "bugler") { // ox-horn war caller
       stroke(c, skin, 3.4, 0, -27, 7, -29);
       c.strokeStyle = "#e9ddb8"; c.lineWidth = 3.4; c.beginPath(); c.arc(11, -34, 7, 2.6, .2, true); c.stroke();
@@ -451,7 +490,7 @@ window.HometreeUniforms = (() => {
   }
 
   // Lakota and Cheyenne: fringed buckskin, braids and eagle feathers, with repeating rifle, lance or war club.
-  function plains(c, a, kind, walk, hit, charging, flash, stab) {
+  function plains(c, a, kind, walk, hit, charging, flash, stab, cheer) {
     if (kind !== "cavalry") legs(c, a, walk, false);
     const coat = hit > 0 ? "#f1d3bd" : kind === "armored" ? "#8e4a34" : a.coat;
     shape(c, coat, [-5.5,-30, 5.5,-30, 6.5,-13, -6.5,-13]);
@@ -475,6 +514,7 @@ window.HometreeUniforms = (() => {
       feather(c, -3, -39, -5, -8);
     }
     if (kind === "cavalry") return;
+    if (cheer !== undefined && kind !== "flag") return raise(c, a, coat, cheer, "rifle");
     if (kind === "flag") { stroke(c, coat, 3.5, 0, -27, 8, -23); oval(c, a.skin, 8, -23, 2, 2); return; }
     if (kind === "bugler") { // eagle-bone whistle
       stroke(c, coat, 3.5, -1, -27, 7, -28); stroke(c, "#efe8d2", 2, 6, -31, 14, -32); feather(c, 12, -31, 2, 8);
@@ -553,7 +593,7 @@ window.HometreeUniforms = (() => {
   }
 
   // Irregulars fight in their own clothes with spear and broadsword; some shoot first and draw steel for the charge.
-  function irregular(c, a, kind, walk, hit, charging, pose, beat, stab, flash) {
+  function irregular(c, a, kind, walk, hit, charging, pose, beat, stab, flash, cheer) {
     if (kind !== "cavalry") legs(c, a, walk, false);
     const coat = hit > 0 ? "#f1d3bd" : a.coat;
     shape(c, coat, [-5.5,-30, 5.5,-30, 7,-10, -7,-10]);
@@ -563,6 +603,7 @@ window.HometreeUniforms = (() => {
     if (a.beard) shape(c, a.beard, [-1,-32.5, 6,-32.5, 5,-25, 1,-24]);
     headgear(c, a, false);
     if (a.general) regalia(c, a);
+    if (cheer !== undefined && kind !== "cavalry" && kind !== "flag") return raise(c, a, coat, cheer, a.blade || a.firearms || kind === "captain" ? "sword" : "spear");
     const level = charging || stab !== undefined, reach = (level ? 8 : 0) + thrust(stab);
     if (kind === "sapper") return sapper(c, a, coat, pose, beat, thrust(stab));
     if (kind === "captain") {
@@ -604,10 +645,14 @@ window.HometreeUniforms = (() => {
     }
   }
 
-  function rifle(c, a, flash) {
-    stroke(c, "#6b4a2d", 3, -4, -18, 9, -23);
-    stroke(c, "#35332e", 2, 7, -22.5, 21, -26);
-    stroke(c, "#d8dad2", 1.2, 21, -26, 30, -28);
+  function rifle(c, a, flash, weapon) {
+    if (weapon) {
+      c.save(); c.translate(0, -19); c.rotate(-.28); drawLongArm(c, weapon, 31, 0, true); c.restore();
+    } else {
+      stroke(c, "#6b4a2d", 3, -4, -18, 9, -23);
+      stroke(c, "#35332e", 2, 7, -22.5, 21, -26);
+      stroke(c, "#d8dad2", 1.2, 21, -26, 30, -28);
+    }
     stroke(c, a.coat, 3.6, -2, -27, 4, -19); stroke(c, a.coat, 3.2, 4, -19, 10, -23);
     oval(c, "#dcb592", 10, -23, 2, 2);
     if (flash > 0) {
@@ -680,6 +725,12 @@ window.HometreeUniforms = (() => {
       stroke(c, "#b0a38c", 1.2, length-7, -3, length-7, 1);
       stroke(c, "#353739", 1.5, 1, 2, 4 - lever * 3, 3 + lever * 5);
       if (bayonet) shape(c, "#d9dcd4", [length,-3, length+11,-2.5, length,-.8]);
+    } else if (weapon === "musket") { // percussion muzzle-loader: barrel bands, ramrod and side hammer, no bolt
+      stroke(c, "#a9aaa2", .9, 8, 1.8, length-1, 1.4);
+      for (const x of [11, 21, length-6]) stroke(c, "#c4a35c", 1.4, x, -3.4, x, 1.2);
+      box(c, "#8e9089", -1, -2, 6, 3);
+      stroke(c, "#3b3c3e", 1.4, 0, -2, -1.5, -6); stroke(c, "#3b3c3e", 1.4, -1.5, -6, 1.5, -5.5);
+      if (bayonet) { stroke(c, "#8d9092", 1.6, length-2, -4.4, length+2, -4.4); shape(c, "#dde0d8", [length+1,-5.4, length+14,-4, length+1,-3.4]); }
     } else {
       stroke(c, "#bdb7a1", .8, 5, 1.8, length-1, 1.2);
       box(c, "#bb985d", -1, -2.7, 5, 2.8);
@@ -688,8 +739,18 @@ window.HometreeUniforms = (() => {
     }
   }
 
+  // Butt on the ground, ramming the next ball home.
+  function ramMusket(c, a, since) {
+    const skin = a.skin || "#dcb592", pump = Math.abs(Math.sin((since - .4) * 6.5)) * 7;
+    c.save(); c.translate(10, -13); c.rotate(-Math.PI / 2); drawLongArm(c, "musket", 40); c.restore();
+    stroke(c, "#4b4d50", 1.4, 9, -53, 9, -56 - pump);
+    stroke(c, a.coat, 3.6, -2, -28, 1, -40); stroke(c, a.coat, 3.2, 1, -40, 9, -55 - pump); oval(c, skin, 9, -55 - pump, 2, 2);
+    stroke(c, a.coat, 3.6, 1, -27, 4, -20); stroke(c, a.coat, 3.2, 4, -20, 10, -27); oval(c, skin, 10, -27, 2, 2);
+  }
+
   // A defender's rifle: aim, recoil, then reload. since = seconds after the shot.
   function boltRifle(c, a, since, weapon) {
+    if (weapon === "musket" && since > .4 && since < 2.3) return ramMusket(c, a, since);
     const kick = since < .28 ? (1 - since / .28) ** 2 : 0;
     const cycle = since > .35 && since < 1.35 ? (since - .35) : -1;
     const lowered = cycle < 0 ? 0 : Math.min(1, cycle / .15, (1 - cycle) / .15);
@@ -698,12 +759,13 @@ window.HometreeUniforms = (() => {
     const draw = cycle < .25 ? 0 : cycle < .45 ? (cycle - .25) / .2 : cycle < .7 ? 1 - (cycle - .5) / .2 : 0;
     const pull = Math.max(0, Math.min(1, draw));
     // Falling-block rifles (Martini, Peabody) open with a lever under the breech instead of a bolt.
-    const fallingBlock = weapon === "martini" || (!weapon && a.lever), muzzle = weapon === "longrifle" ? 42 : 34;
-    const lever = fallingBlock ? lift : 0, bolt = fallingBlock || weapon === "longrifle" ? 0 : lift;
+    const muzzleLoader = weapon === "longrifle" || weapon === "musket";
+    const fallingBlock = weapon === "martini" || (!weapon && a.lever), muzzle = weapon === "longrifle" ? 42 : weapon === "musket" ? 38 : 34;
+    const lever = fallingBlock ? lift : 0, bolt = fallingBlock || muzzleLoader ? 0 : lift;
     c.save();
     c.translate(-2 - kick * 4, -26);
-    c.rotate(-kick * .2 + lowered * (weapon === "longrifle" ? -.55 : .16));
-    const boltX = fallingBlock || weapon === "longrifle" ? 6 : 6 - pull * 6;
+    c.rotate(-kick * .2 + (weapon === "musket" ? 0 : lowered * (weapon === "longrifle" ? -.55 : .16)));
+    const boltX = fallingBlock || muzzleLoader ? 6 : 6 - pull * 6;
     if (weapon) {
       drawLongArm(c, weapon, muzzle, lever, weapon === "martini");
       if (weapon === "longrifle" && lowered > 0) stroke(c, "#d1c6a9", 1, muzzle - 3, -3, muzzle - 3 + 9 * lowered, -3);
@@ -716,8 +778,8 @@ window.HometreeUniforms = (() => {
       if (!fallingBlock) { stroke(c, "#e4e6de", 1.6, boltX, -2, boltX, -2 - bolt * 4); oval(c, "#e4e6de", boltX, -2.5 - bolt * 4, 1.3, 1.3); }
     }
     stroke(c, a.coat, 3.2, 1, 3, 14, 2); oval(c, a.skin || "#dcb592", 14, 1.5, 2, 2);
-    const handX = cycle < 0 ? 3 : weapon === "longrifle" ? 6 + lowered * 24 : boltX;
-    const handY = cycle < 0 ? 3 : weapon === "longrifle" ? -2 : -2 - bolt * 3 + lever * 8;
+    const handX = cycle < 0 || weapon === "musket" ? 3 : weapon === "longrifle" ? 6 + lowered * 24 : boltX;
+    const handY = cycle < 0 || weapon === "musket" ? 3 : weapon === "longrifle" ? -2 : -2 - bolt * 3 + lever * 8;
     stroke(c, a.coat, 3.6, 0, -1, -5, 6); stroke(c, a.coat, 3.2, -5, 6, handX, handY);
     oval(c, a.skin || "#dcb592", handX, handY, 2, 2);
     if (since < .09) {
@@ -727,7 +789,7 @@ window.HometreeUniforms = (() => {
     }
     c.restore();
     // Spent cartridge thrown clear as the bolt comes back.
-    if (weapon !== "longrifle" && cycle > .42 && cycle < .8) {
+    if (!muzzleLoader && cycle > .42 && cycle < .8) {
       const t = (cycle - .42) / .38;
       box(c, "#e0bb62", 2 - t * 13, -30 - Math.sin(t * Math.PI) * 9 + t * 16, 3, 1.6);
     }
@@ -750,15 +812,16 @@ window.HometreeUniforms = (() => {
     oval(c, a.skin||"#dcb592", 9, -24, 1.8, 1.8);
   }
 
-  function figure(c, a, kind, walk, kneel, hit, flash, since, charging, beat = 0, pose, firearm, stab, weapon) {
+  function figure(c, a, kind, walk, kneel, hit, flash, since, charging, beat = 0, pose, firearm, stab, weapon, cheer) {
     const armored = kind === "armored", reach = thrust(stab);
+    weapon = weapon || (a.musket ? "musket" : undefined);
     if (a.zulu) {
-      warrior(c, a, kind, walk, hit, charging, firearm, flash, stab);
+      warrior(c, a, kind, walk, hit, charging, firearm, flash, stab, cheer);
       if (a.general) { shape(c, "#d59b35", [-6,-29, -13,-10, -4,-14]); for (const x of [-4, 0, 4]) stroke(c, "#c3302a", 2.4, x, -39, x - 3, -51); }
       return;
     }
-    if (a.irregular) return irregular(c, a, kind, walk, hit, charging, pose, beat, stab, flash);
-    if (a.plains) return plains(c, a, kind, walk, hit, charging, flash, stab);
+    if (a.irregular) return irregular(c, a, kind, walk, hit, charging, pose, beat, stab, flash, cheer);
+    if (a.plains) return plains(c, a, kind, walk, hit, charging, flash, stab, cheer);
     if (kind !== "cavalry") legs(c, a, walk, kneel);
     if (kind === "piper") {
       shape(c, "#263e39", [-7,-17, 7,-17, 9,-7, -9,-7]);
@@ -783,6 +846,8 @@ window.HometreeUniforms = (() => {
     if (a.general) regalia(c, a);
     if (kind === "flag") {
       stroke(c, a.coat, 3.5, 0, -27, 8, -23); oval(c, "#dcb592", 8, -23, 2, 2);
+    } else if (cheer !== undefined && kind !== "cavalry") {
+      raise(c, a, a.coat, cheer, a.general || kind === "officer" || kind === "captain" ? "sword" : "rifle", weapon);
     } else if (kind === "sapper") {
       sapper(c, a, a.coat, pose, beat, reach);
     } else if (kind === "captain") {
@@ -808,7 +873,7 @@ window.HometreeUniforms = (() => {
       else if (charging) bayonet(c, a, 0, weapon);
       else if (pose === "aim") aimedRifle(c, a, flash, weapon);
       else if (pose === "fix") fixBayonet(c, a);
-      else rifle(c, a, flash);
+      else rifle(c, a, flash, weapon);
     }
     c.restore();
   }
@@ -826,7 +891,7 @@ window.HometreeUniforms = (() => {
     stroke(c, "#3a2b1e", 1.2, 32, -31, 11, -28);
   }
 
-  function rider(c, a, seated, hit) {
+  function rider(c, a, seated, hit, cheer) {
     c.save(); c.translate(-2, seated ? -14 : 0);
     figure(c, a, "cavalry", 0, false, hit, 0, Infinity, false);
     if (seated) {
@@ -834,7 +899,8 @@ window.HometreeUniforms = (() => {
     } else {
       legs(c, a, 3, false);
     }
-    stroke(c, a.cavalry, 3.4, -1, -27, 8, -20); oval(c, "#dcb592", 8, -20, 2, 2);
+    if (cheer !== undefined) raise(c, a, a.cavalry || a.coat, cheer, a.plains ? "rifle" : "sword");
+    else { stroke(c, a.cavalry, 3.4, -1, -27, 8, -20); oval(c, "#dcb592", 8, -20, 2, 2); }
     c.restore();
   }
 
@@ -909,6 +975,7 @@ window.HometreeUniforms = (() => {
     const a = armies[army];
     const onHorse = mounted || kind === "cavalry";
     const reach = thrust(stab), lunging = stab !== undefined && !onHorse;
+    const cheer = pose === "cheer" ? Math.sin(time * 8 + seed * 3) : undefined;
     // A man stabbing on foot rises, plants his leading foot and throws his weight behind the point.
     const kneel = options.kneel && !lunging;
     const walk = lunging ? -Math.max(0, reach) * .55 : moving ? Math.sin(time * (charging ? 12 : 7) + seed) * (charging ? 6 : 4) : 0;
@@ -935,7 +1002,7 @@ window.HometreeUniforms = (() => {
         if (a.pinto && !a.general && Math.floor(seed) % 3) for (const [px, py, rx] of [[-9, -22, 7], [7, -18, 5], [22, -37, 3]]) oval(c, "#efe8d8", px, py, rx, rx * .75);
       }
       if (part !== "horse") {
-        rider(c, a, part !== "rider", hit);
+        rider(c, a, part !== "rider", hit, cheer);
         if (kind === "captain") { // the officer's plume
           const top = part === "rider" ? -45 : -59;
           stroke(c, "#e0402e", 4.5, -3, top, -11, top - 9); oval(c, "#f8f2e2", -11, top - 9, 2.6, 2.6);
@@ -943,7 +1010,7 @@ window.HometreeUniforms = (() => {
         const lance = !a.plains && !a.sabre && !a.general && a.pennon;
         if (!part && kind === "bugler") {
           stroke(c, "#d9b354", 2.2, 3, -45, 13, -45); shape(c, "#e6c36a", [12,-46, 17,-49, 17,-41, 12,-44]);
-        } else if (!part && kind !== "flag") {
+        } else if (!part && kind !== "flag" && cheer === undefined) {
           if (lance && (charging || stab !== undefined)) { // couched, then driven forward
             stroke(c, a.cavalry, 3.4, -3, -41, 6 + reach, -34);
             stroke(c, "#6b4a2d", 2, -16 + reach, -36, 44 + reach, -28); shape(c, "#d9dcd4", [43 + reach,-30.5, 54 + reach,-26.7, 43 + reach,-25.8]);
@@ -972,7 +1039,7 @@ window.HometreeUniforms = (() => {
       }
     } else {
       const beat = kind === "captain" ? Math.sin(time * 7 + seed) : kind === "sapper" ? time : playing ? Math.sin(time * 10 + seed) : 0;
-      figure(c, a, kind, walk, kneel, hit, flash, since, charging, beat, pose, options.rifle, stab, options.weapon);
+      figure(c, a, kind, walk, kneel, hit, flash, since, charging, beat, pose, options.rifle, stab, options.weapon, cheer);
     }
     if (cut) {
       c.restore();
@@ -1024,5 +1091,5 @@ window.HometreeUniforms = (() => {
     return (kind === "flag" ? (mounted ? 96 : 82) : mounted || kind === "cavalry" ? 72 : kind === "captain" ? 64 : 56) * SCALE;
   }
 
-  return {armies, cycle, SCALE, drawSoldier, drawCrewman, drawLongArm, drawGrenade, drawFallenHorse, horseFalls, drawFlag, healthBarHeight};
+  return {armies, cycle, SCALE, drawSoldier, drawCrewman, drawLongArm, drawGrenade, drawFallenHorse, horseFalls, drawFlag, drawStandard, healthBarHeight};
 })();

@@ -528,12 +528,12 @@ window.HometreeMaps = (() => {
     return bg;
   }
 
-  // The defenders' colours flying over the works.
-  function banner(c, scenario, time) {
+  // The colours flying over the works; drop lowers them down the pole.
+  function banner(c, scenario, time, army = scenario.defender, drop = 0, draw = drawFlag) {
     if (!scenario.flagAt) return;
     const [x, y] = scenario.flagAt;
     line(c, x, y + 108, x, y, "#5f4a2f", 4); oval(c, "#d4ad51", x, y - 2, 4);
-    drawFlag(c, scenario.defender, x + 2, y + 4, 62, 40, time * 5);
+    draw(c, army, x + 2, y + 4 + drop, 62, 40, time * 5);
   }
 
   // Where smoke rises in the distance, per theatre.
