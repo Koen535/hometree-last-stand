@@ -1,16 +1,13 @@
-// The Kōtetsu in Miyako harbour, and the Kaiten that rams her.
+// The ironclad Kōtetsu in Miyako harbour, with her raised stern and foredeck.
 window.HometreeShip = (() => {
   "use strict";
 
   const W = 1800, H = 700, TAU = Math.PI * 2;
   const {handset} = window.HometreeGround;
-  const {drawFlag} = window.HometreeUniforms;
   const walls = () => window.HometreeWalls;
   const HORIZON = handset ? 108 : 158, DECK = handset ? 205 : 262;
-  // The Kaiten's deck stands this much higher than ours; boarders drop it in a leap.
+  // The stern and foredeck stand this much higher than the main deck; boarders drop it in a leap.
   const HEIGHT = 90, RAIL = 1450;
-  // Seconds the Kaiten takes to run in and strike.
-  const RAM = 3.6;
 
   function box(c, color, x, y, w, h) { c.fillStyle = color; c.fillRect(x, y, w, h); }
   function oval(c, color, x, y, rx, ry = rx) { c.fillStyle = color; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, TAU); c.fill(); }
@@ -121,15 +118,27 @@ window.HometreeShip = (() => {
     box(c, "#2b5a72", 0, 689, W, H - 689);
   }
 
-  // The armoured casemate where the defence is commanded from, with bridge, funnel and mast.
-  function casemate(c, m) {
-    const edge = y => walls().at(y) - 24, top = DECK - 12;
-    shape(c, "#20262a66", [edge(top) + 24, top + 6, edge(668) + 46, 668, edge(668), 668]);
+  // The high stern where the defence is commanded from, with bridge, funnel and mast.
+  function stern(c) {
+    const edge = y => walls().at(y) - 24, top = DECK - 12, high = DECK - HEIGHT, low = 668 - HEIGHT;
+    const lip = y => edge(y + HEIGHT) - 48;
+    shape(c, "#20262a66", [edge(DECK) + 8, DECK, edge(668) + 26, 668, edge(668), 668]);
     c.save();
-    c.beginPath(); c.moveTo(0, top); c.lineTo(edge(top), top); c.lineTo(edge(668), 668); c.lineTo(0, 668); c.closePath(); c.clip();
-    planks(c, 0, top, 500, 668 - top, 1);
+    c.beginPath(); c.moveTo(0, high); c.lineTo(lip(high), high); c.lineTo(lip(low), low); c.lineTo(0, low); c.closePath(); c.clip();
+    planks(c, 0, high, 500, low - high, 1);
     c.restore();
-    line(c, 0, top, edge(top), top, "#2c3236", 6);
+    // Side of the hull facing the main deck, and the near side with its stern windows.
+    shape(c, "#1b1d20", [edge(668), 668, edge(DECK), DECK, lip(high), high, lip(low), low]);
+    for (let i = 0; i < 9; i++) { const y = DECK - 40 + i / 9 * (low - DECK + 70); oval(c, "#596067", lip(y) + 26, y, 2); }
+    shape(c, "#23262a", [edge(668), 668, lip(low), low, 0, low, 0, H, edge(668) - 16, H]);
+    box(c, "#7d352a", 0, 688, edge(668) - 12, 12);
+    for (let x = 36; x < lip(low) - 40; x += 62) { box(c, "#b99a55", x - 3, 607, 36, 30); box(c, "#141a1f", x, 610, 30, 24); line(c, x + 15, 610, x + 15, 634, "#b99a55", 2); }
+    line(c, 0, 656, edge(668) - 12, 656, "#b99a55", 3);
+    // Rails of the raised deck.
+    box(c, "#14171a", 0, high - 22, lip(high) + 2, 5);
+    for (let x = 14; x < lip(high); x += 40) line(c, x, high, x, high - 20, "#14171a", 4);
+    for (let y = high; y <= low; y += 40) line(c, lip(y), y, lip(y), y - 20, "#14171a", 4);
+    line(c, lip(high), high - 20, lip(low), low - 20, "#14171a", 4);
     // Funnel.
     shape(c, "#2b3034", [52, top + 30, 62, top - 128, 112, top - 128, 122, top + 30]);
     box(c, "#4a5257", 60, top - 128, 54, 9); box(c, "#8c3b2e", 59, top - 108, 56, 15); oval(c, "#111416", 87, top - 128, 25, 5);
@@ -149,11 +158,11 @@ window.HometreeShip = (() => {
     line(c, 176, 132, 290, 132, "#5f4a2f", 5);
     for (const x of [150, 188, 278, 318]) line(c, 232, 70, x, top + 6, "#2c323688", 1.3);
     for (let y = 150; y < top; y += 16) { const t = (y - 70) / (top - 64); line(c, 232 - 82 * t, y, 232 - 44 * t, y, "#2c323666", 1); }
-    // Hatches, a skylight and racks of rifles on the casemate roof, clear of the gun positions behind the line.
-    for (const [x, y] of [[80, 430], [180, 555], [70, 600]]) grating(c, x, y, 62, 34);
-    for (const [x, y] of [[180, 410], [200, 480], [150, 640]]) { box(c, "#4a3a28", x - 26, y - 6, 52, 6); for (let i = -20; i <= 20; i += 8) line(c, x + i, y - 3, x + i + 4, y - 30, "#3a2a1c", 3); }
-    coil(c, 235, 612, 20); shot(c, 210, 355);
-    lantern(c, 395, top + 4); lantern(c, edge(640) - 14, 640);
+    // Hatches and racks of rifles on the stern deck, clear of the gun positions.
+    for (const [x, y] of [[80, 430], [60, 515]]) grating(c, x, y, 62, 34);
+    for (const [x, y] of [[180, 410], [200, 492]]) { box(c, "#4a3a28", x - 26, y - 6, 52, 6); for (let i = -20; i <= 20; i += 8) line(c, x + i, y - 3, x + i + 4, y - 30, "#3a2a1c", 3); }
+    coil(c, 215, 548, 20); shot(c, 210, 355);
+    lantern(c, lip(high) - 16, high + 4); lantern(c, lip(low) - 16, low - 6);
   }
 
   // Scenery as in maps.js: the far view behind the haze, the works in front of it.
@@ -161,15 +170,14 @@ window.HometreeShip = (() => {
     const land = layer(), front = layer();
     const c = land.getContext("2d");
     harbour(c); deck(c);
-    casemate(front.getContext("2d"), window.HometreeMaps.material("kotetsu"));
+    stern(front.getContext("2d"));
+    bow(front.getContext("2d"));
     return {land, front};
   }
 
-  // The hull, paddle box, funnel and raised deck of the Kaiten once she has struck.
-  let kaiten;
-  function paintKaiten() {
-    kaiten = layer();
-    const c = kaiten.getContext("2d"), top = DECK - HEIGHT, low = 668 - HEIGHT;
+  // The high foredeck with its paddle box and funnel, where the boarders have got a footing.
+  function bow(c) {
+    const top = DECK - HEIGHT, low = 668 - HEIGHT;
     shape(c, "#0f202a55", [RAIL - 46, 668, RAIL - 8, DECK, RAIL - 8, 668]);
     planks(c, RAIL + 26, top, W - RAIL - 26, low - top, 1);
     // Side of the hull facing our deck.
@@ -198,69 +206,6 @@ window.HometreeShip = (() => {
     grating(c, 1540, 400, 70, 40); coil(c, 1570, 500, 22); shot(c, 1680, 550);
   }
 
-  // The whole paddle steamer seen from the side, bow to the right; y is her waterline.
-  function steamer(c, x, y, s, flag, time) {
-    c.save(); c.translate(x, y); c.scale(s, s);
-    for (const at of [-52, 46]) {
-      line(c, at, -14, at, -70, "#3f3022", 2.4);
-      line(c, at - 20, -50, at + 20, -50, "#3f3022", 1.6); line(c, at - 13, -62, at + 13, -62, "#3f3022", 1.2);
-      line(c, at, -70, at - 30, -14, "#20262a77", .7); line(c, at, -70, at + 30, -14, "#20262a77", .7);
-    }
-    line(c, 78, -16, 108, -30, "#3f3022", 1.8);
-    box(c, "#17191c", -9, -46, 13, 34); box(c, "#b99a55", -9, -40, 13, 4);
-    shape(c, "#23262a", [-86,-18, 74,-18, 100,-23, 78,0, -76,0]);
-    line(c, -84, -17, 90, -19, "#596067", 1.2);
-    box(c, "#7d352a", -75, -4, 152, 4);
-    for (let at = -68; at < 72; at += 14) oval(c, "#0c0e10", at, -11, 1.6);
-    c.fillStyle = "#34393e"; c.beginPath(); c.arc(-2, -1, 21, Math.PI, TAU); c.fill();
-    c.strokeStyle = "#b99a55"; c.lineWidth = 1.6; c.beginPath(); c.arc(-2, -1, 21, Math.PI, TAU); c.stroke();
-    for (let i = 1; i < 6; i++) line(c, -2, -1, -2 + Math.cos(Math.PI + i * Math.PI / 6) * 19, -1 + Math.sin(Math.PI + i * Math.PI / 6) * 19, "#b99a55", .9);
-    drawFlag(c, flag, -52, -72, 28, 18, time * 5);
-    const solid = c.globalAlpha;
-    for (let i = 0; i < 9; i++) { const age = (time * .25 + i / 9) % 1; c.globalAlpha = solid * .4 * (1 - age); oval(c, "#3f4244", -3 - age * 90, -52 - age * 40, 6 + age * 17); }
-    c.globalAlpha = solid;
-    for (let i = 0; i < 6; i++) oval(c, "#e8f1f2aa", 76 - i * 30 - noise(i) * 12, 1 + Math.sin(time * 6 + i) * 1.5, 16 - i, 2.6);
-    c.restore();
-  }
-
-  // Where she lies out in the bay, drifting nearer, showing American colours.
-  const lurking = time => 850 + Math.min(160, time * 5);
-  // Seconds her boarding side takes to loom out of the spray once she has struck.
-  const LOOM = .9;
-
-  // ram is undefined until the first wave, then counts the seconds since the Kaiten began her run.
-  function raider(c, ram, time) {
-    if (ram === undefined) return steamer(c, lurking(time), HORIZON + 34, 1, "union63", time);
-    const run = Math.min(1, ram / RAM), shown = Math.max(0, Math.min(1, (ram - RAM) / LOOM));
-    if (shown < 1) {
-      const from = lurking(Math.max(0, time - ram)), near = run * run;
-      c.save(); c.globalAlpha = 1 - shown;
-      steamer(c, from + (1580 - from) * run, HORIZON + 34 + (DECK - 28 - HORIZON - 34) * near, 1 + 1.9 * near, run > .6 ? "ezo" : "union63", time);
-      c.restore();
-    }
-    if (ram < RAM) return;
-    if (!kaiten) paintKaiten();
-    c.save(); c.globalAlpha = shown;
-    c.drawImage(kaiten, 0, 0);
-    drawFlag(c, "ezo", 1615, 42, 76, 48, time * 5);
-    for (let i = 0; i < 8; i++) {
-      const age = (time * .14 + i / 8) % 1;
-      c.globalAlpha = .38 * (1 - age) * shown;
-      oval(c, "#3f4244", 1738 + age * 90, DECK - HEIGHT - 52 - age * 120, 12 + age * 30);
-    }
-    c.restore();
-    // Spray and smoke thrown up as the hulls crash together.
-    const burst = (ram - RAM) / (LOOM * 2);
-    if (burst < 1) {
-      c.save();
-      for (let i = 0; i < 46; i++) {
-        c.globalAlpha = .8 * (1 - burst);
-        oval(c, i % 4 ? "#eef6f7" : "#8b9294", RAIL - 50 + noise(i) * 170 - burst * noise(i + 3) * 70, DECK - 40 + noise(i + 5) * (700 - DECK) - burst * (30 + noise(i + 8) * 90), 8 + noise(i + 2) * 22 * (.5 + burst));
-      }
-      c.restore();
-    }
-  }
-
   // Swell, glinting water and our own funnel smoke.
   function water(c, time) {
     for (let i = 0; i < 44; i++) {
@@ -275,9 +220,10 @@ window.HometreeShip = (() => {
       const age = (time * .12 + i / 7) % 1;
       c.globalAlpha = .32 * (1 - age);
       oval(c, "#55585a", 87 + age * 150 + Math.sin(age * 7 + i) * 6, DECK - 140 - age * 90, 10 + age * 30);
+      oval(c, "#3f4244", 1738 + age * 90, DECK - HEIGHT - 52 - age * 120, 12 + age * 30);
     }
     c.globalAlpha = 1;
   }
 
-  return {scenery, water, raider, RAM, SETTLED: RAM + LOOM * 2, HEIGHT, RAIL, DECK};
+  return {scenery, water, HEIGHT, RAIL, DECK};
 })();

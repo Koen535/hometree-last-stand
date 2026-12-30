@@ -38,6 +38,9 @@ TUNES = {
     # A full address is fetched as it stands: Library of Congress National Jukebox, recorded 1907.
     "spain-march": ("https://archive.org/download/loc-jukebox-6866-c-diz/jukebox-6866_c-diz.mp3", 0, 90),
     "punjab-march": ("https://archive.org/download/78_punjaub-march_regimental-band-of-hm-welsh-guards-chas-payne-andrew-harris_gbia3035068a/PUNJAUB%20MARCH%20-%20REGIMENTAL%20BAND%20OF%20H.M.%20WELSH%20GUARDS.mp3", 0, 90),
+    # Japanese marches: a 1906 Sun 78 (Great 78 Project) and a 1923 Victor recording (National Jukebox).
+    "japan-anthem": ("https://archive.org/download/78_japanese-national-march_gbia0307118a/JAPANESE%20NATIONAL%20MARCH.mp3", 0, 90),
+    "japan-march": ("https://archive.org/download/loc-jukebox-67552-japanese-naval-march/jukebox-67552_japanese-naval-march.mp3", 0, 90),
 }
 CALLS = {
     "charge-call": "Segnali - Carica ossia Tacco.ogg",

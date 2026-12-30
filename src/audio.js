@@ -118,7 +118,7 @@ window.HometreeAudio = (() => {
   // Gated K-weighted track loudness, normalized to the quietest recording without amplifying peaks.
   const musicGain = {
     "belgium-anthem":.6850, "britain-anthem":.8419, "britain-march":.7265, "dutch-songs":.8429, "forest-march":1,
-    "france-anthem":.7547, "france-march":.9016, "germany-anthem":.6242, "germany-march":.8618,
+    "france-anthem":.7547, "france-march":.9016,     "germany-anthem":.6242, "germany-march":.8618, "japan-anthem":.9249, "japan-march":.8565,
     "ottoman-anthem":.8941, "ottoman-march":.8170, "punjab-march":.9398, "russia-anthem":.5608,
     "russia-march":.8752, "sarie-marais-march":.6450, "scotland-lament":.6685, "scotland-march":.8735, "spain-anthem":.8135,
     "spain-march":.8749, "transvaal-anthem":.9657, "usa-anthem":.9082, "usa-march":.8640

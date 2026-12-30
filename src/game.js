@@ -355,7 +355,7 @@
     sound("build"); sync();
   }
   const deckGuns = () => scenario.ship ? state.branches.filter(b=>b.weapon!==null&&b.hp>0) : [];
-  // Guns up on the casemate, behind the wall, can't be rushed with a blade.
+  // Guns up on the stern, behind the wall, can't be rushed with a blade.
   const openGuns = () => deckGuns().filter(g=>g.x>walls.at(g.y));
   // Aboard ship the three companies make one slanting line, with room between them for the guns.
   const shipLine = y => 640+(y-LANES[1])*.15;
@@ -473,7 +473,6 @@
     const adjective=armies[enemyArmy()].name, attack=state.plan.name.toLowerCase();
     message(`${attack.startsWith(adjective.toLowerCase())?"":`${adjective} `}${attack} ${state.plan.frontName}! Point into the field to fire!`.replace(/^./,c=>c.toUpperCase()));
     state.cryClock=.8; state.special=0; state.warned=false;
-    if (scenario.ship) state.ram??=0;
     report.waveStart({wave:state.wave, attack:state.plan.name, modifier:state.plan.modifier||null, ...muster()});
     rollInGuns(); enemyCall();
     // A fresh officer steps up for each wave.
@@ -643,7 +642,7 @@
     const y=clamp(LANES[lane]+rand(-.6,.6)*LANE_GAP, ...FIELD);
     addEnemy(state.spawned,type,lane,type==="champion"?scenario.champion.mounted:mounted,W+rand(20,state.plan.dense?150:260),y);
     if (marksman) state.enemies.at(-1).crew=marksman;
-    if (scenario.ship) Object.assign(state.enemies.at(-1), {x:rand(1500,1760), z:ship.HEIGHT, boarding:true});
+    if (scenario.ship) Object.assign(state.enemies.at(-1), {x:W+rand(10,120), z:ship.HEIGHT, boarding:true});
     if (light) {
       const army=typeof scenario.light==="string" ? scenario.light : scenario.light[enemyArmy()];
       Object.assign(state.enemies.at(-1), {light:true, crew:army});
@@ -654,8 +653,6 @@
     if (type==="champion") { message(`${scenario.champion.name}, ${scenario.champion.title.toLowerCase()}, takes the field!`); enemyCall(); }
   }  // Releases up to 20 attackers at a time, pausing between surges.
   function spawnAttackers(dt) {
-    // Nobody can board until the Kaiten has struck.
-    if (scenario.ship && state.ram<ship.RAM) return;
     const roster=state.plan.roster;
     if (!state.enemies.length) state.spawnClock=Math.min(state.spawnClock,1);
     state.spawnClock-=dt;
@@ -982,7 +979,7 @@
   // A defender goes down: thrown back by a blade, or blown apart by a shell.
   function fallDead(man,at,kind,army) {
     const away=man.cause==="blast"&&at.x>=man.blastX?1:-1;
-    reactions.kill(state.fx,at,man.cause||"melee",away,{kind,army,seed:man.seed,facing:1,weapon:kind==="friendly"?scenario.rifle.art:undefined});
+    reactions.kill(state.fx,at,man.cause||"melee",away,{kind,army,seed:man.seed,facing:1,weapon:kind==="friendly"?(man.kind==="hero"&&scenario.hero.sidearm)||scenario.rifle.art:undefined});
     sound("death",{x:at.x});
   }
   // Within range most riflemen run straight at the line, firing from the hip; a few halt, fire and then charge.
@@ -1166,11 +1163,11 @@
     if (gap) { e.x+=dx/gap*step; e.y+=dy/gap*step; e.moving=true; }
     return true;
   }
-  // Boarders come off the Kaiten's higher deck: they walk to her side and leap down onto ours.
+  // Boarders run along the raised foredeck and leap down onto the main deck.
   function board(e,dt) {
     e.stance=undefined; e.moving=true; e.face=-1; e.vz=0;
     if (e.leap===undefined) {
-      e.z=ship.HEIGHT; e.x-=e.speed*1.2*dt;
+      e.z=ship.HEIGHT; e.x-=e.speed*1.8*dt;
       if (e.x<=ship.RAIL+40) { e.x=ship.RAIL+40; e.leap=0; }
       return;
     }
@@ -1449,16 +1446,6 @@
     for (const t of state.tracers) t.life-=dt;
     state.tracers=state.tracers.filter(t=>t.life>0);
     if(state.party) celebrate(dt);
-    // The clock runs on past the impact while her side looms out of the spray.
-    if (state.ram<ship.SETTLED) {
-      const sailing=state.ram<ship.RAM;
-      state.ram+=dt;
-      if (sailing && state.ram>=ship.RAM) {
-        state.shake=12; sound("explosion",{x:ship.RAIL,rate:.6}); sound("tree",{x:ship.RAIL,rate:.7}); sound("charge",{x:ship.RAIL,delay:.4});
-        for (const y of LANES) { addEffect(ship.RAIL-20,y-20,"rubble",14); addEffect(ship.RAIL-40,y,"dust",10); }
-        message("The Kaiten has rammed us under her true colours! Repel boarders!");
-      }
-    }
     if(state.phase==="battle") {
       report.tick(dt);
       spawnAttackers(dt);
@@ -1637,7 +1624,7 @@
     turnWeather();
     maps.paintSky(ctx,scenario,air,state.time,day);
     ctx.drawImage(landscape.land,0,0);
-    if (scenario.ship) { ship.water(ctx,state.time); ship.raider(ctx,state.ram,state.time); }
+    if (scenario.ship) { ship.water(ctx,state.time); }
     maps.haze(ctx,air);
     ctx.drawImage(landscape.front,0,0);
     drawCraters();
@@ -1652,7 +1639,7 @@
     if(state.hero) {
       const h=state.hero;
       actors.push({y:h.y,draw:()=>{
-        drawUnit(h,h.x,h.y,{army:scenario.hero.army||scenario.defender,kind:"friendly",weapon:scenario.rifle.art,facing:1,moving:!!h.post,pose:h.post?"march":undefined,since:h.since,stab:stabbing(h)});
+        drawUnit(h,h.x,h.y,{army:scenario.hero.army||scenario.defender,kind:"friendly",weapon:scenario.hero.sidearm||scenario.rifle.art,facing:1,moving:!!h.post,pose:h.post?"march":undefined,since:h.since,stab:stabbing(h)});
         drawHealthBar(h.x,h.y-healthBarHeight("friendly")*figureSize()-8,h.hp,h.maxHp,22);
         ctx.save();ctx.textAlign="center";ctx.font="bold 13px Georgia";ctx.fillStyle="#f8e2a2";ctx.strokeStyle="#283426";ctx.lineWidth=3;
         ctx.strokeText("★ "+scenario.hero.name,h.x,h.y-healthBarHeight("friendly")*figureSize()-14);
@@ -1984,7 +1971,7 @@
     }
     const {level,tune}=state.band, next=bandRanks[level];
     const hero=scenario.hero, heroStatus=state.heroUsed?(state.hero?"BEHIND THE LINE":"FALLEN · ONCE PER BATTLE"):`✦ ${hero.cost} · ${hero.detail} WHILE ALIVE`;
-    const heroOption=option("data-hero",`★ ${hero.name}`,heroStatus,state.heroUsed||state.gold<hero.cost,image(soldierSource(hero.army||scenario.defender,"friendly",{weapon:scenario.rifle.art})));
+    const heroOption=option("data-hero",`★ ${hero.name}`,heroStatus,state.heroUsed||state.gold<hero.cost,image(soldierSource(hero.army||scenario.defender,"friendly",{weapon:hero.sidearm||scenario.rifle.art})));
     // Only while the hero stands: four picked men to fight at his side.
     const places=fallenGuards(), lacking=places.length;
     const guardOption=state.heroUsed&&!state.hero?"":option("data-guard", lacking&&lacking<GUARD_POSTS.length?`Replace the bodyguard (${lacking})`:"Hero's bodyguard",

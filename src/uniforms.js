@@ -27,17 +27,20 @@ window.HometreeUniforms = (() => {
     japan04:{name:"Japanese", style:"plain", hat:"cap", capColor:"#1f2740", band:"#d9a93a", flag:"Japanese", gaiters:"#ece9dc", officer:true,
       coat:"#242d49", trim:"#d9a93a", pants:"#222a42", boots:"#211d19", strap:"#8a6a48", pack:"#9b7b50", horse:"#4a372a", cavalry:"#242d49", sabre:true},
     // Boshin War: the Imperial forces in dark Western drill and lacquered war hats.
-    japan69:{name:"Japanese", style:"plain", hat:"jingasa", flag:"Japanese", gaiters:"#e6e0ce", officer:true,
+    japan69:{name:"Japanese", style:"plain", hat:"jingasa", flag:"Japanese", gaiters:"#e6e0ce", officer:true, katana:true,
       coat:"#27314f", trim:"#c8332d", pants:"#3a3f55", boots:"#2a211b", strap:"#efe9da", pack:"#8a6a48", sabre:true},
+    // Imperial officers: braided frock coat, gold-banded cap, scarlet sash and high boots.
+    japan69_officer:{name:"Japanese", style:"officer69", hat:"kepi", capColor:"#1a2140", band:"#e0b84e", flag:"Japanese", officer:true, katana:true, highBoots:true,
+      coat:"#1c2444", trim:"#e0b84e", pants:"#1c2038", stripe:"#c8332d", boots:"#14110f", strap:"#c8332d", pack:"#8a6a48", sabre:true},
     // The Republic of Ezo: black coats and white head cloths; half its foot still fight with the sword.
-    ezo:{name:"Ezo", style:"plain", hat:"hachimaki", flag:"Ezo", sabre:true, noSappers:true, swordsmen:true,
+    ezo:{name:"Ezo", style:"plain", hat:"hachimaki", flag:"Ezo", sabre:true, noSappers:true, swordsmen:true, katana:true,
       coat:"#26252a", trim:"#c9ccd4", pants:"#4a4750", boots:"#1d1a17", strap:"#a8402f", pack:"#4a3b2a", horse:"#2f2620", cavalry:"#26252a"},
     // Its riflemen, its sword corps in pale blue haori and wide hakama, and an old master come out of retirement.
     ezo_rifles:{name:"Ezo", style:"plain", hat:"hachimaki", flag:"Ezo", noSappers:true,
       coat:"#26252a", trim:"#c9ccd4", pants:"#4a4750", boots:"#1d1a17", strap:"#a8402f", pack:"#4a3b2a"},
-    shogitai:{name:"Ezo", style:"samurai", hat:"hachimaki", flag:"Ezo", noSappers:true, swordsmen:true, allSwords:true, hakama:true,
+    shogitai:{name:"Ezo", style:"samurai", hat:"hachimaki", flag:"Ezo", noSappers:true, swordsmen:true, allSwords:true, hakama:true, katana:true,
       coat:"#5d86a3", trim:"#f1ede2", pants:"#3b3f55", boots:"#2a211b", strap:"#e8e2d0"},
-    sword_master:{name:"Ezo", style:"samurai", hat:"topknot", flag:"Ezo", noSappers:true, master:true, hakama:true, armour:"#8e2b22",
+    sword_master:{name:"Ezo", style:"samurai", hat:"topknot", flag:"Ezo", noSappers:true, master:true, hakama:true, katana:true, armour:"#8e2b22",
       coat:"#343042", trim:"#d9a93a", pants:"#2b2e42", boots:"#2a211b", strap:"#e0b84e", beard:"#eceae4"},
     japan14:{name:"Japanese", style:"plain", hat:"cap", capColor:"#9a8a57", band:"#b8382c", flag:"Japanese", officer:true,
       coat:"#a08f5c", trim:"#b8382c", pants:"#918052", boots:"#3a2d1f", strap:"#5d4528", pack:"#806a44", horse:"#4a372a", cavalry:"#a08f5c", sabre:true},
@@ -147,7 +150,7 @@ window.HometreeUniforms = (() => {
   const armoury = {
     musket:["russian55", "french55", "union63", "confederate", "mexican", "chasseur55", "mexican_cazador", "confederate_sharp"],
     dreyse:["prussian", "prussian_jager"], chassepot:["french", "ezo"], berdan:["russian", "russian77", "russian_strelki"],
-    martini:["ottoman", "british", "colonial", "sikh36"], remington:["egyptian"], trapdoor:["cavalry7", "japan69"],
+    martini:["ottoman", "british", "colonial", "sikh36"], remington:["egyptian"], trapdoor:["cavalry7", "japan69", "japan69_officer"],
     mosin:["russian04", "russian14", "russian14_rifles"], gewehr98:["german14", "german_liege", "jager14"], mauser:["boer", "boer2", "belgian", "spanish98", "usmc", "kansu"],
     enfield:["british14", "british99", "british_light"], arisaka:["japan04", "japan14"], lebel:["frenchcolonial", "tirailleur", "french14", "chasseur14"]
   };
@@ -368,11 +371,15 @@ window.HometreeUniforms = (() => {
     const skin = a.skin || "#dcb592", x = 9 + wave * 2, y = -43 - wave * 4;
     // A commander calling up his men holds steel aloft and keeps the other arm by his side.
     if (summoning && held !== "spear") held = "sword";
-    if (held === "rifle") {
+    if (held === "rifle" && weapon === "revolver") {
+      sixShooter(c, x, y, -1.3 + wave * .15);
+    } else if (held === "rifle") {
       c.save(); c.translate(x, y); c.rotate(-Math.PI / 2 + .25 + wave * .15);
       if (weapon) { c.translate(-9, 0); drawLongArm(c, weapon, 30); }
       else { stroke(c, "#6b4a2d", 3, -13, 0, 2, 0); stroke(c, "#35332e", 2, 1, -.5, 18, -.5); stroke(c, "#d8dad2", 1.2, 18, -.5, 27, -1); }
       c.restore();
+    } else if (held === "sword" && a.katana) {
+      nihonto(c, x, y, -1.3 + wave * .2, 29);
     } else if (held === "sword") {
       stroke(c, "#eef0e8", 2.2, x + 1, y - 1, x + 9 + wave * 5, y - 23); stroke(c, "#d4ad51", 2.8, x - 2, y - 2, x + 4, y);
     } else {
@@ -503,8 +510,14 @@ window.HometreeUniforms = (() => {
 
   function backpack(c, a) {
     const style = a.style;
-    // A samurai carries no pack, only the scabbard thrust through his sash.
-    if (style === "samurai") { stroke(c, "#1a1412", 3, 4, -17, -14, -8); stroke(c, "#d4ad51", 3, -12.5, -8.7, -14, -8); return; }
+    // Samurai and Japanese officers carry no pack, only the curved scabbard thrust through the sash.
+    if (style === "samurai" || style === "officer69") {
+      c.strokeStyle = "#17110f"; c.lineWidth = 3.2;
+      c.beginPath(); c.moveTo(3, -18); c.quadraticCurveTo(-9, -15, -19, -5); c.stroke();
+      stroke(c, "#c9a34c", 3.4, -17.6, -6.4, -19.2, -4.8);
+      if (style === "samurai") { stroke(c, "#17110f", 3, 3, -18, 10, -21); stroke(c, "#ece3cc", 1, 5.5, -18.8, 7.5, -19.7); oval(c, "#2a2320", 3.6, -18.2, 1.1, 2.6); }
+      return;
+    }
     if (style === "russian") { box(c, a.pack, -10, -22, 6, 9); return; }
     box(c, a.pack, -11, -28, 6, 12);
     if (style === "prussian") { oval(c, "#77756a", -8, -29, 4.5, 2.6); box(c, "#22211f", -11, -23, 6, 1.5); }
@@ -528,6 +541,10 @@ window.HometreeUniforms = (() => {
         for (const x of [-9, 4]) { box(c, a.armour, x, -31, 6, 8); stroke(c, a.trim, .8, x, -27, x + 6, -27); }
         for (const x of [-6.5, -1.5, 3.5]) box(c, a.armour, x, -15, 4, 6);
       }
+    } else if (style === "officer69") {
+      for (let y = -27; y < -19; y += 3) { stroke(c, a.trim, 1, -1.5, y, 5, y); oval(c, "#f8dc8a", -1.5, y, .9, .9); }
+      box(c, a.strap, -6, -19, 12.5, 4); stroke(c, a.strap, 2, -3, -16, -5, -10);
+      for (const x of [-8, 3]) { box(c, a.trim, x, -31, 6, 3); for (let i = 0; i < 4; i++) stroke(c, a.trim, .7, x + .8 + i * 1.5, -28, x + .8 + i * 1.5, -26.4); }
     } else if (style === "prussian") {
       stroke(c, a.trim, 1, 2, -29, 2, -12);
       box(c, a.strap, -6, -18, 12.5, 2.5); box(c, "#d4ad51", 1, -18, 3, 2.5);
@@ -738,8 +755,10 @@ window.HometreeUniforms = (() => {
     stroke(c, "#e0402e", 4.5, -1, -45, -8, -54 + beat); oval(c, "#f8f2e2", -8, -54 + beat, 2.6, 2.6);
     if (!swing) return;
     const x = 9 + beat * 2, y = -35 - beat * 3;
-    stroke(c, coat, 3.6, 0, -27, x, y); oval(c, "#dcb592", x, y, 2, 2);
-    stroke(c, "#eef0e8", 2.2, x + 1, y - 1, x + 11 + beat * 6, y - 20); stroke(c, "#d4ad51", 2.8, x - 2, y - 2, x + 3, y + 1);
+    stroke(c, coat, 3.6, 0, -27, x, y);
+    if (a.katana) nihonto(c, x, y, -1.05 + beat * .2, 29);
+    else { stroke(c, "#eef0e8", 2.2, x + 1, y - 1, x + 11 + beat * 6, y - 20); stroke(c, "#d4ad51", 2.8, x - 2, y - 2, x + 3, y + 1); }
+    oval(c, "#dcb592", x, y, 2, 2);
   }
 
   // Irregulars fight in their own clothes with spear and broadsword; some shoot first and draw steel for the charge.
@@ -842,8 +861,51 @@ window.HometreeUniforms = (() => {
 
   // A sword run straight through.
   function swordThrust(c, a, coat, reach) {
-    stroke(c, coat, 3.6, 0, -27, 7 + reach, -25); oval(c, a.skin || "#dcb592", 7 + reach, -25, 2, 2);
-    stroke(c, "#eef0e8", 2, 8 + reach, -25, 30 + reach, -24); stroke(c, "#d4ad51", 2.8, 9 + reach, -28, 9 + reach, -22);
+    stroke(c, coat, 3.6, 0, -27, 7 + reach, -25);
+    if (a.katana) nihonto(c, 7 + reach, -25, .03, 29);
+    else { stroke(c, "#eef0e8", 2, 8 + reach, -25, 30 + reach, -24); stroke(c, "#d4ad51", 2.8, 9 + reach, -28, 9 + reach, -22); }
+    oval(c, a.skin || "#dcb592", 7 + reach, -25, 2, 2);
+  }
+
+  // A Japanese sword held just behind the guard at (x,y): long wrapped grip, round tsuba and a curved single edge.
+  function nihonto(c, x, y, angle, length = 30) {
+    c.save(); c.translate(x, y); c.rotate(angle);
+    stroke(c, "#15100e", 3.6, -11, .5, 1, 0);
+    for (const at of [-9, -6, -3]) shape(c, "#f1e8d0", [at - 1.2,.3, at,-1, at + 1.2,.3, at,1.5]);
+    oval(c, "#a8843c", -11.6, .5, 1.3, 2);
+    c.fillStyle = "#d5d9d8";
+    c.beginPath(); c.moveTo(3, -1.4); c.quadraticCurveTo(length * .55, -1.6, length, -6.2);
+    c.quadraticCurveTo(length - 1, -3.4, length - 3.6, -2.4); c.quadraticCurveTo(length * .5, 1.7, 3, 1.3); c.closePath(); c.fill();
+    c.strokeStyle = "#fbfcf8"; c.lineWidth = .7;
+    c.beginPath(); c.moveTo(4, .8); c.quadraticCurveTo(length * .52, 1, length - 3.5, -2.6); c.stroke();
+    c.strokeStyle = "#5d6568"; c.lineWidth = .6;
+    c.beginPath(); c.moveTo(3, -1.4); c.quadraticCurveTo(length * .55, -1.6, length, -6.2); c.stroke();
+    box(c, "#d4ad51", 2.4, -1.5, 2, 3);
+    oval(c, "#c9a34c", 2.2, 0, 1.6, 4); oval(c, "#2a2320", 2.2, 0, 1, 3.3);
+    c.restore();
+  }
+
+  // A percussion revolver with its grip in the fist at (x,y).
+  function sixShooter(c, x, y, angle) {
+    c.save(); c.translate(x, y); c.rotate(angle);
+    stroke(c, "#6b4024", 3, -2.2, 3.6, .2, -.5);
+    box(c, "#3a3d42", -1.5, -3.6, 6.5, 3.6); box(c, "#8d9297", 0, -3.2, 3.6, 2.8);
+    stroke(c, "#2c2f33", 1.9, 5, -2.6, 14, -2.6); box(c, "#2c2f33", 12.4, -4.6, 1.2, 1.4);
+    stroke(c, "#2c2f33", 1.2, -1.5, -3, -3.2, -5);
+    c.restore();
+  }
+
+  // An officer firing at arm's length, his other hand on his sword.
+  function revolver(c, a, since) {
+    const skin = a.skin || "#dcb592", up = since < 1.3, kick = since < .2 ? 1 - since / .2 : 0;
+    const x = up ? 15 - kick * 2 : 9, y = up ? -29 - kick * 3 : -17, angle = up ? -kick * .5 : .55;
+    stroke(c, a.coat, 3.2, -2, -27, -3, -20); stroke(c, a.coat, 3, -3, -20, 4, -19); oval(c, skin, 4, -19, 1.8, 1.8);
+    stroke(c, a.coat, 3.6, 0, -28, x * .5, (y - 28) / 2 + (up ? 2.5 : 0)); stroke(c, a.coat, 3.2, x * .5, (y - 28) / 2 + (up ? 2.5 : 0), x, y);
+    sixShooter(c, x, y, angle); oval(c, skin, x, y, 2.1, 2.1);
+    if (since < .09) {
+      shape(c, "#f4a23a", [x+15,y-4, x+23,y-8, x+20,y-3, x+28,y-2.5, x+20,y-1, x+23,y+3, x+15,y-1]);
+      oval(c, "#fff9e0", x + 16, y - 2.6, 2.6, 2.2);
+    }
   }
 
   // A two-handed katana: held out before the body, swung up over the shoulder in the rush and brought down in a cut.
@@ -852,19 +914,12 @@ window.HometreeUniforms = (() => {
     const angle = stab === undefined ? (charging ? -2.2 : -.75)
       : stab < .35 ? -.75 - stab / .35 * 1.6 : -2.35 + Math.min(1, (stab - .35) / .25) * 2.65;
     const raised = Math.max(0, Math.min(1, (-.75 - angle) / 1.5));
-    const x = 9 - 8 * raised + (angle > 0 ? 3 : 0), y = -22 - 13 * raised;
-    stroke(c, a.coat, 3.4, -2, -27, x - 2, y + 1); stroke(c, a.coat, 3.6, 1, -26, x, y);
-    c.save(); c.translate(x, y); c.rotate(angle);
-    stroke(c, "#2a1c14", 3, -6, 0, 2, 0);
-    for (const at of [-4, -1.5]) stroke(c, "#c9b37a", .7, at, -1.3, at + 1.2, 1.3);
-    stroke(c, "#d4ad51", 1.6, 2.6, -3, 2.6, 3);
-    c.lineCap = "round";
-    for (const [color, width, lift] of [["#cfd4d2", 2.4, 0], ["#f8faf4", .8, -.6]]) {
-      c.strokeStyle = color; c.lineWidth = width;
-      c.beginPath(); c.moveTo(3, lift); c.quadraticCurveTo(16, .6 + lift, 29, -3.6 + lift); c.stroke();
-    }
-    oval(c, skin, -.5, 0, 2.2, 2.2); oval(c, skin, -4, .4, 2, 2);
-    c.restore();
+    const x = 10 - 8 * raised + (angle > 0 ? 3 : 0), y = -22 - 13 * raised;
+    // The left hand takes the foot of the long grip.
+    const rearX = x - 8.5 * Math.cos(angle), rearY = y - 8.5 * Math.sin(angle);
+    stroke(c, a.coat, 3.4, -2, -27, rearX, rearY); stroke(c, a.coat, 3.6, 1, -26, x, y);
+    nihonto(c, x, y, angle, 31);
+    oval(c, skin, x - Math.cos(angle) * .8, y - Math.sin(angle) * .8, 2.2, 2.2); oval(c, skin, rearX, rearY, 2, 2);
   }
 
   // Levelled at the shoulder to fire a volley.
@@ -1067,8 +1122,10 @@ window.HometreeUniforms = (() => {
       stroke(c, a.coat, 3.5, 0, -27, 8, -23); oval(c, "#dcb592", 8, -23, 2, 2);
     } else if (cheer !== undefined && kind !== "cavalry") {
       raise(c, a, a.coat, cheer, a.general || kind === "officer" || kind === "captain" || weapon === "katana" ? "sword" : "rifle", weapon);
-    } else if (weapon === "katana") {
+    } else if (weapon === "katana" || weapon === "revolver" && stab !== undefined) {
       katana(c, a, stab, charging);
+    } else if (weapon === "revolver") {
+      revolver(c, a, since);
     } else if (kind === "sapper") {
       sapper(c, a, a.coat, pose, beat, reach);
     } else if (kind === "captain") {
@@ -1089,8 +1146,10 @@ window.HometreeUniforms = (() => {
       else if (sword) { // sword raised to urge the men on
         if (kind === "officer") { stroke(c, "#c8332d", 2.2, -4, -28, 5, -16); stroke(c, "#e0b84e", 2.4, -5, -29, -1, -29); }
         if (stab !== undefined) { swordThrust(c, a, a.coat, reach); c.restore(); return; }
-        stroke(c, a.coat, 3.6, 0, -27, 9, -30); oval(c, "#dcb592", 9, -30, 2, 2);
-        stroke(c, "#d9dcd4", 1.8, 10, -31, 24, -46); stroke(c, "#d4ad51", 2.6, 7, -32, 12, -28);
+        stroke(c, a.coat, 3.6, 0, -27, 9, -30);
+        if (a.katana) nihonto(c, 9, -30, -.95, 27);
+        else { stroke(c, "#d9dcd4", 1.8, 10, -31, 24, -46); stroke(c, "#d4ad51", 2.6, 7, -32, 12, -28); }
+        oval(c, "#dcb592", 9, -30, 2, 2);
       }
       else if (charging) { bayonet(c, a, 0, weapon); if (flash > 0) hipFlash(c); }
       else if (pose === "aim") firing(c, a, flash, since, weapon);
@@ -1298,7 +1357,7 @@ window.HometreeUniforms = (() => {
       }
       figure(c, a, kind, walk, kneel, hit, flash, since, charging, beat, pose, options.rifle, stab, options.weapon, cheer, unarmed);
       // The hero's picked men wear a scarlet sash, gold shoulder cords and a red plume.
-      if (options.elite) {
+      if (options.elite && a.style !== "officer69") {
         stroke(c, "#c23a30", 2.6, -5, -28, 5, -17); stroke(c, "#e8c35a", 2.4, -6, -28.5, -2, -29); stroke(c, "#e8c35a", 2.4, 2, -29, 6, -28.5);
         stroke(c, "#d8372c", 3.2, -2, -44, -9, -52); oval(c, "#f8f2e2", -9, -52, 1.8, 1.8);
       }
@@ -1330,6 +1389,7 @@ window.HometreeUniforms = (() => {
     const a = armies[army];
     weapon = weapon || a.arm;
     if (weapon === "katana") return [{item:"sword"}];
+    if (weapon === "revolver") return [{item:"revolver"}];
     const arm = {item:"longarm", weapon};
     const flag = a.flag ? [{item:"flag"}] : a.plains ? [{item:"featherlance"}] : [];
     if (mounted || kind === "cavalry") {
@@ -1380,6 +1440,10 @@ window.HometreeUniforms = (() => {
       c.translate(-length / 2, 1); drawLongArm(c, weapon, length);
     } else if (item === "spear") {
       stroke(c, "#6b4a2d", 1.8, -16, 0, 10, 0); shape(c, "#d9dcd4", [9,-2, 21,0, 9,2]);
+    } else if (item === "revolver") {
+      sixShooter(c, -5, 1, 0);
+    } else if (item === "sword" && a.katana) {
+      nihonto(c, -7, 1, .08, 28);
     } else if (item === "sword") {
       stroke(c, "#eef0e8", 2.2, -6, 0, 16, 0); stroke(c, "#d4ad51", 2.8, -10, 0, -6, 0); stroke(c, "#d4ad51", 2, -6, -3.5, -6, 3.5);
     } else if (item === "broadsword") {

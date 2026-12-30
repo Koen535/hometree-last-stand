@@ -29,6 +29,8 @@ Recordings from Wikimedia Commons and the Internet Archive, as noted below. `too
 | Marcha Real | [Recording, 1915](https://commons.wikimedia.org/wiki/File:Marcha_Real_%281915%29.ogg) | Banda española, Odeon Barcelona |
 | Marcha de Cádiz | [Cádiz, recorded 1907](https://archive.org/details/loc-jukebox-6866-c-diz) (Library of Congress National Jukebox, public domain) | Banda de Policía de México; Chueca and Valverde |
 | Punjaub March | [1916 recording](https://archive.org/details/78_punjaub-march_regimental-band-of-hm-welsh-guards-chas-payne-andrew-harris_gbia3035068a) | Charles Payne; Regimental Band of H.M. Welsh Guards, conducted by Andrew Harris |
+| Japanese National March | [Sun 78, about 1906](https://archive.org/details/78_japanese-national-march_gbia0307118a) (public domain) | Unnamed band; Great 78 Project |
+| Japanese Naval March | [Victor recording, 1923](https://archive.org/details/loc-jukebox-67552-japanese-naval-march) (Library of Congress National Jukebox, public domain) | Victor Military Band, conducted by Nathaniel Shilkret |
 | Enemy charge call | [Carica](https://commons.wikimedia.org/wiki/File:Segnali_-_Carica_ossia_Tacco.ogg) | Bandmaster, 1st Bersaglieri |
 | Enemy assembly call | [Assembly](https://commons.wikimedia.org/wiki/File:Assembly_bugle_call.ogg) | Sgt. Codie Lynn Williams, USMC |
 | Enemy drums | [Military drum beat](https://commons.wikimedia.org/wiki/File:Militarydrumbeat.ogg) | SvonHalenbach |

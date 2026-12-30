@@ -61,6 +61,7 @@ window.HometreeScenarios = (() => {
     punjab:{anthem:tune("punjab-march", "the Punjaub March"), march:tune("punjab-march", "the Punjaub March")},
     transvaal:{anthem:tune("dutch-songs", "National Songs of Holland"), march:tune("dutch-songs", "National Songs of Holland")},
     spain:{anthem:tune("spain-anthem", "the Marcha Real"), march:tune("spain-march", "the Marcha de Cádiz")},
+    japan:{anthem:tune("japan-anthem", "the Japanese National March"), march:tune("japan-march", "the Japanese Naval March")},
     forest:{anthem:tune("france-march", "Sambre et Meuse"), march:tune("forest-march", "Alte Kameraden")}
   };
 
@@ -474,9 +475,9 @@ window.HometreeScenarios = (() => {
     },
     {
       id:"miyako", title:"Miyako Bay", place:"Iwate, Japan", year:"May 1869", at:[140,36],
-      blurb:"At dawn the Ezo Republic's paddle steamer Kaiten runs in under an American flag, hoists her own colours and rams the ironclad Kōtetsu. Shinsengumi swordsmen leap down onto your deck. Hold the ship with your riflemen in one firing line, Gatling guns set into it and Armstrong guns up on the casemate behind.",
+      blurb:"At dawn the Ezo Republic's paddle steamer Kaiten has driven her bow hard against the ironclad Kōtetsu. Shinsengumi swordsmen come running over your raised foredeck and leap down among you. Hold the ship with your riflemen in one firing line, Gatling guns set into it and Armstrong guns up on the high stern behind.",
       hold:"The Kōtetsu", fallen:"The Kōtetsu is taken and the Republic of Ezo rules the northern seas.", spot:"DECK GUN", troops:"Imperial infantry",
-      theme:"kotetsu", ship:true, defender:"japan69", enemy:"ezo", cavalry:false, gold:340, rifle:rifles.snider, tunes:tunes.forest, flagAt:[232,44],
+      theme:"kotetsu", ship:true, defender:"japan69", enemy:"ezo", cavalry:false, gold:340, rifle:rifles.snider, tunes:tunes.japan, flagAt:[232,44],
       deck:["line", "shogitai", "bayonet", "banzai", "grenadier", "combined"],
       names:{line:"Boarding parties", bayonet:"Sword charge", banzai:"Shinsengumi death charge", grenadier:"Massed boarders", combined:"All hands boarding", skirmish:"Boarding riflemen fire fight", great:"The great boarding"},
       modifiers:["night", "fog", "rain", "march", "veterans"],
@@ -486,8 +487,8 @@ window.HometreeScenarios = (() => {
         arm("shell", "naval", 450, 3.6, 130, 900, {name:"Armstrong 300-pounder", sub:"THE KŌTETSU'S GREAT GUN", scatter:30, splash:80, sound:["fieldgun",.75], smoke:1.6})
       ],
       // Deck guns stand in the gaps between the companies, part of the one firing line, which lies
-      // differently on phones. Three more can go up on the casemate roof, out of reach of the swords.
-      spots:(window.HometreeGround.handset?[[681,356],[706,526],[340,356],[340,526],[340,660]]:[[683,396],[705,540],[340,268],[340,410],[340,554]]).map(([x,y])=>[x,y,"deck",60]),
+      // differently on phones. Three more can go up on the raised stern, out of reach of the swords.
+      spots:(window.HometreeGround.handset?[[681,356],[706,526],[320,250],[320,410],[320,568]]:[[683,396],[705,540],[320,268],[320,410],[320,540]]).map(([x,y])=>[x,y,"deck",60]),
       start:[[0,0]],
       special:{name:"Fire by ranks!", kind:"rapid"},
       commander:"old sword master", commanderArmy:"sword_master", light:"ezo_rifles",
@@ -528,7 +529,7 @@ window.HometreeScenarios = (() => {
     tsingtao:{name:"Governor Meyer-Waldeck", title:"Commander of the Tsingtao garrison", bonus:"power", call:"Coastal defence"},
     tannenberg:{name:"General Paul von Hindenburg", title:"Commander of the Eighth Army", bonus:"power", call:"Eighth Army"},
     morhange:{name:"Crown Prince Rupprecht", title:"Commander of the German Sixth Army", bonus:"resilience", call:"Hold the heights"},
-    miyako:{name:"Lieutenant Tōgō Heihachirō", title:"Gunnery officer of the Kasuga, later admiral", bonus:"power", call:"Repel boarders"}
+    miyako:{name:"Lieutenant Tōgō Heihachirō", title:"Gunnery officer of the Kasuga, later admiral", army:"japan69_officer", sidearm:"revolver", bonus:"power", call:"Repel boarders"}
   };
   const heroBonuses = {power:"+15% riflemen damage", drill:"+15% riflemen firing speed", resilience:"−15% defender wounds"};
   for (const scenario of list) {
