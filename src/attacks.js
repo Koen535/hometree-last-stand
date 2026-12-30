@@ -16,8 +16,12 @@ window.HometreeAttacks = (() => {
     great:{name:"Great infantry charge", surges:4, gap:5, gait:{base:1.65, rush:1.65, at:0}, shout:true},
     combined:{name:"Combined assault", surges:4, gap:7, gait:{base:1, rush:1.5, at:1000}},
     impi:{name:"Impi rush", surges:4, gap:6, gait:{base:1.25, rush:1.75, at:950}, shout:true},
-    horns:{name:"Horns of the buffalo", surges:3, gap:7, gait:{base:1.2, rush:1.85, at:1150}, shout:true, front:4}
+    horns:{name:"Horns of the buffalo", surges:3, gap:7, gait:{base:1.2, rush:1.85, at:1150}, shout:true, front:4},
+    // Fewer men, who come on loosely and fight it out with their rifles before they close.
+    skirmish:{name:"Light infantry skirmish line", surges:3, gap:6, gait:{base:.9, rush:.9, at:0}, light:true}
   };
+  // Where light infantry take their turn, clear of the great charges and the commanders.
+  const LIGHT_WAVES = [3, 8, 13, 17];
 
   // How surge number i is shared between the three lanes. Every surge comes down all of them;
   // a front only says where the weight falls.
@@ -37,18 +41,20 @@ window.HometreeAttacks = (() => {
   }
 
   // A historical battle opens with its own deck in order, then draws from it at random; every sixth wave is a charge.
-  function deckStyle(wave, deck, previousKey) {
+  function deckStyle(wave, deck, previousKey, skirmishes) {
     if (wave % 6 === 0) return "great";
-    const opening = deck[wave - 1 - Math.floor((wave - 1) / 6)];
+    const opening = deck[wave - 1 - Math.floor((wave - 1) / 6) - skirmishes];
     return opening || pick(deck.filter(key => key !== previousKey));
   }
 
   function plan(wave, previous, scenario) {
-    const key = scenario.deck ? deckStyle(wave, scenario.deck, previous?.key) : styleFor(wave);
+    const skirmishes = scenario.light ? LIGHT_WAVES.filter(w => w < wave).length : 0;
+    const key = scenario.light && LIGHT_WAVES.includes(wave) ? "skirmish"
+      : scenario.deck ? deckStyle(wave, scenario.deck, previous?.key, skirmishes) : styleFor(wave);
     // A mounted wave is smaller: each rider is faster and hits harder. Early waves come in numbers, later ones grow gently.
     // Over the first eight waves each battle is weighted to what its own arsenal can stop.
     const weight = 1 + ((scenario.strength ?? 1) - 1) * Math.min(1, wave / 8);
-    const style = styles[key], quota = Math.round((30 + 9 * wave + .45 * wave * wave) * weight * (style.mounted ? .65 : 1));
+    const style = styles[key], quota = Math.round((30 + 9 * wave + .45 * wave * wave) * weight * (style.mounted ? .65 : style.light ? .55 : 1));
     // The opening wave covers every lane; later ones never repeat the previous front.
     const front = style.front ?? (wave === 1 ? 0 : pick(fronts.map((_, i) => i).filter(i => i !== previous?.front)));
     const start = Math.floor(rand(0, 3)), roster = [];
@@ -68,10 +74,11 @@ window.HometreeAttacks = (() => {
         // Sappers come on foot with shovels and grenades.
         if (type === "infantry" && wave >= 3 && Math.random() < .09) type = "sapper";
         // Every surge is led by standard bearers (healing), officers (rallying) and buglers (speed).
-        if (i % 35 === 4) type = "flag";
+        if (style.light) type = "infantry";
+        else if (i % 35 === 4) type = "flag";
         else if (i % 35 === 14) type = "bugler";
         else if (i % 35 === 8 && wave >= 4) type = "officer";
-        roster.push({surge, lane, type, mounted});
+        roster.push({surge, lane, type, mounted, light:!!style.light});
       }
     }
     // Wave 20 is the final assault, led by the historic general. Every other fifth wave a lesser commander comes.
@@ -87,7 +94,7 @@ window.HometreeAttacks = (() => {
     const first = Math.floor(rand(0, 3));
     for (const man of roster) {
       if (!snipers) break;
-      if (man.type === "infantry" || man.type === "cavalry") Object.assign(man, {type:"sniper", mounted:false, lane:(first + snipers--) % 3});
+      if (man.type === "infantry" || man.type === "cavalry") Object.assign(man, {type:"sniper", mounted:false, light:false, lane:(first + snipers--) % 3});
     }
     const share = [0, 1, 2].map(l => roster.filter(e => e.lane === l).length / roster.length);
     return {key, ...style, name:scenario.names?.[key] || style.name, front, frontName:fronts[front].name, roster, share, boss, champion, modifier};

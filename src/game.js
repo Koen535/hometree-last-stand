@@ -548,7 +548,7 @@
       attack:rand(.2,1.5),heal:rand(0,1), muster:rand(2,7), hit:0, seed:rand(0,10), armor:type==="champion"?.9:type==="armored"?.75:type==="sniper"?.7:1, volleyHits:new Set()});
   }
   function spawnEnemy() {
-    let {type,lane,mounted}=state.plan.roster[state.spawned];
+    let {type,lane,mounted,light}=state.plan.roster[state.spawned];
     if (type==="flag" && armies[armyOf({id:state.spawned,type})].noStandards) type="infantry";
     // Warriors without shovels or grenades stay ordinary foot.
     if (type==="sapper") { const army=armies[armyOf({id:state.spawned,type})]; if (army.zulu||army.plains||army.noSappers) type="infantry"; }
@@ -562,6 +562,10 @@
     const y=clamp(LANES[lane]+rand(-.6,.6)*LANE_GAP, ...FIELD);
     addEnemy(state.spawned,type,lane,type==="champion"?scenario.champion.mounted:mounted,W+rand(20,state.plan.dense?150:260),y);
     if (marksman) state.enemies.at(-1).crew=marksman;
+    if (light) {
+      const army=typeof scenario.light==="string" ? scenario.light : scenario.light[enemyArmy()];
+      Object.assign(state.enemies.at(-1), {light:true, crew:army});
+    }
     state.spawned++;
     if (type==="champion") { message(`${scenario.champion.name}, ${scenario.champion.title.toLowerCase()}, takes the field!`); enemyCall(); }
   }  // Releases up to 20 attackers at a time, pausing between surges.
@@ -890,8 +894,10 @@
   // Within range most riflemen run straight at the line, firing from the hip; a few halt, fire and then charge.
   const nearestLane = y => LANES.reduce((best,at,i)=>Math.abs(at-y)<Math.abs(LANES[best]-y)?i:best,0);
   // Attackers halt inside the defenders' rifle range, so a firefight runs both ways.
-  const VOLLEY = {rounds:3, damage:18, odds:.42, range:[430,500], halt:.3};
-  const HIP_FIRE = {rounds:2, odds:.25, first:[.1,.6], wait:[1,1.8]};
+  const VOLLEY = {rounds:1, damage:18, odds:.42, range:[430,500], halt:.3, source:"Enemy rifles"};
+  const HIP_FIRE = {rounds:1, odds:.25, first:[.1,.6]};
+  // Light infantry always halt, shoot harder and straighter, and only charge once their pouches are light.
+  const SKIRMISH = {rounds:8, damage:24, odds:.55, range:[310,500], pause:[.6,1.5], source:"Light infantry"};
   const isZuluGunner = e => (e.type==="sniper" || e.type==="infantry" && e.seed<ZULU_GUNS) && !!armies[armyOf(e)].zulu;
   const bladesOnly = key => !!armies[key].blade && !armies[key].firearms;
   const hidden = e => e.type==="sniper" && !e.moving && e.x<W;
@@ -936,33 +942,37 @@
     }
     const army=armies[armyOf(e)];
     if (army.zulu ? !isZuluGunner(e) : army.irregular && !army.firearms) return false;
-    e.range??=rand(...VOLLEY.range);
+    const fire=e.light?SKIRMISH:VOLLEY;
+    e.range??=rand(...fire.range);
     const lane=nearestLane(e.y);
     // A man already levelling his rifle isn't put off by being knocked back a pace.
     const reach=e.range+(e.aim===undefined?0:60);
-    const men=screened(line.filter(({d,pos})=>d.hp>0 && e.x-pos.x>28 && e.x-pos.x<reach && nearestLane(pos.y)===lane));
+    const inReach=line.filter(({d,pos})=>d.hp>0 && e.x-pos.x>28 && e.x-pos.x<reach);
+    const ahead=inReach.filter(({pos})=>nearestLane(pos.y)===lane);
+    // A skirmisher with nobody to his front picks a mark to either side.
+    const men=screened(e.light&&!ahead.length?inReach:ahead);
     if (!men.length) return false;
-    e.halts??=Math.random()<VOLLEY.halt;
+    e.halts??=e.light||Math.random()<VOLLEY.halt;
     if (!e.halts) {
       if (!e.storm) rush(e);
       e.hipRounds??=HIP_FIRE.rounds; e.aim??=rand(...HIP_FIRE.first); e.aim-=dt;
-      if (e.aim<=0 && e.hipRounds>0) { enemyShot(e,men,20,HIP_FIRE.odds); e.hipRounds--; e.aim=rand(...HIP_FIRE.wait); }
+      if (e.aim<=0 && e.hipRounds>0) { enemyShot(e,men,20,HIP_FIRE.odds,VOLLEY); e.hipRounds--; }
       return false;
     }
     e.stance="aim";
-    e.rounds??=VOLLEY.rounds; e.aim??=rand(.4,1.3); e.aim-=dt;
+    e.rounds??=fire.rounds; e.aim??=rand(.4,1.3); e.aim-=dt;
     if (e.aim>0) return true;
-    enemyShot(e,men,kneels(e)?19:26,VOLLEY.odds);
-    e.rounds--; e.aim=reloadTime(e)+rand(.2,.7);
+    enemyShot(e,men,kneels(e)?19:26,fire.odds,fire);
+    e.rounds--; e.aim=reloadTime(e)+rand(...(fire.pause||[.2,.7]));
     return true;
   }
-  function enemyShot(e,men,height,odds) {
+  function enemyShot(e,men,height,odds,{damage,source}) {
     const {pos}=men[Math.floor(Math.random()*men.length)], size=figureSize();
     const from={x:e.x-30*size, y:e.y-height*size};
     // A wild shot goes over their heads.
     const rise=Math.random()<odds?22:rand(46,75);
     const angle=Math.atan2(pos.y-rise*size-from.y,pos.x-from.x);
-    state.projectiles.push({x:from.x,y:from.y,px:from.x,py:from.y,vx:Math.cos(angle)*RIFLE_SPEED,vy:Math.sin(angle)*RIFLE_SPEED,kind:"rifle",hostile:true,ground:pos.y,damage:VOLLEY.damage,life:1.4,travel:0,source:"Enemy rifles",volley:++state.volley,floor:pos.y+rand(0,12)});
+    state.projectiles.push({x:from.x,y:from.y,px:from.x,py:from.y,vx:Math.cos(angle)*RIFLE_SPEED,vy:Math.sin(angle)*RIFLE_SPEED,kind:"rifle",hostile:true,ground:pos.y,damage,life:1.4,travel:0,source,volley:++state.volley,floor:pos.y+rand(0,12)});
     reactions.smoke(state.fx,from.x,from.y,Math.PI,.4);
     rifleShot(armyOf(e),{x:e.x, rate:.92, gain:.7});
     e.flash=.09; e.shotAt=state.time;
@@ -972,12 +982,12 @@
     if (!(state.time<state.shoutAt)) { sound("charge",{x:e.x}); state.shoutAt=state.time+3; }
   }
   // Some men go down on one knee to shoot.
-  const kneels = e => e.seed%3<1;
+  const kneels = e => e.seed%3<(e.light?2:1);
   // Once their rounds are fired, or close to the works, attackers level their bayonets and rush the line.
   function storm(e,dt) {
     if (e.storm || !CHARGERS.has(e.type) || e.x>W-40) return false;
     const fired=e.rounds===0;
-    if (!fired && e.x-walls.at(e.y)>CHARGE.from) return false;
+    if (!fired && (e.light || e.x-walls.at(e.y)>CHARGE.from)) return false;
     if (fired && !armies[armyOf(e)].zulu) {
       e.ready??=CHARGE.ready; e.ready-=dt;
       if (e.ready>0) { e.stance="ready"; return true; }

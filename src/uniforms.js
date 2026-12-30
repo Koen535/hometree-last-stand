@@ -77,6 +77,23 @@ window.HometreeUniforms = (() => {
     // Jäger of 1914: field grey with green facings and the covered Tschako of the light infantry.
     jager14:{name:"German", style:"plain", hat:"tschako", capColor:"#7b806a", number:true, mounted:"czapka_covered", flag:"German", highBoots:true,
       coat:"#697565", trim:"#3f7a42", pants:"#626b5d", boots:"#4a3422", strap:"#5d4528", pack:"#8a6a44", horse:"#5d4532"},
+    // Light infantry, who skirmish ahead of the line in darker, plainer dress.
+    prussian_jager:{name:"Prussian", style:"prussian", hat:"tschako", capColor:"#1b1d1a", flag:"Prussian", highBoots:true,
+      coat:"#24402f", trim:"#b23a32", pants:"#2f332f", boots:"#1d1c1a", strap:"#171715", pack:"#6d5130"},
+    chasseur55:{name:"French", style:"greatcoat", hat:"kepi", capColor:"#1d2438", band:"#d9b63c", flag:"French", gaiters:"#4a3a28",
+      coat:"#1f2a44", trim:"#d9b63c", pants:"#6b7280", boots:"#24201c", strap:"#1c1b19", pack:"#4a3b2a"},
+    chasseur14:{name:"French", style:"french", hat:"kepi", capColor:"#1c2540", band:"#d9b63c", flag:"French", gaiters:"#1d2230",
+      coat:"#1d2742", trim:"#d9b63c", pants:"#46597a", boots:"#1f1b17", strap:"#4a3423", pack:"#6c5640"},
+    mexican_cazador:{name:"Mexican", style:"british", hat:"shako36", flag:"Mexican",
+      coat:"#2e5239", trim:"#c5352d", pants:"#d9d4c2", boots:"#2a211b", strap:"#1c1b19", pack:"#4a3b2a"},
+    confederate_sharp:{name:"Confederate", style:"forest", hat:"campaign", capColor:"#3f4a36", flag:"Confederate",
+      coat:"#646b58", trim:"#3f6b3f", pants:"#6a624f", boots:"#3a2d1f", strap:"#2a241d", pack:"#9b8c68"},
+    russian_strelki:{name:"Russian", style:"russian", hat:"cap", capColor:"#24382c", band:"#a3294a", flag:"Romanov", highBoots:true,
+      coat:"#233a2d", trim:"#a3294a", pants:"#1f3027", boots:"#1d1b18", strap:"#171715", pack:"#c4b795"},
+    russian14_rifles:{name:"Russian", style:"russian", hat:"peaked", capColor:"#5f6240", flag:"RussianTricolour", highBoots:true,
+      coat:"#6b6f45", trim:"#a3294a", pants:"#54573a", boots:"#1d1b18", strap:"#2f261c", pack:"#a39673"},
+    british_light:{name:"British", style:"plain", hat:"pith", capColor:"#b6a36f", flag:"British", gaiters:"#5d6b4a",
+      coat:"#a5976a", trim:"#2f5238", pants:"#9b8b62", boots:"#3a2a1b", strap:"#2a2a22", pack:"#7d6b45"},
     // The French went to war in August 1914 still in blue greatcoats, red trousers and red képis.
     french14:{name:"French", style:"french", hat:"kepi", capColor:"#bd3a2e", band:"#23304e", mounted:"cuirassier", flag:"French", gaiters:"#33251a", sabre:true, cuirass:true,
       coat:"#2c3a5e", trim:"#c23b30", pants:"#bd3a2e", boots:"#1f1b17", strap:"#4a3423", pack:"#6c5640", horse:"#4a372a", cavalry:"#2b3a57"},
@@ -115,11 +132,11 @@ window.HometreeUniforms = (() => {
   }
   // The long arm each army carried. Warriors with their own mix of weapons have none listed.
   const armoury = {
-    musket:["russian55", "french55", "union63", "confederate", "mexican"],
-    dreyse:["prussian"], chassepot:["french"], berdan:["russian", "russian77"],
+    musket:["russian55", "french55", "union63", "confederate", "mexican", "chasseur55", "mexican_cazador", "confederate_sharp"],
+    dreyse:["prussian", "prussian_jager"], chassepot:["french"], berdan:["russian", "russian77", "russian_strelki"],
     martini:["ottoman", "british", "colonial", "sikh36"], remington:["egyptian"], trapdoor:["cavalry7"],
-    mosin:["russian04", "russian14"], gewehr98:["german14", "german_liege", "jager14"], mauser:["boer", "boer2", "belgian", "spanish98", "usmc", "kansu"],
-    enfield:["british14", "british99"], arisaka:["japan04", "japan14"], lebel:["frenchcolonial", "tirailleur", "french14"]
+    mosin:["russian04", "russian14", "russian14_rifles"], gewehr98:["german14", "german_liege", "jager14"], mauser:["boer", "boer2", "belgian", "spanish98", "usmc", "kansu"],
+    enfield:["british14", "british99", "british_light"], arisaka:["japan04", "japan14"], lebel:["frenchcolonial", "tirailleur", "french14", "chasseur14"]
   };
   for (const [arm, keys] of Object.entries(armoury)) for (const key of keys) armies[key].arm = arm;
   // Breech-loaders opened with a lever or hammer under the block instead of a bolt.
@@ -410,7 +427,8 @@ window.HometreeUniforms = (() => {
       shape(c, a.capColor || "#c23b30", [-4,-39, -3,-45, 6,-43, 6,-39]); box(c, a.band || "#1f2d49", -5, -39, 11, 4);
       shape(c, "#161514", [4,-36, 11,-34, 4,-34]); box(c, "#d4ad51", 1, -39, 2, 3);
     } else if (hat === "pith") { // white foreign service helmet
-      oval(c, "#f4f1e4", .5, -39, 6.5, 7); box(c, "#f4f1e4", -8, -38, 17, 3); box(c, "#cbb98d", -6, -38, 13, 1.5);
+      const cover = a.capColor || "#f4f1e4";
+      oval(c, cover, .5, -39, 6.5, 7); box(c, cover, -8, -38, 17, 3); box(c, "#cbb98d", -6, -38, 13, 1.5);
       box(c, "#d4ad51", -.5, -49, 2, 4);
     } else if (hat === "forage") { // peaked forage cap
       shape(c, "#2f4935", [-6,-37, -7,-44, 6,-43, 6,-37]); box(c, "#b8382c", -5.5, -38, 12, 3);
