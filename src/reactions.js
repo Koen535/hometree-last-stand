@@ -94,8 +94,8 @@ window.HometreeReactions = (() => {
     }
   }
 
-  // Some men shot or cut down do not drop at once: they stay up for a moment, clutching the wound.
-  const agony = {bullet:.65, melee:.6, pellet:.3, shrapnel:.25};
+  // One in five men shot or cut down does not drop at once: he stays up for a moment, clutching the wound.
+  const DRAMA = .2, lingers = {bullet:true, melee:true, pellet:true, shrapnel:true};
   const acts = {
     // Hands to the throat, a stagger, down on the knees and over.
     throat:{hold:1.5, kneel:.6, sway:.1, spurt:32},
@@ -183,7 +183,7 @@ window.HometreeReactions = (() => {
       unhorse(fx, body, type);
     } else if ((look.scale || 1) === 1 && Math.random() < (gore[type] || 0)) {
       dismember(fx, body);
-    } else if (body.z < 1 && Math.random() < (agony[type] || 0)) {
+    } else if (body.z < 1 && lingers[type] && Math.random() < DRAMA) {
       const names = Object.keys(acts), act = names[Math.floor(Math.random() * names.length)];
       addBody(fx, {...body, act, age:0, airborne:false, vx:act === "reel" ? direction * 70 : 0, vz:0, spin:0});
     } else {
