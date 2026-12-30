@@ -20,6 +20,7 @@ TUNES = {
     "britain-march": ("'Rule, Britannia!' (United States Army Strings).oga", 0, 80),
     "scotland-march": ("https://upload.wikimedia.org/wikipedia/commons/5/52/Scotland_the_Brave_-_United_States_Air_Force_Pipe_Band.oga", 0, 90),
     "scotland-lament": ("https://upload.wikimedia.org/wikipedia/commons/5/5d/The_Mist_Covered_Mountains_-_Pipe_Band_-_United_States_Air_Force_Reserve_Band.mp3", 0, 90),
+    "transvaal-anthem": ("https://upload.wikimedia.org/wikipedia/commons/7/71/Transvaalse_Volkslied.ogg", 0, 75),
     "france-anthem": ("La Marseillaise (1914 Recording).ogg", 0, 90),
     "france-march": ("Beaufort regiment de sambre et 1909 cd 1001.ogg", 0, 90),
     "ottoman-anthem": ("Hamidiye March by Nedjib Pasha.ogg", 0, 90),

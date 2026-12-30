@@ -28,6 +28,8 @@ window.HometreeWorks = (() => {
     khartoum:["sacks", ["mud", "Mud-brick parapet"], ["caltrops", "Crow's feet and broken glass"]],
     saragarhi:["stones", ["wall", "Dry-stone sangar"], ["thorns", "Thorn zariba"]],
     baler:["sacks", ["rubble", "Church stones and earth"], ["pits", "Ditch of sharpened bamboo"]],
+    elherri:["stones", ["wall", "Rocky riverbank cover"], ["thorns", "Thorn scrub"]],
+    paardenberg:["earth", ["timber", "Riverside trench"], ["abatis", "Wagon timber and thorn"]],
     peking:["sacks", ["rubble", "Brick and sandbag barricade"], ["chevaux", "Bamboo chevaux-de-frise"]],
     portarthur:["earth", ["headcover", "Trench with head cover"], ["electric", "Electrified wire"]],
     mons:["earth", ["slag", "Pit-slag parapet"], ["wire", "Farm-wire entanglement"]],

@@ -13,7 +13,8 @@ window.HometreeWalls = (() => {
     alamo:{kind:"blocks"}, crimea:{kind:"gabions"}, balkan:{kind:"gabions"},
     pennsylvania:{kind:"rubble"}, lorraine:{kind:"blocks"}, peking:{kind:"blocks", merlons:true},
     sudan:{kind:"blocks", merlons:true}, mons:{kind:"blocks", bags:true}, tannenberg:{kind:"sacks"},
-    samana:{kind:"rubble"}, baler:{kind:"blocks", bags:true}
+    samana:{kind:"rubble"}, baler:{kind:"blocks", bags:true},
+    elherri:{kind:"rubble"}, paardenberg:{kind:"sacks"}
   };
 
   function shape(c, color, points) {

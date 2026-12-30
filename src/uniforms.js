@@ -42,6 +42,20 @@ window.HometreeUniforms = (() => {
       coat:"#5b6c8c", trim:"#c23b30", pants:"#b8382c", boots:"#24201c", strap:"#e8e2d0", pack:"#6c5640", horse:"#35302c", cavalry:"#2b3a57"},
     british14:{name:"British", style:"plain", hat:"peaked", capColor:"#8a7c4f", flag:"British", gaiters:"#7c6f47", officer:true,
       coat:"#8c7d50", trim:"#6f6340", pants:"#837549", boots:"#3a2a1b", strap:"#b3a476", pack:"#9d8d60"},
+    british99:{name:"British", style:"plain", hat:"campaign", capColor:"#b6a36f", flag:"British", gaiters:"#aa9869", officer:true,
+      coat:"#b3a071", trim:"#9a885b", pants:"#ad9a6d", boots:"#4a3422", strap:"#d0bd8b", pack:"#98845b"},
+    boer:{name:"Boer", style:"plain", hat:"campaign", capColor:"#68583e", flag:"Transvaal", officer:true,
+      coat:"#8d8066", trim:"#776a50", pants:"#9c9072", boots:"#453629", strap:"#544433", pack:"#8b7b5d", beard:"#604c39"},
+    boer2:{name:"Boer", style:"plain", hat:"campaign", capColor:"#9a8868", flag:"Transvaal", officer:true,
+      coat:"#b1a184", trim:"#8b795f", pants:"#77776b", boots:"#49392c", strap:"#5d4c38", pack:"#918363", beard:"#6c5642"},
+    frenchcolonial:{name:"French colonial", style:"plain", hat:"kepi", capColor:"#d8cbb1", band:"#32435e", flag:"French", gaiters:"#c4b38d",
+      coat:"#d2c4a4", trim:"#43516a", pants:"#b9a982", boots:"#493b2c", strap:"#66553e", pack:"#857454"},
+    tirailleur:{name:"French colonial", style:"plain", hat:"fez", flag:"French", gaiters:"#c1af88",
+      skin:"#795038", coat:"#465d78", trim:"#b94235", pants:"#d4c4a0", boots:"#453426", strap:"#66543d", pack:"#897554"},
+    zaian:{name:"Zaian", irregular:true, firearms:true, noSappers:true, noStandards:true, hat:"turban", turban:"#e1d7bc", turbanBand:"#a99a78", sabre:true,
+      beard:"#31251e", skin:"#aa7957", coat:"#e4d8be", trim:"#a68d6c", pants:"#c8b99a", boots:"#73583e", sash:"#7e4333", horse:"#805b3d", cavalry:"#d9cdb5"},
+    zaian2:{name:"Zaian", irregular:true, firearms:true, noSappers:true, noStandards:true, hat:"turban", turban:"#6c6451", sabre:true,
+      beard:"#2b211b", skin:"#a36f50", coat:"#998a70", trim:"#cab99c", pants:"#d0c0a3", boots:"#71543b", sash:"#754a38", horse:"#5f4938", cavalry:"#998a70"},
     usmc:{name:"Coalition", style:"plain", hat:"campaign", capColor:"#8d7a55", flag:"Union", gaiters:"#8a7a52",
       coat:"#2c3a5c", trim:"#b8382c", pants:"#a89669", boots:"#2e241a", strap:"#8b6c43", pack:"#8d7a55"},
     egyptian:{name:"Egyptian", style:"ottoman", hat:"fez", flag:"Egyptian", gaiters:"#e8e2cf", lever:true,
@@ -150,6 +164,8 @@ window.HometreeUniforms = (() => {
       shape(c, "#e5bf62", [39,13, 40,9, 43,11, 45,7, 47,11, 50,9, 51,13]);
     } else if (name === "Romanov") {
       box(c, "#1c1b19", 0, 0, 60, 14); box(c, "#e0ab2c", 0, 14, 60, 13); box(c, "#f5f2e8", 0, 27, 60, 13);
+    } else if (name === "Transvaal") {
+      box(c, "#bd292c", 0, 0, 60, 13.4); box(c, "#f5f2e8", 0, 13.4, 60, 13.3); box(c, "#284b8a", 0, 26.7, 60, 13.3); box(c, "#307047", 0, 0, 15, 40);
     } else if (name === "RussianTricolour") {
       box(c, "#f5f2e8", 0, 0, 60, 14); box(c, "#2b4a9a", 0, 14, 60, 13); box(c, "#c8332d", 0, 27, 60, 13);
     } else if (name === "Union") {
@@ -418,7 +434,7 @@ window.HometreeUniforms = (() => {
   }
 
   function head(c, a) {
-    box(c, "#dcb592", -4, -36, 8.5, 6.5); box(c, "#dcb592", 4, -34, 1.5, 2);
+    box(c, a.skin || "#dcb592", -4, -36, 8.5, 6.5); box(c, a.skin || "#dcb592", 4, -34, 1.5, 2);
     oval(c, "#2a241e", 2.3, -34, .8, .8); box(c, "#5a3f2a", 1.5, -32.3, 4, 1.4);
     if (a.beard) shape(c, a.beard, [-1,-32.5, 6,-32.5, 5,-26, 1,-25]);
   }

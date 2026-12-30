@@ -23,6 +23,8 @@
   const WORKS_SPOTS = LANES.map(y => ({x:778, y:y-8}));
   // Attackers between these are tangled in a company's obstacle belt.
   const BELT_FROM = 675, BELT_TO = 760;
+  const CLOSE_PACE = .3;
+  const closePace = e => e.x < BELT_FROM ? CLOSE_PACE : 1;
   const RECRUIT_COST = 45, REPLACE_COST = 40;
   // Attackers bring only light field guns and machine guns, and unlimber them far back. They fire as fast as
   // the defenders' guns of the same pattern, for `supply` seconds, then run out of ammunition.
@@ -442,8 +444,9 @@
   }
   function spawnEnemy() {
     let {type,lane,mounted}=state.plan.roster[state.spawned];
+    if (type==="flag" && armies[armyOf({id:state.spawned,type})].noStandards) type="infantry";
     // Warriors without shovels or grenades stay ordinary foot.
-    if (type==="sapper") { const army=armies[armyOf({id:state.spawned,type})]; if (army.zulu||army.plains) type="infantry"; }
+    if (type==="sapper") { const army=armies[armyOf({id:state.spawned,type})]; if (army.zulu||army.plains||army.noSappers) type="infantry"; }
     // They come across the whole breadth of the field, not in three files.
     const y=clamp(LANES[lane]+rand(-.6,.6)*LANE_GAP, ...FIELD);
     addEnemy(state.spawned,type,lane,type==="champion"?scenario.champion.mounted:mounted,W+rand(20,state.plan.dense?150:260),y);
@@ -779,7 +782,7 @@
     e.home??=e.y; e.roam??={y:e.y, t:0};
     e.roam.t-=dt;
     if (e.roam.t<=0) e.roam={y:clamp(e.home+rand(-.35,.35)*LANE_GAP,...FIELD), t:rand(2,6)};
-    e.y+=clamp(e.roam.y-e.y,-16*dt,16*dt);
+    e.y+=clamp(e.roam.y-e.y,-16*closePace(e)*dt,16*closePace(e)*dt);
   }
   // An attacker who has got past the companies hunts down whoever still stands before he can touch the walls.
   const BREAKTHROUGH = {line:615};
@@ -823,7 +826,7 @@
       }
       for (const m of staff()) if (m.hp>0 && Math.abs(e.y-m.y)<24 && Math.abs(e.x-m.x)<28 && m.x>soldierX) { soldier=m; soldierX=m.x; }
       e.moving=false; e.atWall=false; e.stance=undefined;
-      const drag=entangle(e,dt);
+      const drag=entangle(e,dt)*closePace(e);
       if (e.z>0 || e.hp<=0) continue;
       if (soldier) {
         e.slot=undefined;
@@ -849,7 +852,7 @@
         e.x=Math.max(goal.x,e.x-e.speed*pace*drag*dt); e.moving=true;
         wander(e,dt);
       }
-      if (Math.abs(goal.y-e.y)>1 && e.x<walls.at(e.y)+170) { e.y+=Math.sign(goal.y-e.y)*Math.min(Math.abs(goal.y-e.y),45*dt); e.moving=true; }
+      if (Math.abs(goal.y-e.y)>1 && e.x<walls.at(e.y)+170) { e.y+=Math.sign(goal.y-e.y)*Math.min(Math.abs(goal.y-e.y),45*closePace(e)*dt); e.moving=true; }
       e.atWall=goal.striking && e.x<=goal.x+1;
       if(e.atWall && e.attack<=0) {
         const at=walls.at(e.y);

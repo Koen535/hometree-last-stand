@@ -10,6 +10,7 @@ Recordings from Wikimedia Commons and the Internet Archive, as noted below. `too
 | Rule, Britannia! | [United States Army Strings](https://commons.wikimedia.org/wiki/File:%27Rule,_Britannia!%27_(United_States_Army_Strings).oga) | US Army Strings |
 | Scotland the Brave | [Pipe band recording](https://commons.wikimedia.org/wiki/File:Scotland_the_Brave_-_United_States_Air_Force_Pipe_Band.oga) | United States Air Force Pipe Band; US government public domain |
 | The Mist Covered Mountains | [Pipe band recording](https://commons.wikimedia.org/wiki/File:The_Mist_Covered_Mountains_-_Pipe_Band_-_United_States_Air_Force_Reserve_Band.mp3) | United States Air Force Reserve Band; US government public domain |
+| Transvaalse Volkslied | [Instrumental rendition](https://commons.wikimedia.org/wiki/File:Transvaalse_Volkslied.ogg) | Kirkworld; CC0 1.0 public-domain dedication |
 | La Marseillaise | [1914 recording](https://commons.wikimedia.org/wiki/File:La_Marseillaise_(1914_Recording).ogg) | Unknown |
 | Sambre et Meuse | [1909 cylinder](https://commons.wikimedia.org/wiki/File:Beaufort_regiment_de_sambre_et_1909_cd_1001.ogg) | Planquette and Cézano |
 | Hamidiye March | [Nedjib Pasha](https://commons.wikimedia.org/wiki/File:Hamidiye_March_by_Nedjib_Pasha.ogg) | Not listed |

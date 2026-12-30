@@ -23,6 +23,8 @@ window.HometreeMaps = (() => {
     bighorn:{sky:["#a9c8dd","#f1e6c4"], sun:"#fdf1bd", halo:"#f8eab2", far:"#b7ad8b", mid:"#a59c6c", ground:["#c2b473","#d0c384","#b3a564"], tuft:"#8d8445", trees:["#5f7d45","#728c4e"], tree:"willow", note:"the Greasy Grass", sea:"#7a9ca8"},
     samana:{sky:["#9dbbd6","#f3ddba"], sun:"#fff0c0", halo:"#fbe4a8", far:"#a99a94", mid:"#97806a", ground:["#bfa276","#cbaf80","#b09468"], tuft:"#85774c", trees:["#66703f","#77814a"], tree:"thorn", note:"the Samana Ridge"},
     baler:{sky:["#a3cbd8","#efe9c6"], sun:"#fdf2b8", halo:"#f8ecac", far:"#7f9f8c", mid:"#5f8a63", ground:["#9db36c","#b2c279","#8ea45e"], tuft:"#5f7d3c", trees:["#3f6e3c","#548246"], tree:"palm", note:"the bay of Baler", sea:"#5f9bab"},
+    elherri:{sky:["#b5cad8","#eedcc0"],sun:"#f9e6b9",halo:"#f3dbac",far:"#a99a83",mid:"#968b69",ground:["#b6a477","#c4b487","#a8996b"],tuft:"#887c50",trees:["#687650","#78835b"],tree:"thorn",note:"the Middle Atlas",sea:"#819ba0"},
+    paardenberg:{sky:["#adc9d9","#f0dfc0"],sun:"#fbebba",halo:"#f6e0a9",far:"#aa9e83",mid:"#9b906e",ground:["#b9aa78","#c8b98a","#a99a6b"],tuft:"#8b8055",trees:["#707b4c","#818a59"],tree:"willow",note:"the Modder River",sea:"#819895"},
     tannenberg:{sky:["#aecbe0","#eee8cd"], sun:"#f9efc4", halo:"#f4e9bd", far:"#8ea4a2", mid:"#728c72", ground:["#b6b77a","#cbc286","#a3a96d"], tuft:"#77824a", trees:["#3f6048","#52714f"], tree:"pine", note:"the Masurian lakes", sea:"#6f97ad"}
   };
 
@@ -36,6 +38,8 @@ window.HometreeMaps = (() => {
     natal:{face:"#b59b6a", dark:"#8d744b", light:"#d0ba88", mass:[0,470, 330,480, 430,560, 448,H]},
     samana:{face:"#ab9270", dark:"#7f6a4e", light:"#cbb48f", mass:[0,380, 100,350, 260,372, 368,430, 432,550, 448,H]},
     baler:{face:"#bcae92", dark:"#8c8069", light:"#dbd0b6", mass:[0,440, 300,440, 400,500, 436,600, 446,H]},
+    elherri:{face:"#ac9772",dark:"#807052",light:"#cebd99",mass:[0,370, 120,350, 260,384, 370,440, 430,550, 448,H]},
+    paardenberg:{face:"#ae986f",dark:"#826e4d",light:"#ceb990",mass:[0,400, 140,390, 270,410, 380,470, 436,560, 450,H]},
     sudan:{face:"#c19a68", dark:"#96734a", light:"#dcbc89", mass:[0,400, 340,400, 372,470, 432,560, 446,H]},
     peking:{face:"#8d8b84", dark:"#696862", light:"#b0aea5", mass:[0,320, 190,320, 190,372, 340,372, 392,450, 430,H]},
     liaodong:{face:"#a6a79c", dark:"#7c7e75", light:"#c5c6b9", mass:[0,290, 120,276, 240,318, 340,374, 430,500, 450,H]},
@@ -95,6 +99,19 @@ window.HometreeMaps = (() => {
     box(c, wall, x, y - h, w, h);
     shape(c, roof, [x - 7, y - h + 2, x + w * .18, y - h - h * .6, x + w * .82, y - h - h * .6, x + w + 7, y - h + 2]);
     for (let i = x + 9; i < x + w - 10; i += 24) box(c, "#4a4438", i, y - h + 11, 8, 13);
+  }
+
+  function wagon(c, x, y, s) {
+    box(c,"#76593a",x-40*s,y-27*s,80*s,19*s);
+    for(let i=-32;i<40;i+=14) line(c,x+i*s,y-25*s,x+i*s,y-9*s,"#a48258",2*s);
+    shape(c,"#d4c6a5",[x-38*s,y-28*s,x-30*s,y-50*s,x+27*s,y-50*s,x+39*s,y-28*s]);
+    for(const dx of [-24,0,24]) line(c,x+dx*s,y-49*s,x+dx*s,y-28*s,"#aa9a7b",1.5*s);
+    for(const dx of [-26,27]) {
+      oval(c,"#493c2b",x+dx*s,y-7*s,10*s,10*s);
+      oval(c,"#b49a70",x+dx*s,y-7*s,7*s,7*s);
+      for(const [a,b] of [[-7,0],[0,-7],[7,0],[0,7]]) line(c,x+dx*s,y-7*s,x+(dx+a)*s,y+(-7+b)*s,"#5b4933",1.5*s);
+    }
+    line(c,x+40*s,y-14*s,x+59*s,y-18*s,"#5b4933",3*s);
   }
 
   function spire(c, x, y, h) {
@@ -218,6 +235,23 @@ window.HometreeMaps = (() => {
         for (let k = x - 4; k < x + 44; k += 7) line(c, k, y - 30, x + 20 + (k - x - 20) * .3, y - 46, "#6d5a30", 1);
       }
       for (let x = 1420; x < 1570; x += 24) oval(c, "#8a7348", x, 400, 17, 8);
+    },
+    elherri(c, theme) {
+      shape(c,theme.far,[500,400,700,245,785,288,910,210,1110,400]);
+      shape(c,theme.mid,[1000,400,1200,300,1330,318,1460,260,1640,400]);
+      water(c,theme,750,1050);
+      for(let i=0;i<7;i++) {
+        const x=1060+i*65, y=396-(i%2)*6;
+        shape(c,i%2?"#a99777":"#d4c4a4",[x-22,y,x-5,y-23,x+10,y-23,x+24,y]);
+        line(c,x-2,y-22,x-2,y-30,"#67553b",2);
+      }
+    },
+    paardenberg(c, theme) {
+      shape(c,theme.mid,[650,400,780,308,910,320,1040,400]);
+      shape(c,theme.far,[1200,400,1390,295,1500,312,1660,400]);
+      water(c,theme,560,1240);
+      for(const x of [710,890,1100,1480,1650]) trees.willow(c,"#69794d",x,400,55);
+      for(let i=0;i<5;i++) wagon(c,950+i*75,400-(i%2)*7,.45);
     },
     bighorn(c, theme) {
       shape(c, theme.mid, [520,402, 660,322, 760,312, 900,362, 1010,402]);
@@ -407,6 +441,14 @@ window.HometreeMaps = (() => {
       for (const x of [34, 74]) arch(x, 300, 14, 28);
       // Sandbags in the windows.
       for (const [x, y] of [[188,318], [128,360], [248,360]]) sacks(c, m, x - 20, y - 10, 46, 1);
+    },
+    elherri(c) {
+      for(const [x,y,s] of [[80,360,1.05],[235,389,.8]]) wagon(c,x,y,s);
+      for(const [x,y] of [[20,366],[284,410],[340,435]]) { oval(c,"#887457",x,y,32,12); oval(c,"#b8a786",x-3,y-4,25,7); }
+    },
+    paardenberg(c) {
+      for(const [x,y,s] of [[75,395,1.2],[228,414,1.05]]) wagon(c,x,y,s);
+      for(let x=10;x<290;x+=38) oval(c,"#7e6a49",x,405+(x%3)*3,24,8);
     },
     pennsylvania(c, m) { for (const [x, y, rx] of [[20,344,48], [150,326,38], [234,296,30], [360,330,34]]) { oval(c, m.dark, x, y, rx, rx * .7); oval(c, m.face, x - 4, y - 4, rx * .8, rx * .52); } },
     lorraine(c) { house(c, 16, 432, 150, 150, "#d5c8ab", "#a4503b"); house(c, 182, 432, 96, 96, "#c8bb9d", "#8f4636"); spire(c, 64, 282, 40); },

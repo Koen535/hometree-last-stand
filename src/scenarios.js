@@ -32,7 +32,9 @@ window.HometreeScenarios = (() => {
     enfield:rifle("Lee-Enfield SMLE", 1.3, 1.6, .08, 1.12),
     remington:rifle("Remington rolling-block", 2.3, 2.7, .34, .88),
     assorted:rifle("service rifle", 1.9, 2.4, .12),
-    mauser93:rifle("Mauser M1893", 1.6, 2, .08, 1.08)
+    mauser93:rifle("Mauser M1893", 1.6, 2, .08, 1.08),
+    mauser95:rifle("Mauser M1895", 1.7, 2, .08, 1.05),
+    lebel:rifle("Lebel M1886", 1.8, 2.2, .1, 1)
   };
 
   const tune = (file, title) => ({file, title});
@@ -50,6 +52,7 @@ window.HometreeScenarios = (() => {
     coalition:{anthem:tune("usa-anthem", "The Star-Spangled Banner"), march:tune("britain-march", "Rule, Britannia!")},
     khartoum:{anthem:tune("britain-anthem", "God Save the Queen"), march:tune("ottoman-march", "a Khedival march")},
     punjab:{anthem:tune("punjab-march", "the Punjaub March"), march:tune("punjab-march", "the Punjaub March")},
+    transvaal:{anthem:tune("transvaal-anthem", "Transvaalse Volkslied"), march:tune("transvaal-anthem", "Transvaalse Volkslied")},
     spain:{anthem:tune("spain-anthem", "the Marcha Real"), march:tune("spain-march", "the Marcha de Cádiz")},
     forest:{anthem:tune("france-march", "Sambre et Meuse"), march:tune("forest-march", "Alte Kameraden")}
   };
@@ -281,6 +284,26 @@ window.HometreeScenarios = (() => {
         look:{coat:"#d9d2bc", trim:"#e2c064", beard:"#2a1f17"}}
     },
     {
+      id:"paardenberg", title:"Paardeberg", place:"Modder River, South Africa", year:"February 1900", at:[18,-34],
+      blurb:"Cronjé's Boer commandos dig into the banks of the Modder beside their wagon laager. On Bloody Sunday British infantry attack across open ground; the surviving defenders endure days of bombardment before surrendering on 27 February. Can you hold the river line?",
+      hold:"The Modder River laager", fallen:"The laager is surrounded and Cronjé surrenders.", spot:"RIFLE PIT", troops:"Boer commandos",
+      theme:"paardenberg", defender:"boer", defenders:["boer","boer2","boer","boer2"], enemy:"british99", cavalry:true, gold:320, rifle:rifles.mauser95, tunes:tunes.transvaal, flagAt:[128,210],
+      deck:["line","bayonet","cavalry","grenadier","combined"],
+      names:{line:"Khaki skirmishers",bayonet:"Bloody Sunday assault",cavalry:"Mounted infantry",grenadier:"Highland brigade",combined:"Converging columns",great:"General assault"},
+      modifiers:["night","fog","bombardment","march","marksmen"],
+      arms:[
+        arm("volley","squad",110,2.1,37,1400,{name:"Mauser commando",sub:"M1895 · RIFLE VOLLEY",spread:.02,pellets:4,sound:["rifle",1.05],smoke:.18}),
+        arm("bullets","scout",180,.34,18,1500,{name:"Boer marksman",sub:"MAUSER · AIMED FIRE",spread:.012,sound:["rifle",1.05],smoke:.12}),
+        arm("bullets","maxim",300,.1,6,1600,{name:"Boer Maxim",sub:"WATER-COOLED",spread:.013,sound:["machinegun",1.1],smoke:.12}),
+        arm("shell","pompom",420,1.4,30,1200,{name:"1-pounder pom-pom",sub:"MAXIM-NORDENFELT · SHELL",scatter:24,splash:28,sound:["breech",1.3],smoke:.4})
+      ],
+      spots:[[394,540,"mound",78],[262,522,"sacks",98],[120,508,"mound",92],[386,432,"sacks",70],[230,416,"mound",90],[76,404,"sacks",90],[318,332,"mound",70],[132,296,"mound",90],[386,256,"rock",60]],
+      special:{name:"Commando volley",kind:"rapid"},
+      commander:"British brigadier",
+      champion:{name:"General Herbert Kitchener",title:"Commander of the Bloody Sunday assault",army:"british99",hp:9500,mounted:true,
+        look:{coat:"#ad9a6d",trim:"#d5bc77",horse:"#5d4937",cavalry:"#ad9a6d",beard:"#6b513d"}}
+    },
+    {
       id:"peking", title:"Peking", place:"The Legation Quarter", year:"Summer 1900", at:[93,49],
       blurb:"Fifty-five days behind the Tartar Wall. Marines and volunteers of many nations stand shoulder to shoulder against the Boxers and the Kansu braves of the imperial army.",
       hold:"The legations", fallen:"The barricades break before the relief column arrives.", spot:"LOOPHOLE", troops:"Coalition marines",
@@ -381,6 +404,26 @@ window.HometreeScenarios = (() => {
         look:{coat:"#8d7c4d", trim:"#e2c064", horse:"#2b2522", cavalry:"#8d7c4d", beard:"#cfccc2"}}
     },
     {
+      id:"elherri", title:"El Herri", place:"Near Khénifra, Morocco", year:"November 1914", at:[-29,29],
+      blurb:"After attacking the Zaian camp against orders, Laverdure's French-led column retreats toward Khénifra. Zaian fighters close around its rearguard at the river crossing. The wounded reach safety, but the guns and the last square are overwhelmed.",
+      hold:"The rearguard at the crossing", fallen:"The rearguard is overrun; the surviving wounded continue toward Khénifra.", spot:"GUN POSITION", troops:"Tirailleurs",
+      theme:"elherri", defender:"frenchcolonial", defenders:["tirailleur","frenchcolonial","tirailleur","frenchcolonial"], enemy:"zaian", enemies:["zaian","zaian2","zaian"], cavalry:true, gold:320, rifle:rifles.lebel, tunes:tunes.france, flagAt:[88,214],
+      deck:["line","cavalry","banzai","impi","combined"],
+      names:{line:"Zaian riflemen",cavalry:"Mounted warriors",banzai:"Warriors' rush",impi:"Closing around the column",combined:"Attack from the hills",great:"The last square"},
+      modifiers:["fog","march","veterans","marksmen"],
+      arms:[
+        arm("volley","squad",110,2.3,36,1400,{name:"Tirailleur volley",sub:"LEBEL · 8 MM",spread:.022,pellets:4,sound:["rifle",1],smoke:.2}),
+        arm("shell","mountain",190,2.8,65,850,{name:"65 mm mountain gun",sub:"M1906 · PACK BATTERY",scatter:50,splash:48,sound:["breech",1.15],smoke:.9,paint:{carriage:"#77735a"}}),
+        arm("bullets","hotchkiss",300,.12,6,1600,{name:"Hotchkiss machine gun",sub:"FRENCH AUTOMATIC · 8 MM",spread:.014,sound:["machinegun",1.05],smoke:.12}),
+        arm("shrapnel","fieldgun",420,1.8,40,1400,{name:"French 75 mm gun",sub:"M1897 · SHRAPNEL",scatter:20,sound:["fieldgun"],smoke:.55,paint:{carriage:"#707b60"}})
+      ],
+      spots:[[394,540,"rock",78],[264,516,"mound",90],[120,508,"rock",90],[384,430,"mound",72],[230,416,"rock",90],[72,404,"mound",90],[318,332,"rock",70],[132,296,"mound",90],[386,256,"rock",60]],
+      special:{name:"Hold the square",kind:"rapid"},
+      commander:"Zaian war leader",
+      champion:{name:"Mouha ou Hammou Zayani",title:"Leader of the Zaian Confederation",army:"zaian",hp:9500,mounted:true,
+        look:{coat:"#e8dbc1",turban:"#f1ead9",turbanBand:"#8c795b",horse:"#7a593f",cavalry:"#e8dbc1",beard:"#ddd3c1"}}
+    },
+    {
       id:"tannenberg", title:"Tannenberg", place:"East Prussia", year:"August 1914", at:[37,64],
       blurb:"Two Russian armies pour into East Prussia. Among the Masurian lakes and pine forests the German Eighth Army must hold its line until the trap can close on the Second Army.",
       hold:"The Tannenberg line", fallen:"The line breaks and the road to Königsberg lies open.", spot:"BATTERY", troops:"Landsers",
@@ -425,6 +468,8 @@ window.HometreeScenarios = (() => {
     khartoum:{name:"General Charles Gordon", title:"Commander of the Khartoum garrison", bonus:"resilience", call:"Defend Khartoum"},
     saragarhi:{name:"Havildar Ishar Singh", title:"Commander of the 36th Sikhs at Saragarhi", bonus:"drill", call:"Stand together"},
     baler:{name:"Lieutenant Martín Cerezo", title:"Spanish commander at Baler", bonus:"resilience", call:"The last of the Philippines"},
+    paardenberg:{name:"General Piet Cronjé", title:"Commander of the Boer laager", bonus:"drill", call:"Hold the Modder"},
+    elherri:{name:"Lieutenant-Colonel René Laverdure", title:"Commander of the French-led column", bonus:"resilience", call:"The last square"},
     peking:{name:"Captain John T. Myers", title:"US Marine defender of the legations", army:"usmc", bonus:"drill", call:"Hold the wall"},
     portarthur:{name:"General Roman Kondratenko", title:"Commander of the land defences", bonus:"resilience", call:"Defend Port Arthur"},
     mons:{name:"Lieutenant Maurice Dease", title:"Machine-gun officer at Nimy Bridge", bonus:"drill", call:"Nimy Bridge"},

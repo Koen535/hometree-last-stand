@@ -11,6 +11,7 @@ window.HometreeArtillery = (() => {
     gatling:{x:2, y:-17, length:33, flash:.55},
     krupp:{x:0, y:-16, length:39, flash:1.15},
     maxim:{x:2, y:-15, length:34, flash:.6},
+    pompom:{x:0, y:-19, length:35, flash:.75},
     fieldgun:{x:0, y:-15, length:43, flash:1},
     // National patterns: `base` borrows another piece's painter and wreck.
     fk96:{x:0, y:-17, length:42, flash:1, base:"fieldgun"},
@@ -316,6 +317,23 @@ window.HometreeArtillery = (() => {
         const rise = (time * 1.3 + i * .5) % 1;
         oval(c, `rgba(240,240,230,${.5 * (1 - rise)})`, 18 - rise * 6, -22 - rise * 16, 2 + rise * 4);
       }
+    },
+
+    pompom(c, g, {angle, firing, time, kick, crew}) {
+      const recoil=firing?Math.sin(time*35):kick*3;
+      gunner(c, -30, crew, -15-recoil, -20, 4);
+      shape(c, "#6b7350", [-30,-2, -7,-16, 5,-15, 11,-2, 4,0, -26,2]);
+      stroke(c, "#343a32", 2, -28, 0, -38, -3);
+      barrelFrame(c, g, angle, recoil, () => {
+        box(c, "#343b3c", -11,-7, 15,14);
+        box(c, "#596264", 4,-6, 24,12);
+        stroke(c, "#a2aa9e", 1.5, 5,-4, 27,-4);
+        for(const x of [3,26]) box(c, "#303738", x,-7, 3,14);
+        box(c, "#303738", 28,-2.5, 7,5);
+        stroke(c, "#c8a75e", 3, -3,4, -7,13);
+        for(let i=0;i<4;i++) box(c, "#ddbd73", -8,5+i*2, 4,1.3);
+      });
+      wheel(c, 1, -12, 12, "#8a835f", "#343a32", recoil/12);
     },
 
     pm1910:machineGun("pm1910", {crouch:10, hand:-14, steam:true}),
@@ -787,6 +805,20 @@ window.HometreeArtillery = (() => {
     }
   });
 
+  wrecks.pompom = c => {
+    brokenWheel(c, -12, -8, 12, "#8a835f", "#343a32", .85, -.4);
+    shape(c, "#6b7350", [-33, 1, -28, -5, -7, -13, -2, -5]);
+    splinters(c, "#a9a078", [[-8, -9, 6, -4], [-5, -5, 6, 2]]);
+    fallen(c, 8, -6, .2, () => {
+      box(c, "#343b3c", -11, -7, 15, 14);
+      box(c, "#596264", 4, -6, 24, 12);
+      stroke(c, "#a2aa9e", 1.5, 5, -4, 27, -4);
+      for (const x of [3, 26]) box(c, "#303738", x, -7, 3, 14);
+      box(c, "#303738", 28, -2.5, 7, 5);
+    });
+    brokenWheel(c, 28, 4, 12, "#8a835f", "#343a32", .35, .2);
+    for (const [x, y] of [[-27, 6], [-20, 8], [-12, 6]]) box(c, "#ddbd73", x, y, 4, 2);
+  };
   function wreck(c, type, paint) {
     const g = guns[type];
     c.save(); c.scale(SCALE, SCALE);
@@ -813,6 +845,7 @@ window.HometreeArtillery = (() => {
   const reffye = load("volley", 2.4, 14, 1300, {pellets:25, spread:.05, smoke:.8, sound:["canister",1.4]});
   const volleyGun = load("volley", 2.2, 12, 1200, {pellets:18, spread:.055, smoke:.8, sound:["canister",1.4]});
   const automatic = load("bullets", .09, 6, 1700, {spread:.012, smoke:.12, sound:["machinegun",1.14]});
+  const pompom = load("shell", 1.4, 30, 1200, {splash:28, scatter:24, smoke:.4, sound:["breech",1.3]});
 
   // The field artillery each attacking army really brought, by army key.
   const steel = {barrel:"#3a3f44", light:"#8a949c", band:"#222529"};
@@ -824,6 +857,7 @@ window.HometreeArtillery = (() => {
     french55:gun("12-pounder canon-obusier", "cannon", canister, {carriage:"#66724c"}),
     mexican:gun("6-pounder field gun", "cannon", canister, {carriage:"#3f5a46"}),
     british:gun("9-pounder muzzle-loader", "cannon", rml, {...steel, carriage:"#7d858c"}),
+    british99:gun("15-pounder BL", "krupp", load("shrapnel",2.4,38,1200,{scatter:30,smoke:.8,sound:["breech",1.1]}), {carriage:"#8d815d",wheel:"#9a8b64"}),
     russian:gun("9-pounder field gun", "cannon", rifled, {carriage:"#4f6b48"}),
     russian55:gun("12-pounder field gun", "cannon", canister, {carriage:"#4f6b48"}),
     confederate:gun("12-pounder Napoleon", "cannon", canister, {carriage:"#7d7458"}),
@@ -844,6 +878,7 @@ window.HometreeArtillery = (() => {
     ottoman:{mg:gun("Montigny mitrailleuse", "mitrailleuse", reffye)},
     french:{mg:gun("Reffye mitrailleuse", "mitrailleuse", reffye)},
     british:{mg:gun("Gatling gun", "gatling", crank)},
+    british99:{mg:gun("1-pounder pom-pom", "pompom", pompom)},
     russian:{mg:gun("Gorlov Gatling gun", "gatling", crank)},
     confederate:{mg:gun("Williams rapid-fire gun", "williams", crank)},
     russian77:{mg:gun("Gorlov Gatling gun", "gatling", crank)},
