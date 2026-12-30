@@ -148,7 +148,7 @@ window.HometreeScenarios = (() => {
         arm("volley", "squad", 90, 2.2, 30, 1150, {name:"Carbine section", sub:"SPRINGFIELD 1873 · VOLLEY", spread:.035, pellets:4, sound:["rifle",.9], smoke:.7}),
         arm("bullets", "scout", 140, .42, 17, 1100, {name:"Scout with Winchester", sub:"WINCHESTER '73 · LEVER ACTION", spread:.016, sound:["rifle",1.2], smoke:.25}),
         arm("round", "sharps", 220, 2.3, 115, 2000, {name:"Buffalo hunter", sub:"SHARPS .50 · PIERCING SHOT", scatter:8, sound:["rifle",.65], smoke:1.1}),
-        arm("bullets", "colts", 260, .13, 7, 950, {name:"Tom Custer's Colts", sub:"TWIN SINGLE ACTION ARMY", spread:.05, sound:["rifle",1.45], smoke:.3}),
+        arm("bullets", "colts", 260, .13, 7, 950, {name:"Trooper's Colts", sub:"TWIN SINGLE ACTION ARMY", spread:.05, sound:["rifle",1.45], smoke:.3}),
         arm("shell", "mountain", 380, 3, 95, 800, {name:"12-pounder mountain howitzer", sub:"MULE-PACKED · SHELL", scatter:45, splash:72, sound:["canister",1.1], smoke:1.4}),
         arm("bullets", "gatling", 460, .15, 7, 1000, {name:"The Gatling left behind", sub:"HAD CUSTER BROUGHT IT", spread:.026, sound:["machinegun",.95], smoke:.35})
       ],
@@ -249,7 +249,7 @@ window.HometreeScenarios = (() => {
       modifiers:["night", "fog", "march", "veterans", "marksmen"],
       arms:[
         arm("volley", "squad", 120, 2.5, 40, 1300, {name:"Section volley", sub:"MARTINI-HENRY · .450", spread:.022, pellets:4, sound:["rifle",.85], smoke:.8}),
-        arm("bullets", "scout", 190, .32, 17, 1200, {name:"Havildar Ishar Singh", sub:"INDEPENDENT RAPID FIRE", spread:.02, sound:["rifle",.95], smoke:.5}),
+        arm("bullets", "scout", 190, .32, 17, 1200, {name:"Sikh marksman", sub:"INDEPENDENT RAPID FIRE", spread:.02, sound:["rifle",.95], smoke:.5}),
         arm("shrapnel", "mountain", 330, 2.3, 38, 950, {name:"Kohat mountain battery", sub:"2.5-INCH SCREW GUN", scatter:36, sound:["breech",1.15], smoke:1, paint:{carriage:"#8a7448"}}),
         arm("bullets", "maxim", 440, .09, 6, 1700, {name:"Fort Lockhart Maxim", sub:"RELIEF ACROSS THE RIDGE", spread:.012, sound:["machinegun",1.14], smoke:.12})
       ],
@@ -269,7 +269,7 @@ window.HometreeScenarios = (() => {
       modifiers:["night", "rain", "bombardment", "marksmen", "veterans"],
       arms:[
         arm("volley", "squad", 120, 2.4, 40, 1500, {name:"Loophole volley", sub:"MAUSER · SMOKELESS", spread:.018, pellets:4, sound:["rifle",1.05], smoke:.15}),
-        arm("bullets", "colts", 180, .3, 13, 900, {name:"Lieutenant Martín Cerezo", sub:"OFFICER'S REVOLVERS", spread:.04, sound:["rifle",1.4], smoke:.3}),
+        arm("bullets", "colts", 180, .3, 13, 900, {name:"Officer's revolvers", sub:"SPANISH OFFICER · CLOSE FIRE", spread:.04, sound:["rifle",1.4], smoke:.3}),
         arm("canister", "cannon", 320, 3.2, 58, 780, {name:"The old church cannon", sub:"LOADED WITH SCRAP", scatter:80, pellets:12, sound:["bombard",1.2], smoke:1.8, paint:{carriage:"#6b5a3a"}}),
         arm("bullets", "scout", 420, .28, 19, 1600, {name:"Marksman in the belfry", sub:"MAUSER · PICKED SHOT", spread:.008, sound:["rifle",1.1], smoke:.12})
       ],
@@ -411,7 +411,29 @@ window.HometreeScenarios = (() => {
     mortar:w => `${w.damage} damage · lobbed`,
     rocket:w => `${w.damage} damage · erratic`
   };
+  // Bonuses are deliberately modest and only last while the named defender is alive.
+  const heroes = {
+    hometree:{name:"Captain Rowan", title:"Keeper of the old woods", bonus:"drill", call:"Forest watch"},
+    alamo:{name:"Davy Crockett", title:"Tennessee volunteer and frontiersman", army:"tennessee", bonus:"power", call:"Tennessee rifles"},
+    sevastopol:{name:"General Stepan Khrulyov", title:"Defender of the Sevastopol redoubts", bonus:"resilience", call:"Hold the redoubts"},
+    gettysburg:{name:"Colonel Joshua Chamberlain", title:"20th Maine, Little Round Top", bonus:"drill", call:"Hold the flank"},
+    bighorn:{name:"Captain Tom Custer", title:"7th Cavalry officer", bonus:"power", call:"Carbine fire"},
+    gravelotte:{name:"Marshal François Canrobert", title:"Defender of Saint-Privat", bonus:"resilience", call:"Stand at Saint-Privat"},
+    pleven:{name:"Osman Pasha", title:"Commander of the Pleven garrison", bonus:"resilience", call:"Hold the redoubts"},
+    rorke:{name:"Lieutenant John Chard", title:"Commander at Rorke's Drift", bonus:"resilience", call:"Hold the post"},
+    khartoum:{name:"General Charles Gordon", title:"Commander of the Khartoum garrison", bonus:"resilience", call:"Defend Khartoum"},
+    saragarhi:{name:"Havildar Ishar Singh", title:"Commander of the 36th Sikhs at Saragarhi", bonus:"drill", call:"Stand together"},
+    baler:{name:"Lieutenant Martín Cerezo", title:"Spanish commander at Baler", bonus:"resilience", call:"The last of the Philippines"},
+    peking:{name:"Captain John T. Myers", title:"US Marine defender of the legations", army:"usmc", bonus:"drill", call:"Hold the wall"},
+    portarthur:{name:"General Roman Kondratenko", title:"Commander of the land defences", bonus:"resilience", call:"Defend Port Arthur"},
+    mons:{name:"Lieutenant Maurice Dease", title:"Machine-gun officer at Nimy Bridge", bonus:"drill", call:"Nimy Bridge"},
+    liege:{name:"General Gérard Leman", title:"Commander of the fortified position", bonus:"resilience", call:"Fortress resolve"},
+    tsingtao:{name:"Governor Meyer-Waldeck", title:"Commander of the Tsingtao garrison", bonus:"power", call:"Coastal defence"},
+    tannenberg:{name:"General Paul von Hindenburg", title:"Commander of the Eighth Army", bonus:"power", call:"Eighth Army"}
+  };
+  const heroBonuses = {power:"+15% riflemen damage", drill:"+15% riflemen firing speed", resilience:"−15% defender wounds"};
   for (const scenario of list) {
+    scenario.hero = {...heroes[scenario.id], detail:heroBonuses[heroes[scenario.id].bonus], cost:180};
     // Over a twenty-wave battle the heavier pieces arrive as it goes on.
     scenario.arms = scenario.arms.map((w, i) => ({...w, wave:(scenario.unlocks || [1,3,6,9])[i], detail:mechanicText[w.mechanic](w)}));
     const {army, look} = scenario.champion;

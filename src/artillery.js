@@ -67,20 +67,30 @@ window.HometreeArtillery = (() => {
   }
 
   // A gunner at (x,0) with his leading hand at (hx,hy): the same model and size as a soldier in the line.
-  const gunner = (c, x, crew, hx, hy, crouch = 0) => window.HometreeUniforms.drawCrewman(c, crew.army, x, hx, hy, crouch, crew.scale);
+  const gunner = (c, x, crew, hx, hy, crouch = 0, arms = true) => window.HometreeUniforms.drawCrewman(c, crew.army, x, hx, hy, crouch, crew.scale, arms);
   const coatOf = crew => window.HometreeUniforms.armies[crew.army].coat;
+  const skinOf = crew => window.HometreeUniforms.armies[crew.army].skin || "#dcb592";
 
   function barrelFrame(c, gun, angle, back, draw) {
     c.save(); c.translate(gun.x, gun.y); c.rotate(angle); c.translate(-back, 0); draw(); c.restore();
   }
 
   // Carbine in the hands of the gunner whose shoulder is at the pivot.
-  function carbine(c, coat, length, lever = 0) {
+  function carbine(c, length, lever = 0) {
     shape(c, "#6b4a2d", [-12, -1, -2, -2.5, 10, -2, 10, 2, -3, 2, -11, 5]);
     stroke(c, "#35332e", 2.2, 8, -1, length, -1.4);
     stroke(c, "#b9bcb5", 1.8, -1, -3, 6, -3);
     if (lever) stroke(c, "#c2a368", 1.8, 0, 2, -2 + lever * 4, 4 + lever * 5);
-    stroke(c, coat, 3.2, -6, 3, 9, 2); oval(c, "#dcb592", 9, 2, 1.8);
+  }
+
+  // Arms meet the actual grips after elevation and recoil, while their shoulders stay on the figure.
+  function grip(c, crew, x, crouch, pivot, angle, back, handX, handY, shoulderOffset = 0) {
+    const dx = handX - back, hand = {
+      x:pivot.x + Math.cos(angle) * dx - Math.sin(angle) * handY,
+      y:pivot.y + Math.sin(angle) * dx + Math.cos(angle) * handY
+    };
+    stroke(c, coatOf(crew), 3.4 * crew.scale, x + (1 + shoulderOffset) * crew.scale, (-27 + (crouch >= 4 ? 11 : 0)) * crew.scale, hand.x, hand.y);
+    oval(c, skinOf(crew), hand.x, hand.y, 2 * crew.scale);
   }
 
   const bronze = {barrel:"#a9813d", light:"#e0bf6e", band:"#7d5d28"};
@@ -390,31 +400,35 @@ window.HometreeArtillery = (() => {
     // A buckskinned scout working the lever of his Winchester.
     scout(c, g, {angle, p, kick, crew}) {
       const lever = there(span(p, .2, .8));
-      gunner(c, -8, crew, -3 + lever * 3, -16 + lever * 3, 4);
-      barrelFrame(c, g, angle, kick * 2, () => carbine(c, coatOf(crew), g.length, lever));
+      gunner(c, -8, crew, 0, 0, 4, false);
+      barrelFrame(c, g, angle, kick * 2, () => carbine(c, g.length, lever));
+      grip(c, crew, -8, 4, g, angle, kick * 2, 0, 2, -1);
+      grip(c, crew, -8, 4, g, angle, kick * 2, 9, 2, 1);
     },
 
     // A buffalo hunter's long Sharps on cross sticks, with its brass telescope.
     sharps(c, g, {angle, p, since, kick, crew}) {
-      const load = there(span(p, .25, .75));
       stroke(c, "#6b4a2d", 1.8, 12, 0, 20, -15); stroke(c, "#6b4a2d", 1.8, 24, 0, 16, -15);
-      gunner(c, -13, crew, -6 - load * 6, -9 + load * 6, 9);
+      gunner(c, -13, crew, 0, 0, 9, false);
       barrelFrame(c, g, angle, kick * 4, () => {
-        carbine(c, coatOf(crew), g.length);
+        carbine(c, g.length);
         box(c, "#c9a34c", -2, -6.5, 17, 2.6); box(c, "#8a6a2c", 12, -7, 3, 3.6);
       });
+      grip(c, crew, -13, 9, g, angle, kick * 4, 0, 2, -1);
+      grip(c, crew, -13, 9, g, angle, kick * 4, 9, 2, 1);
       if (since < .6) oval(c, `rgba(232,230,216,${.6 - since})`, 36 + since * 14, -15 - since * 16, 3 + since * 12);
     },
 
     // An officer with a Colt in each hand.
-    colts(c, g, {angle, firing, time, p, kick, crew}) {
-      const alternate = firing && Math.floor(time * 12) % 2;
-      gunner(c, -10, crew, -5, -13);
-      for (const [dy, back] of [[6, alternate ? 0 : kick * 4], [0, alternate ? kick * 4 : 0]]) {
-        barrelFrame(c, {x:g.x, y:g.y + dy}, angle - back * .04, back, () => {
-          stroke(c, coatOf(crew), 3.2, -11, 1 - dy * .5, 5, 0); oval(c, "#dcb592", 6, 0, 2);
+    colts(c, g, {angle, since, p, crew}) {
+      const recoil = since < .12 ? 2 * (1 - since / .12) : 0;
+      gunner(c, -10, crew, 0, 0, 0, false);
+      for (const dy of [6, 0]) {
+        const pivot = {x:g.x, y:g.y + dy};
+        barrelFrame(c, pivot, angle, recoil, () => {
           box(c, "#4a3a28", 4, -1, 3, 6); box(c, "#8d939a", 5, -3.5, 7, 4.5); box(c, "#c3c8cc", 11, -3, 7, 2);
         });
+        grip(c, crew, -10, 0, pivot, angle, recoil, 5, 1, dy ? -1 : 1);
       }
       if (p > .1 && p < .5) box(c, "#e0bb62", -4 - p * 20, -18 + p * 30, 3, 1.6);
     },
@@ -424,8 +438,11 @@ window.HometreeArtillery = (() => {
       const open = there(span(p, .2, .75));
       for (const [dx, dy, crouch] of [[-22, -3, 1], [-9, 0, 8], [6, 2, 10]]) {
         c.save(); c.translate(dx, dy);
-        gunner(c, -7, crew, -3, -14 + crouch * .5, crouch);
-        barrelFrame(c, {x:0, y:g.y + crouch * .6}, angle + open * .12, kick * 3, () => carbine(c, coatOf(crew), 24, open));
+        const pivot={x:0, y:g.y + crouch * .6}, aim=angle + open * .12;
+        gunner(c, -7, crew, 0, 0, crouch, false);
+        barrelFrame(c, pivot, aim, kick * 3, () => carbine(c, 24, open));
+        grip(c, crew, -7, crouch, pivot, aim, kick * 3, 0, 2, -1);
+        grip(c, crew, -7, crouch, pivot, aim, kick * 3, 9, 2, 1);
         c.restore();
       }
     },

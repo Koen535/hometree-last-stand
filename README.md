@@ -19,7 +19,7 @@ The game opens on a war map. Pick a battle, choose Campaign or Field test, and t
 | Pleven, 1877 | Ottomans | Russians | Krupp mountain gun, Gatling, Krupp 8 cm, mortar | Volley fire |
 | Rorke's Drift, 1879 | British redcoats | Zulu impi | 7-pounder, 9-pounder RML, Gatling, Hale rocket | Volley fire |
 | Khartoum, 1885 | Gordon's garrison | The Mahdi's Ansar | Krupp mountain gun, Nordenfelt, Gatling, steamer's gun | Gunboat bombardment |
-| Saragarhi, 1897 | 36th Sikhs | Afridi and Orakzai | Martini-Henry section, Havildar Ishar Singh, mountain screw gun, Fort Lockhart's Maxim | Jo Bole So Nihal! |
+| Saragarhi, 1897 | 36th Sikhs | Afridi and Orakzai | Martini-Henry section, Sikh marksman, mountain screw gun, Fort Lockhart's Maxim | Jo Bole So Nihal! |
 | Baler, 1898 | Spanish Cazadores | Philippine revolutionaries | Mauser volley, officer's revolvers, old church cannon, belfry marksman | ¡Viva España! |
 | Peking, 1900 | International coalition | Boxers and Kansu braves | International Gun, 1-pounder, Colt M1895, Maxim | Volley fire |
 | Port Arthur, 1904 | Russians | Japanese | Trench mortar, Maxim, M1900 field gun, naval gun | Fleet barrage |
@@ -60,6 +60,7 @@ Sound effects are CC0 recordings and the music is public domain, listed in [CRED
 ## Playing
 
 - **Guns:** hover over or tap a gun position (branch, embrasure, cupola and so on) and choose from its menu. Replacing a gun costs the new one's full price.
+- **Unique defender:** each battle has a named hero in that same menu. Place one in an empty gun position for 180 gold; they fire automatically and provide the bonus shown in the briefing. They can be deployed only once per battle, cannot be replaced while alive, and the bonus ends if they fall. Restarting or choosing a battle resets the limit. Bonuses stack with the band: rifle damage and firing-speed bonuses apply to the firing line; wound reduction applies to all defenders.
 - **Riflemen:** press the `+` beside a lane, or keys 1, 2 and 3 (45 gold, 24 per lane). They form two ranks, the front one kneeling and the rear one firing over it.
 - **Field officer:** every battle has one behind the line. Attackers and shells can kill him; another comes up with the next wave.
 - **Drum band:** use the `+` behind the centre company to muster an officer, a flag bearer and a drummer, and to enlarge the band. The officer adds 20% damage, the flag cuts wounds by 20%, a march speeds up the riflemen's fire and an anthem heals. The bandsmen can be killed by enemies who get close; replace them from the same menu.
@@ -67,3 +68,5 @@ Sound effects are CC0 recordings and the music is public domain, listed in [CRED
 - **On a phone:** hold it sideways. In Safari, Share → Add to Home Screen starts the game without the browser bars. Sound starts with your first tap and plays even with the silent switch on (iOS 16.4 or later); the ♫ button turns it off. The band plays once you have mustered it.
 
 Campaign is the default: a limited war chest, two riflemen already posted in each lane, gentler opening waves, and weapons that unlock as the waves go by. Field test (or `?test=1` in the URL) gives 10,000 gold and every weapon. Sound can be toggled in the top bar.
+
+The unique defenders are Captain Rowan (fictional, Hometree), Davy Crockett (Alamo), Stepan Khrulyov (Sevastopol), Joshua Chamberlain (Little Round Top), Tom Custer (Little Bighorn), François Canrobert (Gravelotte), Osman Pasha (Pleven), John Chard (Rorke's Drift), Charles Gordon (Khartoum), Ishar Singh (Saragarhi), Martín Cerezo (Baler), John T. Myers (Peking), Roman Kondratenko (Port Arthur), Maurice Dease (Mons), Gérard Leman (Liège), Meyer-Waldeck (Tsingtao), and Paul von Hindenburg (Tannenberg). Their bonuses are game mechanics, not historical claims.

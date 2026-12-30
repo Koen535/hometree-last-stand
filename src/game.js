@@ -119,7 +119,7 @@
       tracers:[], barrage:[], hazard:4, special:0, rapid:0, works:[0,0,0], cover:newCover([0,0,0]),
       band:{level:0, tune:"march", men:[]}, hover:null,
       aim:{x:1200,y:500,active:false}, shake:0, sound:state?state.sound:true, volley:0, cryClock:0, callClock:5,
-      countdown:0, won:false, bugles:[], officer:newOfficer(), grenades:[]
+      countdown:0, won:false, bugles:[], officer:newOfficer(), grenades:[], hero:null, heroUsed:false
     };
     if (!testMode) for (let lane=0;lane<3;lane++) for (let i=0;i<STARTING_MEN;i++) enlist(lane);
     $("defeat-overlay").classList.add("hidden");
@@ -227,12 +227,23 @@
   }
   function build(index, choice) {
     const w=weapons[choice], branch=state.branches[index];
+    if (state.hero?.slot===index) { message(`${scenario.hero.name} is holding this position.`); return; }
     if (!testMode && state.wave<w.wave) { message(`${w.name} unlocks at wave ${w.wave}.`); return; }
     if (branch.weapon===choice) { message(`${w.name} is already in this ${spotName()}.`); return; }
     if (!spend(w.price)) return;
     branch.weapon=choice; branch.reload=0; branch.since=99;
     message(`${w.name} ready in ${spotName()} ${index+1}. Stand tall.`);
     sound("build"); sync();
+  }
+  function deployHero(index) {
+    const b=state.branches[index], hero=scenario.hero;
+    if (state.phase==="defeat" || state.heroUsed) return;
+    if (b.weapon!==null) { message("Choose an empty position for your unique defender."); return; }
+    if (!spend(hero.cost)) return;
+    state.heroUsed=true;
+    state.hero={kind:"hero", slot:index, x:b.x, y:b.y, hp:180, maxHp:180, reload:0, melee:0, since:99, seed:3};
+    message(`${hero.name} takes the position. ${hero.call}: ${hero.detail} while alive.`);
+    sound("recruit"); sync();
   }
   function recruit(lane) {
     if (state.phase==="defeat") return;
@@ -276,9 +287,10 @@
     sound("recruit"); updateMusic(); sync();
   }
   // The officer makes the men hit harder; the flag steadies them so they take less harm.
-  const firepower = () => bandAlive("officer")?1.2:1;
-  const harm = () => bandAlive("flag")?.8:1;
-  const staff = () => state.officer ? [...state.band.men, state.officer] : state.band.men;
+  const heroBonus = kind => state.hero?.hp>0 && scenario.hero.bonus===kind;
+  const firepower = () => (bandAlive("officer")?1.2:1)*(heroBonus("power")?1.15:1);
+  const harm = () => (bandAlive("flag")?.8:1)*(heroBonus("resilience")?.85:1);
+  const staff = () => [...state.band.men, ...[state.officer,state.hero].filter(Boolean)];
   const defendersOnField = () => [...state.soldiers, ...staff()];
   // The fortress cannot be harmed while a single defender still stands before it.
   const standing = () => defendersOnField().some(d=>d.hp>0);
@@ -594,14 +606,28 @@
   function updateSoldiers(dt) {
     const {level,tune}=state.band;
     const music=hasMusicians(), power=firepower();
-    const drill=(state.rapid>0?3:state.plan.modifier==="rain"?.8:1)*(music&&tune==="march"?1+.1*level:1);
+    const drill=(state.rapid>0?3:state.plan.modifier==="rain"?.8:1)*(music&&tune==="march"?1+.1*level:1)*(heroBonus("drill")?1.15:1);
     // The anthem steadies the men and binds their wounds.
     if (music && tune==="anthem") for (const d of defendersOnField()) if (d.hp>0) d.hp=Math.min(d.maxHp,d.hp+1.2*level*dt);
     // The bandsmen and the officer only fight when an enemy is upon them.
     for (const m of staff()) {
+      if (m.hp<=0) continue;
       m.melee-=dt; m.strike=Math.max(0,(m.strike||0)-dt);
       const foe=m.melee<=0&&state.enemies.find(e=>e.hp>0 && Math.hypot(e.x-m.x,e.y-m.y)<32);
-      if (foe) { damageEnemy(foe,m.kind==="officer"?20:8,"melee"); sound("melee",{x:m.x}); m.melee=1.15; m.strike=STRIKE; }
+      if (foe) { damageEnemy(foe,m.kind==="hero"?24:m.kind==="officer"?20:8,"melee"); sound("melee",{x:m.x}); m.melee=1.15; m.strike=STRIKE; }
+    }
+    const hero=state.hero;
+    if (hero?.hp>0) {
+      hero.reload-=dt; hero.since+=dt;
+      const target=state.enemies.filter(e=>e.hp>0&&e.x>hero.x+28&&(e.type!=="gun"||e.x<=e.stop+1))
+        .reduce((best,e)=>!best||distance(hero,e)<distance(hero,best)?e:best,null);
+      if (target && hero.reload<=0) {
+        const size=figureSize(), muzzle={x:hero.x+38*size,y:hero.y-33*size};
+        const angle=Math.atan2(target.y-21*size-muzzle.y,target.x-muzzle.x)+rand(-.012,.012);
+        state.projectiles.push({x:hero.x+12,y:muzzle.y,px:hero.x,py:muzzle.y,vx:Math.cos(angle)*RIFLE_SPEED,vy:Math.sin(angle)*RIFLE_SPEED,kind:"rifle",atGun:target.type==="gun",damage:36*power,life:1.8,travel:0,volley:++state.volley,floor:target.y+rand(0,12)});
+        reactions.smoke(state.fx,muzzle.x,muzzle.y,angle,scenario.rifle.smoke);
+        hero.reload=rand(...scenario.rifle.reload); hero.since=0; sound("rifle",{x:hero.x,rate:scenario.rifle.pitch});
+      }
     }
     for (const s of state.soldiers) {
       const pos=soldierPosition(s); s.reload-=dt*drill; s.melee-=dt; s.strike=Math.max(0,(s.strike||0)-dt);
@@ -834,6 +860,12 @@
       fallDead(state.officer,state.officer,"officer",scenario.defender); state.officer=null;
       message("Your officer has fallen! Another comes up with the next wave.");
     }
+    if (state.hero && state.hero.hp<=0) {
+      fallDead(state.hero,state.hero,"friendly",scenario.hero.army||scenario.defender);
+      state.hero=null;
+      message(`${scenario.hero.name} has fallen. ${scenario.hero.call} is lost for this battle.`);
+      if (popup) renderPopup();
+    }
     const fallen=state.band.men.filter(m=>m.hp<=0);
     if (fallen.length) {
       for (const m of fallen) fallDead(m,m,m.kind,scenario.defender);
@@ -950,7 +982,15 @@
     // Higher platforms first, so the guns below sit in front of them.
     for(const b of [...state.branches].sort((a,z)=>a.y-z.y)) {
       ellipse(ctx,b.x,b.y+5,28,8,forest?"#68563c":"#4f4a3e"); ellipse(ctx,b.x,b.y+1,28,7,forest?"#a38351":"#9d947c");
-      if(b.weapon===null) { ctx.save(); if(phone.matches){ctx.translate(b.x,b.y-10);ctx.scale(1.35,1.35);ctx.translate(-b.x,10-b.y);} ctx.strokeStyle="#efe7c5"; ctx.lineWidth=2; ctx.setLineDash([4,4]); ctx.beginPath(); ctx.arc(b.x,b.y-10,15,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]); line(ctx,b.x-5,b.y-10,b.x+5,b.y-10,"#f8f2d9",2);line(ctx,b.x,b.y-15,b.x,b.y-5,"#f8f2d9",2); ctx.restore(); }
+      if(state.hero && state.branches[state.hero.slot]===b) {
+        const h=state.hero;
+        drawUnit(h,h.x,h.y,{army:scenario.hero.army||scenario.defender,kind:"friendly",facing:1,moving:false,since:h.since,stab:stabbing(h)});
+        drawHealthBar(h.x,h.y-healthBarHeight("friendly")*figureSize()-8,h.hp,h.maxHp,22);
+        ctx.save();ctx.textAlign="center";ctx.font="bold 13px Georgia";ctx.fillStyle="#f8e2a2";ctx.strokeStyle="#283426";ctx.lineWidth=3;
+        ctx.strokeText("★ "+scenario.hero.name,h.x,h.y-healthBarHeight("friendly")*figureSize()-14);
+        ctx.fillText("★ "+scenario.hero.name,h.x,h.y-healthBarHeight("friendly")*figureSize()-14);ctx.restore();
+      }
+      else if(b.weapon===null) { ctx.save(); if(phone.matches){ctx.translate(b.x,b.y-10);ctx.scale(1.35,1.35);ctx.translate(-b.x,10-b.y);} ctx.strokeStyle="#efe7c5"; ctx.lineWidth=2; ctx.setLineDash([4,4]); ctx.beginPath(); ctx.arc(b.x,b.y-10,15,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]); line(ctx,b.x-5,b.y-10,b.x+5,b.y-10,"#f8f2d9",2);line(ctx,b.x,b.y-15,b.x,b.y-5,"#f8f2d9",2); ctx.restore(); }
       else drawWeapon(b);
       if(popup?.kind==="branch"&&state.branches[popup.index]===b) { ctx.strokeStyle="#f5e4ad";ctx.lineWidth=2;ctx.beginPath();ctx.arc(b.x,b.y-12,31,0,Math.PI*2);ctx.stroke(); }
     }
@@ -1323,9 +1363,13 @@
   function popupContent() {
     if (popup.kind==="branch") {
       const b=state.branches[popup.index];
-      return [`${scenario.spot} ${String(popup.index+1).padStart(2,"0")}`, "CHOOSE A WEAPON", weapons.map((w,i)=>{
+      const hero=scenario.hero, occupied=state.hero?.slot===popup.index;
+      const heroStatus=state.heroUsed?(occupied?"HOLDING THIS POSITION":state.hero?"ALREADY DEPLOYED":"FALLEN · ONCE PER BATTLE"):
+        b.weapon!==null?"REQUIRES AN EMPTY POSITION":`✦ ${hero.cost} · ${hero.detail} WHILE ALIVE`;
+      const heroOption=option("data-hero",`★ ${hero.name}`,heroStatus,state.heroUsed||b.weapon!==null||state.gold<hero.cost,image(soldierSource(hero.army||scenario.defender,"friendly")));
+      return [`${scenario.spot} ${String(popup.index+1).padStart(2,"0")}`, "CHOOSE A DEFENDER", heroOption+weapons.map((w,i)=>{
         const unlocked=testMode||state.wave>=w.wave, equipped=b.weapon===i;
-        return option(`data-menu-weapon="${i}"`, w.name, equipped?"EQUIPPED":unlocked?`✦ ${w.price} · ${w.detail} · ${reloadText(w)} s`:`UNLOCKS WAVE ${w.wave}`, !unlocked||equipped, weaponImage(scenario.id,i));
+        return option(`data-menu-weapon="${i}"`, w.name, equipped?"EQUIPPED":occupied?"HERO HOLDS THIS POSITION":unlocked?`✦ ${w.price} · ${w.detail} · ${reloadText(w)} s`:`UNLOCKS WAVE ${w.wave}`, !unlocked||equipped||occupied, weaponImage(scenario.id,i));
       }).join("")];
     }
     if (popup.kind==="works") {
@@ -1405,6 +1449,7 @@
     if(!button||!popup)return;
     const {menuWeapon,tune}=button.dataset;
     if(menuWeapon!==undefined) { const {index}=popup; closePopup(); build(index,Number(menuWeapon)); }
+    else if("hero" in button.dataset) { const {index}=popup; closePopup(); deployHero(index); }
     else if(tune) chooseTune(tune);
     else if("hire" in button.dataset) hireBand();
     else if("replace" in button.dataset) replaceBandsmen();

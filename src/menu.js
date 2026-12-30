@@ -106,6 +106,7 @@
       return item;
     }));
     $("info-special").textContent = `${s.special.name} (Space)`;
+    $("info-hero").textContent = `${s.hero.name} · ${s.hero.title}. ${s.hero.call}: ${s.hero.detail} while alive; deploy once.`;
     $("info-boss").textContent = `${s.champion.name}, wave 20`;
     $("info-best").textContent = won ? `★ Victory won${best ? ` · best wave ${best}` : ""}` : best ? `✦ Best: wave ${best} held` : "Not yet held";
     for (const pin of document.querySelectorAll(".war-pin")) pin.classList.toggle("won", !!stored(`hometree-won-${pin.dataset.id}`));

@@ -920,7 +920,7 @@ window.HometreeUniforms = (() => {
    * A gun crewman built like the soldiers in the line, standing at (x,0) with his leading hand at (hx,hy).
    * scale is relative to the caller's units; a crouching man goes down on one knee.
    */
-  function drawCrewman(c, army, x, hx, hy, crouch, scale) {
+  function drawCrewman(c, army, x, hx, hy, crouch, scale, arms = true) {
     const a = armies[army], kneel = crouch >= 4, drop = kneel ? KNEEL_DROP : 0;
     c.save(); c.translate(x, 0); c.scale(scale, scale); c.lineCap = "round";
     legs(c, a, 0, kneel);
@@ -934,8 +934,10 @@ window.HometreeUniforms = (() => {
       backpack(c, a); torso(c, a, a.coat, "infantry"); head(c, a);
     }
     headgear(c, a, false);
-    const handX = (hx - x) / scale, handY = hy / scale - drop;
-    stroke(c, a.coat, 3.4, 1, -27, handX, handY); oval(c, a.skin || "#dcb592", handX, handY, 2, 2);
+    if (arms) {
+      const handX = (hx - x) / scale, handY = hy / scale - drop;
+      stroke(c, a.coat, 3.4, 1, -27, handX, handY); oval(c, a.skin || "#dcb592", handX, handY, 2, 2);
+    }
     c.restore();
   }
 
