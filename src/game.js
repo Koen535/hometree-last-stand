@@ -25,6 +25,8 @@
   const WORKS_SPOTS = LANES.map(y => ({x:778, y:y-8}));
   // Attackers slow down once past BELT_FROM; each obstacle belt starts that SLOW_STEP farther out in its lane.
   const BELT_FROM = 675, SLOW_STEP = 90;
+  // The breastwork stands a little ahead of the firing line, clear of the men's bodies.
+  const WORKS_AT = 712;
   const CLOSE_PACE = .4, UPHILL = .84;
   // Obstacle rows still standing before a company: sappers can cut them until the wave is over.
   const rowsIn = lane => Math.max(0,state.works[lane]-works.walls-state.cut[lane]);
@@ -776,9 +778,12 @@
       return {x:shipLine(y)-s.row*22, y};
     }
     // The Jäger close up to leave room for the machine-gun nests between their companies.
-    if (scenario.camp) return {x:640-s.row*22, y:LANES[s.lane]+across*(LANE_GAP-NEST_GAP)/8-s.row*3};
-    return {x:640+across*3-s.row*22, y:LANES[s.lane]+across*GROUND.step-s.row*3};
+    const spacing=scenario.camp?(LANE_GAP-NEST_GAP)/8:GROUND.step, y=LANES[s.lane]+across*spacing-s.row*3;
+    // The ranks follow the slant of their breastwork, each man a little out of true.
+    return {x:640+lineLean(y,s.lane)+(s.file*7+s.row*3)%5-2-s.row*22, y};
   }
+  // How far the line in front of a company has swung back or forward at this height.
+  const lineLean = (y,lane) => (y-LANES[lane])*3.4/GROUND.step;
   const soldierPosition = s => s.arrival || soldierSlot(s);
   function addEffect(x,y,kind,amount=1) {
     if (state.effects.length>300) return;
@@ -1864,6 +1869,8 @@
         works.drawParapet(ctx,scenario.id,level,x,y+3,i*2+1,standing,size);
       }};
     };
+    // The breastwork is painted before the men behind it, so their rifles lie across its top instead of passing through.
+    const behind=actor=>({...actor, y:actor.y-60});
     // Aboard ship the wall runs unbroken across the deck and bows out around each gun set into it.
     const posts=embedded() ? state.branches.filter(b=>b.x>walls.at(b.y)) : [];
     const emplacements=posts.flatMap(g=>{
@@ -1871,7 +1878,10 @@
       if (!state.works[lane]) return [];
       const bags=[[-28,-38],[-15,-38],[-2,-38],[14,-38],[30,-35],[43,-26],[47,-13],[48,0],[47,13],[43,26],[30,35],[14,38],[-2,38],[-15,38],[-28,38]];
       // Wide and low enough for the gun to fire over it.
-      return bags.map(([dx,dy],i)=>piece(lane,i,bags.length,g.x+dx*gunSize(),g.y+dy*gunSize(),.65));
+      return bags.map(([dx,dy],i)=>{
+        const bag=piece(lane,i,bags.length,g.x+dx*gunSize(),g.y+dy*gunSize(),.65);
+        return dx<-10 ? behind(bag) : bag;
+      });
     });
     return emplacements.concat(LANES.flatMap((lane,index)=>{
       const level=state.works[index];
@@ -1883,10 +1893,10 @@
         const from=index?(LANES[index-1]+lane)/2:lane-half*.9, to=index<2?(lane+LANES[index+1])/2:Math.min(660,lane+half*.7);
         const count=Math.ceil((to-from)/13);
         wall=Array.from({length:count},(_,i)=>({i,y:from+(i+.5)*(to-from)/count}))
-          .filter(({y})=>!posts.some(g=>Math.abs(g.y-y)<34)).map(({i,y})=>piece(index,i,count,shipLine(y)+22,y));
+          .filter(({y})=>!posts.some(g=>Math.abs(g.y-y)<34)).map(({i,y})=>behind(piece(index,i,count,shipLine(y)+WORKS_AT-640,y)));
       } else if (level) wall=Array.from({length:pieces},(_,i)=>{
         const across=-6+i*12/(pieces-1), y=lane+across*GROUND.step;
-        return !posts.some(g=>Math.abs(g.y-y)<34) && piece(index,i,pieces,661+across*3.4,y);
+        return !posts.some(g=>Math.abs(g.y-y)<34) && behind(piece(index,i,pieces,WORKS_AT+lineLean(y,index),y));
       }).filter(Boolean);
       const actors=wall;
       const drop=x=>scenario.camp?camp.drop(x):0;
