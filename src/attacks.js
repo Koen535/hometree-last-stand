@@ -61,9 +61,12 @@ window.HometreeAttacks = (() => {
         else if ((key === "line" || key === "combined") && wave >= 3 && Math.random() < .16) type = "armored";
         if (scenario.cavalry && key === "combined" && lane !== 1 && Math.random() < .5) { type = "cavalry"; mounted = true; }
         else if (scenario.cavalry && key === "line" && wave >= 2 && Math.random() < .1) { type = "cavalry"; mounted = true; }
-        // Every surge is led by standard bearers (healing) and buglers (speed).
+        // Sappers come on foot with shovels and grenades.
+        if (type === "infantry" && wave >= 3 && Math.random() < .09) type = "sapper";
+        // Every surge is led by standard bearers (healing), officers (rallying) and buglers (speed).
         if (i % 35 === 4) type = "flag";
         else if (i % 35 === 14) type = "bugler";
+        else if (i % 35 === 8 && wave >= 4) type = "officer";
         roster.push({surge, lane, type, mounted});
       }
     }

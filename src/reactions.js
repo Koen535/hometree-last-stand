@@ -127,7 +127,7 @@ window.HometreeReactions = (() => {
   // A field gun knocked out: it stays on the field as wreckage.
   function wreck(fx, unit, army, direction) {
     blast(fx, unit.x, unit.y - 12, 42, true);
-    addBody(fx, {x:unit.x, y:unit.y, z:0, vx:0, vz:0, rot:0, spin:0, direction, airborne:false, life:rand(55, 65), trail:0, part:"wreck", scale:1});
+    addBody(fx, {x:unit.x, y:unit.y, z:0, vx:0, vz:0, rot:0, spin:0, direction, airborne:false, life:rand(55, 65), trail:0, part:"wreck", scale:1, art:unit.spec.art, paint:unit.spec.paint});
     for (const dx of [-14, 26]) kill(fx, {x:unit.x + dx, y:unit.y + rand(-6, 6)}, "blast", dx < 0 ? -1 : 1, {kind:"infantry", army, seed:rand(0, 10), facing:-1, scale:1});
   }
 

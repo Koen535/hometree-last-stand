@@ -1,4 +1,6 @@
-# Hometree — The Last Stand
+# The Last Stand
+
+<img src="assets/logo.png" alt="The Last Stand logo" width="240">
 
 Open `index.html` in a modern browser, or serve this directory with any static web server.
 
@@ -26,18 +28,24 @@ The game opens on a war map. Pick a battle, choose Campaign or Field test, and t
 
 Weapon sets are representative of each war rather than an exact order of battle; the real garrison at Rorke's Drift had no artillery, and Custer left his Gatling guns and artillery behind.
 
-From wave 5 the enemy brings its own light guns: one piece, then two from wave 9 and three from wave 14, with one more in the final wave or a bombardment (which can bring a gun earlier), up to four. They are only small-calibre field guns and machine guns, never heavy or siege artillery. The mix is drawn afresh each wave from what that army used, and the scouts name it beforehand:
+From wave 5 the enemy brings its own light guns: one piece, then two from wave 9 and three from wave 14, with one more in the final wave or a bombardment (which can bring a gun earlier), up to four. They are only small-calibre field guns and machine guns, never heavy or siege artillery, and each faction serves its own historical patterns (the Germans an MG 08, not a British Vickers; the Japanese a Type 31 or Type 38; and so on). The mix is drawn afresh each wave from what that army used, and the scouts name it beforehand:
 
 | Piece | From wave | How it fights |
 |---|---|---|
-| Field gun | 5 | Flat direct fire; a barricade stops the shell |
-| Machine gun (Gatling, mitrailleuse, Maxim) | 6 | Sweeping bursts into the firing line; parapets help a lot |
+| Field gun | 5 | Shell, shrapnel or canister of its period |
+| Machine gun (Gatling, mitrailleuse, Maxim and the like) | 6 | Volleys or streams of bullets into the firing line |
 
-Each piece unlimbers far back and fires only down its own lane, at the men holding it or at the works behind if none are left. Not every army has a machine gun. Each piece fires a few salvos, then limbers up and leaves. Your guns can knock them out at any time, and once a piece has unlimbered the standing rank turns on it when no attacker is close. Each company has a breastwork and shallow trench that cuts shell damage until it is shot away; it is rebuilt between waves, and a barricade in the line of fire stops a shell. The **+** ahead of each company improves its works for good, first with a stronger parapet (✦ 120: tougher, less shell and blade damage) and then with an obstacle belt that slows and wounds attackers (✦ 180), horses most of all. Each scenario has its own, from mealie bags and thorn abatis at Rorke's Drift to concrete and electrified wire at Liège. The Zulu and the Plains nations bring no guns. Enemy bugles and war horns sound only while a man on the field is there to blow them, and stop the moment he falls. Cavalry go down in many ways: the horse rolls onto its side, noses into the ground, rears over backwards, is flung by a shell, pins its rider or bolts, sometimes dragging him. Shells and round shot can dismember, and the dead fade from the field after 15 seconds.
+Each piece unlimbers far back and fires only down its own lane, at the men holding it or at the works behind if none are left. It has the same rate of fire, shell type and damage as a defender's gun of that pattern, without the bonuses of your improved positions, though your breastworks still shelter the men behind them until they are shot away (they are rebuilt between waves). Not every army has a machine gun. After 24 seconds of firing (18 for a machine gun) a piece runs out of ammunition, limbers up and leaves. Your guns can knock it out at any time, and once it has unlimbered the standing rank turns on it when no attacker is close. A destroyed gun leaves a wreck of its own type. The Zulu and the Plains nations bring no guns, but about one Zulu warrior in seven carries a Martini-Henry rifle.
 
-Enemy foot soldiers with firearms halt as they close in, fire a few rounds at the men in their lane and then come on again; breastworks cut the damage, and spearmen and swordsmen only fight hand to hand. Any attacker who gets behind the companies turns on the officer and the band, and can kill them. Attackers who break through stand before the works (stockade, sandbags, stone or gabions) and strike at them; the wall crumbles as its health falls.
+The **+** ahead of each company improves its works for good, first with a stronger parapet (✦ 120: tougher, less shell and blade damage) and then with an obstacle belt that slows and wounds attackers (✦ 180), horses most of all. Each scenario has its own, from mealie bags and thorn abatis at Rorke's Drift to concrete and electrified wire at Liège. Enemy bugles and war horns sound only while a man on the field is there to blow them, and stop the moment he falls. Cavalry go down in many ways: the horse rolls onto its side, noses into the ground, rears over backwards, is flung by a shell, pins its rider or bolts, sometimes dragging him. Shells and round shot can dismember, and the dead fade from the field after 15 seconds.
+
+Enemy foot soldiers with firearms halt as they close in, level their rifles and fire a few single rounds at the men in their lane, then fix bayonets and charge; breastworks cut the damage, and spearmen and swordsmen only fight hand to hand. Attackers drift across the field as they advance rather than keeping to their lane.
+
+From wave 3 **sappers** march with the armies that had shovels and grenades (not the Zulu or the Plains nations). They lob up to three grenades of their army's pattern at the riflemen and works, and are hardly slowed by the obstacle belts. From wave 4 **officers** lead them: the men around an officer run half as fast again, so bring him down first. Any attacker who gets behind the companies turns on the officer and the band, and can kill them. Attackers who break through stand before the works (stockade, sandbags, stone or gabions) and strike at them; the wall crumbles as its health falls.
 
 A campaign is 20 waves. A commander leads waves 5, 10 and 15, and the historical general arrives in wave 20; defeat him and clear the field to win. You may then keep holding against endless waves. The next wave starts by itself 10 seconds after one is cleared, or sooner with Begin wave. Each battle has its own attack styles, and from wave 3 a wave may bring night, fog, rain, enemy shelling, marksmen, a forced march or veteran troops. Victories and the best wave held are saved in browser local storage.
+
+Blasts do full damage near the centre and half at the rim. The heaviest pieces (mortars, howitzers and big naval guns) are toned down: less damage, a slower reload and a slightly smaller burst.
 
 ## Code
 
@@ -49,10 +57,9 @@ Sound effects are CC0 recordings and the music is public domain, listed in [CRED
 
 - **Guns:** hover over or tap a gun position (branch, embrasure, cupola and so on) and choose from its menu. Replacing a gun costs the new one's full price.
 - **Riflemen:** press the `+` beside a lane, or keys 1, 2 and 3 (45 gold, 24 per lane). They form two ranks, the front one kneeling and the rear one firing over it.
-- **Defences:** hover over or tap open ground to place barbed wire or a barricade.
 - **Field officer:** every battle has one behind the line. Attackers and shells can kill him; another comes up with the next wave.
 - **Drum band:** use the `+` behind the centre company to muster an officer, a flag bearer and a drummer, and to enlarge the band. The officer adds 20% damage, the flag cuts wounds by 20%, a march speeds up the riflemen's fire and an anthem heals. The bandsmen can be killed by enemies who get close; replace them from the same menu.
 - **Fighting:** point into the field to aim and fire (on a touchscreen, touch or drag: the marker lands about 5 m to the left of your finger, so your right thumb does not hide it, and your guns keep firing at it after you lift). Phones always show the whole field, with larger figures: the horizon is raised, leaving a narrow strip of sky, and the three lanes spread over the rest of the screen, so turn the phone sideways and the fight fills it. Space gives the battle's special order; on a phone it is the round Special Attack button in the bottom-right corner.
-- **On a phone:** hold it sideways. Tap open ground between waves for defences; during a battle, double-tap. In Safari, Share → Add to Home Screen starts the game without the browser bars. Sound starts with your first tap and plays even with the silent switch on (iOS 16.4 or later); the ♫ button turns it off. The band plays once you have mustered it.
+- **On a phone:** hold it sideways. In Safari, Share → Add to Home Screen starts the game without the browser bars. Sound starts with your first tap and plays even with the silent switch on (iOS 16.4 or later); the ♫ button turns it off. The band plays once you have mustered it.
 
 Campaign is the default: a limited war chest, two riflemen already posted in each lane, gentler opening waves, and weapons that unlock as the waves go by. Field test (or `?test=1` in the URL) gives 10,000 gold and every weapon. Sound can be toggled in the top bar.

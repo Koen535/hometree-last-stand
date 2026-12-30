@@ -10,14 +10,14 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="assets/icon-180.png">
   <link rel="icon" href="assets/icon-180.png">
-  <title>Hometree — The Last Stand</title>
+  <title>The Last Stand</title>
   <!-- Raise ?v= with each release so phones drop their cached copies. -->
-  <link rel="stylesheet" href="src/style.css?v=8">
+  <link rel="stylesheet" href="src/style.css?v=11">
 </head>
 <body>
   <div class="app">
     <header class="topbar">
-      <a class="brand" href="." aria-label="Hometree home"><span class="brand-mark">✳</span><span>HOMETREE <i>/</i> <small>THE LAST STAND</small></span></a>
+      <a class="brand" href="." aria-label="The Last Stand home"><img class="brand-mark" src="assets/logo.png" alt="" width="60" height="60"><span>THE LAST STAND</span></a>
       <div class="top-actions">
         <button class="sound-button map-button" id="map-button" title="Choose another battle">⚑ <span>WAR MAP</span></button>
         <div class="gold-display"><span class="coin">✦</span><span><small>TREASURY</small><strong id="gold">10,000</strong></span></div>
@@ -46,12 +46,12 @@
         <div class="battle-caption"><span><i class="status-dot"></i><strong id="phase">PREPARATION</strong><span class="caption-divider">/</span><span id="message" aria-live="polite">Make your preparations. The forest is counting on you.</span></span><span id="battle-count">THE FOREST IS QUIET</span></div>
       </section>
     </main>
-    <footer><span>HOMETREE <i>✳</i> THE LAST STAND</span><span>MADE FOR THE BRAVE AT HEART &nbsp; / &nbsp; MMXXVI</span><span>STAND TALL, LITTLE TREE. ↗</span></footer>
+    <footer><span>THE LAST STAND</span><span>MADE FOR THE BRAVE AT HEART &nbsp; / &nbsp; MMXXVI</span><span>STAND TALL, LITTLE TREE. ↗</span></footer>
   </div>
   <div class="war-menu hidden" id="menu" role="dialog" aria-modal="true" aria-labelledby="menu-title">
     <div class="war-sheet">
       <header class="war-head">
-        <div><span class="eyebrow">✳ THE LAST STAND · 1836 — 1914</span><h2 id="menu-title">Choose your ground<span>.</span></h2></div>
+        <div class="war-title"><img class="war-logo" src="assets/logo.png" alt="The Last Stand" width="96" height="96"><div><span class="eyebrow">✳ 1836 — 1914</span><h2 id="menu-title">Choose your ground<span>.</span></h2></div></div>
         <div class="war-mode" role="group" aria-label="Game mode"><button data-test="0">CAMPAIGN</button><button data-test="1">FIELD TEST</button></div>
         <button class="war-close hidden" id="menu-close" aria-label="Return to the battle">✕</button>
       </header>
@@ -76,18 +76,18 @@
   </div>
   <div class="rotate-note"><strong>↻ Turn your phone</strong><span>The Last Stand is fought in landscape.</span></div>
   <script src="src/ground.js?v=10"></script>
-  <script src="src/uniforms.js?v=6"></script>
-  <script src="src/reactions.js?v=4"></script>
+  <script src="src/uniforms.js?v=9"></script>
+  <script src="src/reactions.js?v=6"></script>
   <script src="src/works.js?v=5"></script>
   <script src="src/sound-bank.js?v=3"></script>
   <script src="src/call-bank.js?v=3"></script>
   <script src="src/audio.js?v=4"></script>
-  <script src="src/artillery.js?v=8"></script>
-  <script src="src/attacks.js?v=8"></script>
-  <script src="src/scenarios.js?v=5"></script>
+  <script src="src/artillery.js?v=11"></script>
+  <script src="src/attacks.js?v=10"></script>
+  <script src="src/scenarios.js?v=8"></script>
   <script src="src/maps.js?v=10"></script>
   <script src="src/walls.js?v=10"></script>
-  <script src="src/game.js?v=13"></script>
+  <script src="src/game.js?v=16"></script>
   <script src="src/camera.js?v=8"></script>
   <script src="src/menu.js?v=5"></script>
 </body>

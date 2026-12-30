@@ -6,7 +6,13 @@ window.HometreeScenarios = (() => {
 
   // mechanic: round, canister, bullets, volley, shrapnel, shell (bursts where aimed), mortar (lobbed), rocket.
   // art picks the drawing in artillery.js, sound is [sample, playback rate], smoke is the size of the powder cloud.
-  const arm = (mechanic, art, price, reload, damage, speed, extra) => ({mechanic, art, price, reload, damage, speed, ...extra});
+  // Guns with a great blast are heavy artillery, and are held back by this much.
+  const HEAVY = {splash:90, damage:.8, reload:1.2, radius:.9};
+  const arm = (mechanic, art, price, reload, damage, speed, extra) => {
+    const w = {mechanic, art, price, reload, damage, speed, ...extra};
+    if (w.splash >= HEAVY.splash) Object.assign(w, {damage:Math.round(damage * HEAVY.damage), reload:+(reload * HEAVY.reload).toFixed(2), splash:Math.round(w.splash * HEAVY.radius)});
+    return w;
+  };
   const gatling = sub => arm("bullets", "gatling", 260, .18, 5, 900, {name:"Gatling gun", sub, spread:.024, sound:["machinegun"], smoke:.3});
 
   // Black powder smokes and single-shot breeches are slow; the 1900s magazine rifles are quick and clean.
@@ -220,7 +226,7 @@ window.HometreeScenarios = (() => {
       modifiers:["night", "veterans", "march", "marksmen"],
       arms:[
         arm("shell", "mountain", 120, 3, 70, 800, {name:"Krupp mountain gun", sub:"1873 · KHEDIVAL ARTILLERY", scatter:55, splash:52, sound:["breech",1.15], smoke:1}),
-        arm("volley", "mitrailleuse", 240, 2.2, 12, 1200, {name:"Nordenfelt volley gun", sub:"1880 · MULTI-BARREL", spread:.055, pellets:18, sound:["canister",1.4], smoke:.8}),
+        arm("volley", "nordenfelt", 240, 2.2, 12, 1200, {name:"Nordenfelt volley gun", sub:"1880 · MULTI-BARREL", spread:.055, pellets:18, sound:["canister",1.4], smoke:.8}),
         gatling("BRITISH PATTERN · HAND-CRANKED"),
         arm("shell", "naval", 440, 4, 150, 1500, {name:"Steamer's gun", sub:"SHIPPED ASHORE", scatter:34, splash:100, sound:["fieldgun",.72], smoke:1.4})
       ],
@@ -241,7 +247,7 @@ window.HometreeScenarios = (() => {
       arms:[
         arm("canister", "cannon", 120, 3.2, 58, 800, {name:"The International Gun", sub:"IMPROVISED · SCRAP CANISTER", scatter:80, pellets:12, sound:["bombard",1.2], smoke:1.6, paint:{barrel:"#5a554c", light:"#8a857a", band:"#c59b45"}}),
         arm("shell", "mountain", 210, 1.9, 55, 1100, {name:"Italian 1-pounder", sub:"QUICK-FIRING", scatter:28, splash:42, sound:["breech",1.3], smoke:.5}),
-        arm("bullets", "gatling", 300, .14, 6, 1200, {name:"Colt M1895", sub:"THE \"POTATO DIGGER\"", spread:.02, sound:["machinegun",1.05], smoke:.15}),
+        arm("bullets", "colt1895", 300, .14, 6, 1200, {name:"Colt M1895", sub:"THE \"POTATO DIGGER\"", spread:.02, sound:["machinegun",1.05], smoke:.15}),
         arm("bullets", "maxim", 440, .09, 6, 1700, {name:"Austrian Maxim", sub:"WATER-COOLED", spread:.012, sound:["machinegun",1.14], smoke:.12})
       ],
       spots:[[396,534,"sacks",80],[300,536,"boxes",90],[388,430,"brick",70],[204,452,"brick",100],[72,440,"brick",110],[300,344,"roof",90],[150,330,"brick",100],[388,252,"tower",66],[78,240,"tower",100]],
@@ -261,7 +267,7 @@ window.HometreeScenarios = (() => {
       arms:[
         arm("mortar", "mortar", 160, 3.4, 90, 0, {name:"Gobyato trench mortar", sub:"1904 · IMPROVISED", scatter:60, splash:76, sound:["bombard",1.3], smoke:.9}),
         arm("bullets", "maxim", 320, .1, 6, 1600, {name:"Maxim M1895", sub:"WATER-COOLED", spread:.013, sound:["machinegun",1.1], smoke:.12}),
-        arm("shell", "fieldgun", 420, 1.9, 75, 2200, {name:"76 mm M1900 field gun", sub:"QUICK-FIRING", scatter:16, splash:58, sound:["fieldgun"], smoke:.55}),
+        arm("shell", "putilov", 420, 1.9, 75, 2200, {name:"76 mm M1900 field gun", sub:"QUICK-FIRING", scatter:16, splash:58, sound:["fieldgun"], smoke:.55}),
         arm("shell", "naval", 620, 4.2, 190, 2100, {name:"6-inch naval gun", sub:"LANDED FROM THE FLEET", scatter:20, splash:104, sound:["fieldgun",.72], smoke:1.2})
       ],
       spots:[[388,542,"casemate",110],[238,518,"casemate",100],[400,436,"casemate",60],[296,424,"casemate",90],[140,450,"casemate",100],[52,398,"casemate",80],[210,356,"cupola",90],[352,338,"casemate",70],[110,296,"cupola",90],[300,262,"casemate",80],[196,214,"cupola",80],[52,190,"deck",56]],
@@ -279,8 +285,8 @@ window.HometreeScenarios = (() => {
       names:{line:"Field-grey lines", grenadier:"Close columns", cavalry:"Uhlan charge", great:"Massed assault", combined:"Brigade attack", bayonet:"Storm the bridge"},
       modifiers:["fog", "rain", "bombardment", "march", "veterans"],
       arms:[
-        arm("bullets", "maxim", 220, .1, 6, 1800, {name:"Vickers machine gun", sub:"1912 · .303", spread:.011, sound:["machinegun",1.14], smoke:.1}),
-        arm("shrapnel", "fieldgun", 320, 1.7, 42, 1500, {name:"18-pounder QF", sub:"1904 · SHRAPNEL", scatter:18, sound:["fieldgun"], smoke:.55}),
+        arm("bullets", "vickers", 220, .1, 6, 1800, {name:"Vickers machine gun", sub:"1912 · .303", spread:.011, sound:["machinegun",1.14], smoke:.1}),
+        arm("shrapnel", "qf18", 320, 1.7, 42, 1500, {name:"18-pounder QF", sub:"1904 · SHRAPNEL", scatter:18, sound:["fieldgun"], smoke:.55}),
         arm("mortar", "howitzer", 440, 3.6, 140, 0, {name:"4.5-inch howitzer", sub:"PLUNGING FIRE", scatter:34, splash:94, sound:["fieldgun",.8], smoke:1.1}),
         arm("shell", "naval", 600, 4, 190, 2200, {name:"60-pounder gun", sub:"HEAVY BATTERY", scatter:18, splash:102, sound:["fieldgun",.7], smoke:1.2, paint:{barrel:"#6a704c"}})
       ],
@@ -320,8 +326,8 @@ window.HometreeScenarios = (() => {
       modifiers:["night", "fog", "rain", "bombardment", "veterans"],
       arms:[
         arm("shell", "naval", 180, 1.7, 60, 1900, {name:"8.8 cm naval gun", sub:"SK L/35 · SHIP'S GUN", scatter:20, splash:50, sound:["breech",1.1], smoke:.6}),
-        arm("bullets", "maxim", 260, .09, 6, 1700, {name:"MG 08", sub:"1908 · RAPID REPEATER", spread:.011, sound:["machinegun",1.14], smoke:.12}),
-        arm("shrapnel", "fieldgun", 340, 1.8, 40, 1400, {name:"7.7 cm FK 96 n.A.", sub:"SHRAPNEL SHELL", scatter:20, sound:["fieldgun"], smoke:.55}),
+        arm("bullets", "mg08", 260, .09, 6, 1700, {name:"MG 08", sub:"1908 · RAPID REPEATER", spread:.011, sound:["machinegun",1.14], smoke:.12}),
+        arm("shrapnel", "fk96", 340, 1.8, 40, 1400, {name:"7.7 cm FK 96 n.A.", sub:"SHRAPNEL SHELL", scatter:20, sound:["fieldgun"], smoke:.55}),
         arm("mortar", "howitzer", 540, 4.2, 180, 0, {name:"15 cm howitzer", sub:"PLUNGING FIRE", scatter:36, splash:102, sound:["fieldgun",.7], smoke:1.2})
       ],
       spots:[[394,530,"casemate",90],[206,540,"sacks",100],[310,440,"casemate",90],[96,436,"casemate",120],[382,332,"tower",60],[228,328,"cupola",100],[70,292,"casemate",90],[166,216,"cupola",90]],
@@ -339,8 +345,8 @@ window.HometreeScenarios = (() => {
       names:{line:"Brown-green lines", banzai:"The \"Urrah!\" charge", cavalry:"Cossack charge", grenadier:"Dense columns", bayonet:"Bayonet storm", combined:"Corps assault", great:"The steamroller"},
       modifiers:["night", "fog", "bombardment", "march", "veterans"],
       arms:[
-        arm("shell", "fieldgun", 180, 1.8, 65, 2100, {name:"7.7 cm FK 96 n.A.", sub:"FIELD GUN", scatter:18, splash:52, sound:["fieldgun"], smoke:.55}),
-        arm("bullets", "maxim", 270, .09, 6, 1700, {name:"MG 08", sub:"1908 · SLED MOUNT", spread:.011, sound:["machinegun",1.14], smoke:.12}),
+        arm("shell", "fk96", 180, 1.8, 65, 2100, {name:"7.7 cm FK 96 n.A.", sub:"FIELD GUN", scatter:18, splash:52, sound:["fieldgun"], smoke:.55}),
+        arm("bullets", "mg08", 270, .09, 6, 1700, {name:"MG 08", sub:"1908 · SLED MOUNT", spread:.011, sound:["machinegun",1.14], smoke:.12}),
         arm("mortar", "howitzer", 430, 3.3, 130, 0, {name:"10.5 cm leFH 98/09", sub:"LIGHT FIELD HOWITZER", scatter:32, splash:92, sound:["fieldgun",.82], smoke:1.05}),
         arm("shell", "naval", 600, 4, 190, 2200, {name:"10 cm K 04", sub:"HEAVY CORPS ARTILLERY", scatter:18, splash:102, sound:["fieldgun",.7], smoke:1.2, paint:{barrel:"#6d766a"}})
       ],
