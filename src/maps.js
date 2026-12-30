@@ -563,5 +563,13 @@ window.HometreeMaps = (() => {
   // Stakes around the Hometree have no entry of their own.
   const material = theme => materials[theme] || {face:"#8a6a42", dark:"#5f4628", light:"#b08a55"};
 
-  return {background, banner, ambient, material};
+  // The colour at the top of the painted sky, under the same veil the weather lays over the field.
+  const veils = {night:[10,18,44,.64], rain:[48,62,86,.2]};
+  function sky(scenario, weather) {
+    const top = themes[scenario.theme].sky[0], veil = veils[weather];
+    if (!veil) return top;
+    return `linear-gradient(rgba(${veil}),rgba(${veil})),${top}`;
+  }
+
+  return {background, banner, ambient, material, sky};
 })();

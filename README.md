@@ -4,7 +4,7 @@
 
 Open `index.html` in a modern browser, or serve this directory with any static web server.
 
-The game opens on a war map. Pick a battle, choose Campaign or Field test, and take command. The War map button returns to it (the battle pauses).
+The game opens on a war map. Pick a battle and take command. The ⚑ button returns to it (the battle pauses).
 
 ## Battles
 
@@ -82,6 +82,6 @@ Sound effects are CC0 recordings and the music is public domain, listed in [CRED
 - **Fighting:** point into the field to aim and fire (on a touchscreen, touch or drag: the marker lands about 5 m to the left of your finger, so your right thumb does not hide it, and your guns keep firing at it after you lift). Phones always show the whole field, with larger figures: the horizon is raised, leaving a narrow strip of sky, and the three lanes spread over the rest of the screen, so turn the phone sideways and the fight fills it. Space gives the battle's special order; on a phone it is the round Special Attack button in the bottom-right corner.
 - **On a phone:** hold it sideways. In Safari, Share → Add to Home Screen starts the game without the browser bars. Sound starts with your first tap and plays even with the silent switch on (iOS 16.4 or later); the ♫ button turns it off. The band plays once you have mustered it.
 
-Campaign is the default: a limited war chest, two riflemen already posted in each lane, gentler opening waves, and weapons that unlock as the waves go by. Field test (or `?test=1` in the URL) gives 10,000 gold and every weapon. Sound can be toggled in the top bar.
+Each battle is a campaign: a limited war chest, two riflemen already posted in each lane, gentler opening waves, and weapons that unlock as the waves go by. The battlefield fills the screen, with the fort's health, the wave, the treasury and the buttons along the top; ♫ toggles sound.
 
 The unique defenders are Captain Rowan (fictional, Hometree), Davy Crockett (Alamo), Stepan Khrulyov (Sevastopol), Joshua Chamberlain (Little Round Top), Tom Custer (Little Bighorn), François Canrobert (Gravelotte), Osman Pasha (Pleven), John Chard (Rorke's Drift), Charles Gordon (Khartoum), Ishar Singh (Saragarhi), Martín Cerezo (Baler), Piet Cronjé (Paardeberg), John T. Myers (Peking), Roman Kondratenko (Port Arthur), Maurice Dease (Mons), Gérard Leman (Liège), Meyer-Waldeck (Tsingtao), René Laverdure (El Herri), and Paul von Hindenburg (Tannenberg). Their bonuses are game mechanics, not historical claims.

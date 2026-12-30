@@ -12,47 +12,46 @@
   <link rel="icon" href="assets/icon-180.png">
   <title>The Last Stand</title>
   <!-- Raise ?v= with each release so phones drop their cached copies. -->
-  <link rel="stylesheet" href="src/style.css?v=15">
+  <link rel="stylesheet" href="src/style.css?v=16">
 </head>
 <body>
-  <div class="app">
-    <header class="topbar">
-      <a class="brand" href="." aria-label="The Last Stand home"><img class="brand-mark" src="assets/logo.png" alt="" width="60" height="60"><span>THE LAST STAND</span></a>
-      <div class="top-actions">
-        <button class="sound-button map-button" id="map-button" title="Choose another battle">⚑ <span>WAR MAP</span></button>
-        <div class="gold-display"><span class="coin">✦</span><span><small>TREASURY</small><strong id="gold">10,000</strong></span></div>
-        <button class="sound-button" id="sound" aria-label="Toggle sound" title="Toggle sound">♫ <span>SOUND ON</span></button>
-        <button class="start-button" id="start-wave"><span>BEGIN WAVE</span><b>↗</b></button>
-      </div>
-    </header>
-
-    <main>
-      <div class="intro">
-        <div><div class="eyebrow"><span class="tiny-star">✳</span> A LITTLE GAME OF GREAT COURAGE <span class="rule"></span> <span id="mode-label">FIELD TEST MODE</span></div><h1>Hold your ground<span>.</span></h1><p>They are coming for the old tree. Make them remember it.</p></div>
-        <div class="intro-note"><span>EST. IN THE OLD WOODS</span><strong>One tree.<br>Many brave souls.</strong><span class="note-flourish">✳ &nbsp; ✳ &nbsp; ✳</span></div>
-      </div>
-
-      <section class="battle-section" aria-label="Battlefield">
-        <div class="battle-frame">
-          <canvas id="battlefield" width="1800" height="700"           aria-label="Battlefield. Hover or tap a gun position to choose a weapon. Point at enemies to fire."></canvas>
-                    <div class="branch-menu hidden" id="branch-menu" aria-label="Build menu"></div>
-          <div class="canvas-hud hud-left"><div class="hud-icon">✳</div><div><span class="hud-label" id="hold-name">THE HOMETREE</span><strong><span id="health">100</span> <small>/ 100</small></strong><div class="health-track"><span id="health-bar"></span></div></div></div>
-          <div class="canvas-hud hud-right"><div><span class="hud-label">APPROACHING · <span id="army">PRUSSIAN</span></span><strong>WAVE <span id="wave">01</span><small id="wave-goal">/20</small> <small id="wave-type">/ MIXED</small></strong></div><canvas class="wave-flag" id="army-flag" width="60" height="44" role="img" aria-label="Prussian flag"></canvas></div>
-          <div class="canvas-bottom"><span><b>✳</b> <span id="canvas-hint">SELECT A WEAPON, THEN A BRANCH TO BUILD</span></span><span class="canvas-coordinates" id="location">THE OLD WOODS</span></div>
+  <main class="app">
+    <section class="battle-frame" aria-label="Battlefield">
+          <canvas id="battlefield" width="1800" height="700" aria-label="Battlefield. Hover or tap a gun position to choose a weapon. Point at enemies to fire."></canvas>
+          <div class="branch-menu hidden" id="branch-menu" aria-label="Build menu"></div>
+          <header class="hud">
+            <div class="panel hud-fort">
+              <span class="hud-label" id="hold-name">THE HOMETREE</span>
+              <div class="fort-line"><strong id="health">100</strong><div class="health-track"><span id="health-bar"></span></div></div>
+            </div>
+            <div class="panel hud-wave">
+              <canvas class="wave-flag" id="army-flag" width="60" height="44" role="img" aria-label="Prussian flag"></canvas>
+              <div>
+                <strong>WAVE <span id="wave">01</span><small id="wave-goal">/20</small></strong>
+                <span class="hud-label"><span id="army">PRUSSIAN</span> <span id="wave-type">· MIXED</span></span>
+                <span class="hud-label hidden" id="battle-count"></span>
+              </div>
+            </div>
+            <div class="top-actions">
+              <div class="panel gold-display" title="Treasury"><span class="coin">✦</span><strong id="gold">0</strong></div>
+              <button class="start-button" id="start-wave"><span>BEGIN WAVE</span></button>
+              <button class="icon-button" id="sound" aria-label="Toggle sound" title="Toggle sound">♫</button>
+              <button class="icon-button" id="map-button" aria-label="War map" title="War map">⚑</button>
+            </div>
+          </header>
+          <div class="status">
+            <span class="status-message" id="message" aria-live="polite"></span>
+            <span class="status-hint" id="canvas-hint"></span>
+          </div>
           <button class="special-button hidden" id="special">✦ RAPID FIRE</button>
           <div class="overlay hidden" id="defeat-overlay"><div class="defeat-card"><span class="eyebrow">THE LINE IS BROKEN</span><h2>A brave last stand.</h2><p id="fallen-text">The Hometree has fallen, but your courage will take root again.</p><div class="defeat-stats"><span>WAVE REACHED <strong id="final-wave">1</strong></span><span>ENEMIES DEFEATED <strong id="final-defeats">0</strong></span></div><div class="card-actions"><button id="restart">TRY AGAIN ↗</button><button id="defeat-map">WAR MAP ⚑</button><button class="save-stats">SAVE STATS ⇩</button></div></div></div>
                     <div class="overlay hidden" id="victory-overlay"><div class="defeat-card victory-card"><span class="eyebrow">VICTORY</span><h2>The line has held.</h2><p id="victory-text">The general is beaten.</p><div class="defeat-stats"><span>HEALTH LEFT <strong id="won-health">100</strong></span><span>ENEMIES DEFEATED <strong id="won-defeats">0</strong></span></div><div class="card-actions"><button class="start-button" id="victory-map"><span>WAR MAP</span><b>⚑</b></button><button id="hold-on">KEEP HOLDING</button><button id="replay">FIGHT AGAIN</button><button class="save-stats">SAVE STATS ⇩</button></div></div></div>
-        </div>
-        <div class="battle-caption"><span><i class="status-dot"></i><strong id="phase">PREPARATION</strong><span class="caption-divider">/</span><span id="message" aria-live="polite">Make your preparations. The forest is counting on you.</span></span><span id="battle-count">THE FOREST IS QUIET</span></div>
-      </section>
-    </main>
-    <footer><span>THE LAST STAND</span><span>MADE FOR THE BRAVE AT HEART &nbsp; / &nbsp; MMXXVI</span><span>STAND TALL, LITTLE TREE. ↗</span></footer>
-  </div>
+    </section>
+  </main>
   <div class="war-menu hidden" id="menu" role="dialog" aria-modal="true" aria-labelledby="menu-title">
     <div class="war-sheet">
       <header class="war-head">
         <div class="war-title"><img class="war-logo" src="assets/logo.png" alt="The Last Stand" width="96" height="96"><div><span class="eyebrow">✳ 1836 — 1914</span><h2 id="menu-title">Choose your ground<span>.</span></h2></div></div>
-        <div class="war-mode" role="group" aria-label="Game mode"><button data-test="0">CAMPAIGN</button><button data-test="1">FIELD TEST</button></div>
         <button class="save-reports hidden" id="save-reports" title="Download the statistics of your last 20 battles">⇩ BATTLE REPORTS</button>
         <button class="war-close hidden" id="menu-close" aria-label="Return to the battle">✕</button>
       </header>
@@ -87,11 +86,11 @@
   <script src="src/artillery.js?v=17"></script>
   <script src="src/attacks.js?v=10"></script>
   <script src="src/scenarios.js?v=21"></script>
-  <script src="src/maps.js?v=13"></script>
+  <script src="src/maps.js?v=14"></script>
   <script src="src/walls.js?v=12"></script>
   <script src="src/stats.js?v=1"></script>
-  <script src="src/game.js?v=31"></script>
-  <script src="src/camera.js?v=8"></script>
-  <script src="src/menu.js?v=11"></script>
+  <script src="src/game.js?v=32"></script>
+  <script src="src/camera.js?v=9"></script>
+  <script src="src/menu.js?v=12"></script>
 </body>
 </html>

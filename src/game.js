@@ -75,7 +75,6 @@
   };
   const $ = id => document.getElementById(id);
   const canvas = $("battlefield"), ctx = canvas.getContext("2d");
-  let testMode = new URLSearchParams(location.search).get("test") === "1";
   let scenario = scenarios[0], weapons = scenario.arms, landscape = maps.background(scenario), paused = false;
   const rand = (a,b) => a + Math.random() * (b-a);
   const clamp = (n,a,b) => Math.max(a,Math.min(b,n));
@@ -113,7 +112,7 @@
   // Must match the media queries for the phone layout in style.css.
   const phone = matchMedia("(max-height:500px) and (pointer:coarse)");
   const upright = matchMedia("(orientation:portrait) and (max-width:600px) and (pointer:coarse)");
-  const ui = {gold:$("gold"), health:$("health"), bar:$("health-bar"), wave:$("wave"), army:$("army"), type:$("wave-type"), phase:$("phase"), message:$("message"), count:$("battle-count"), hint:$("canvas-hint"), special:$("special")};
+  const ui = {gold:$("gold"), health:$("health"), bar:$("health-bar"), wave:$("wave"), army:$("army"), type:$("wave-type"), message:$("message"), count:$("battle-count"), hint:$("canvas-hint"), special:$("special")};
   // Phone screens are small, so men and guns are drawn larger there.
   const figureSize = () => GROUND.figure, gunSize = () => GROUND.gun;
   const modifierOf = plan => plan.modifier && {...modifiers[plan.modifier], ...scenario.modifierText?.[plan.modifier]};
@@ -122,7 +121,7 @@
   function reset() {
     if (state) silenceBugle();
     state = {
-      gold:testMode?10000:scenario.gold+WAR_CHEST, health:100, wave:1, phase:"prep", defeated:0,
+      gold:scenario.gold+WAR_CHEST, health:100, wave:1, phase:"prep", defeated:0,
       waveDefeated:0, spawned:0, quota:0, spawnClock:0, time:0,
       branches:scenario.spots.map(([x,y]) => ({x,y,weapon:null,reload:0,since:99})), plan:planAttack(1,null,scenario),
       soldiers:[], enemies:[], projectiles:[], effects:[], fx:reactions.create(),
@@ -131,15 +130,16 @@
       aim:{x:1200,y:500,active:false}, shake:0, sound:state?state.sound:true, volley:0, cryClock:0, callClock:5,
       countdown:0, won:false, bugles:[], officer:newOfficer(), grenades:[], hero:null, heroUsed:false, party:null
     };
-    if (!testMode) for (let lane=0;lane<3;lane++) for (let i=0;i<STARTING_MEN;i++) enlist(lane);
-    report.begin({scenario:scenario.id, title:scenario.title, mode:testMode?"field test":"campaign", balance:balanceSheet()});
+    for (let lane=0;lane<3;lane++) for (let i=0;i<STARTING_MEN;i++) enlist(lane);
+    report.begin({scenario:scenario.id, title:scenario.title, mode:"campaign", balance:balanceSheet()});
     $("defeat-overlay").classList.add("hidden");
     $("victory-overlay").classList.add("hidden");
     closePopup();
     updateSound();
     updateMusic();
     $("hold-name").textContent = scenario.hold.toUpperCase();
-    $("location").textContent = `${scenario.place.toUpperCase()}  /  ${scenario.year.toUpperCase()}  /  ${testMode?"FIELD TEST":"CAMPAIGN"}`;
+    // The sky above the painted field is the same colour as its top edge.
+    canvas.parentElement.style.background = maps.sky(scenario, state.plan.modifier);
     $("fallen-text").textContent = scenario.fallen;
     canvas.setAttribute("aria-label",`${scenario.title} battlefield. Press 1, 2 or 3 to recruit to a lane. Hover or tap a gun position to choose a weapon, and point at enemies to fire.`);
     message(scoutReport());
@@ -155,8 +155,8 @@
     return {men:state.soldiers.length, fort:Math.round(state.health), gold:Math.floor(state.gold), guns, works:[...state.works],
       band:state.band.men.length, hero:!!state.hero};
   }
-  function load(id, test) {
-    scenario=getScenario(id); weapons=scenario.arms; landscape=maps.background(scenario); testMode=test;
+  function load(id) {
+    scenario=getScenario(id); weapons=scenario.arms; landscape=maps.background(scenario);
     reset();
   }
   function scoutReport() {
@@ -187,14 +187,18 @@
     flag.getContext("2d").clearRect(0,0,flag.width,flag.height);
     drawFlag(flag.getContext("2d"), enemyArmy(), 0, 4, flag.width, flag.height-8, 0);
     const modifier = modifierOf(state.plan);
-    ui.type.textContent = `/ ${state.plan.name.toUpperCase()}${modifier?` · ${modifier.name.toUpperCase()}`:""}`;
-    ui.phase.textContent = state.phase === "prep" ? "PREPARATION" : state.phase === "battle" ? "BATTLE IN PROGRESS" : "THE LAST STAND";
-    ui.count.textContent = state.phase === "battle" ? `${state.spawned} / ${state.quota} ARRIVED  ·  ${state.enemies.length} REMAIN` : "THE FIELD IS QUIET";
+    ui.type.textContent = `· ${state.plan.name.toUpperCase()}${modifier?` · ${modifier.name.toUpperCase()}`:""}`;
+    ui.count.classList.toggle("hidden",state.phase!=="battle");
+    syncCount();
+    canvas.parentElement.style.background = maps.sky(scenario, state.phase==="battle"&&state.plan.modifier);
     updateSpecial();
-    ui.hint.textContent = state.phase === "battle" ? `POINT TO AIM · + OR 1-3 RECRUITS` : `+ RECRUITS BEHIND, IMPROVES WORKS AHEAD · HOVER ${aSpot()} FOR GUNS, BAND + HERO FOR SUPPORT`;
+    ui.hint.textContent = state.phase === "prep" ? `+ RECRUITS BEHIND, IMPROVES WORKS AHEAD · HOVER ${aSpot()} FOR GUNS, BAND + HERO FOR SUPPORT` : "";
     syncStart();
     document.querySelector(".battle-frame").classList.toggle("party", !!state.party);
     if (popup) renderPopup();
+  }
+  function syncCount() {
+    ui.count.textContent = `${state.enemies.length} ON THE FIELD · ${state.quota-state.spawned} TO COME`;
   }
   function syncStart() {
     $("start-wave").disabled = state.phase !== "prep";
@@ -242,14 +246,14 @@
     state.callClock-=dt;
     if (state.phase!=="defeat" && state.callClock<=0) enemyCall();
   }
-  function updateSound() { $("sound").innerHTML = state.sound ? "♫ <span>SOUND ON</span>" : "♪ <span>SOUND OFF</span>"; }
+  function updateSound() { $("sound").setAttribute("aria-pressed", String(state.sound)); }
   function spend(amount,item) {
     if (state.gold < amount) { message("Not enough gold. Earn more by defeating attackers."); return false; }
     state.gold -= amount; report.spent(item,amount); return true;
   }
   function build(index, choice) {
     const w=weapons[choice], branch=state.branches[index];
-    if (!testMode && state.wave<w.wave) { message(`${w.name} unlocks at wave ${w.wave}.`); return; }
+    if (state.wave<w.wave) { message(`${w.name} unlocks at wave ${w.wave}.`); return; }
     if (branch.weapon===choice) { message(`${w.name} is already in this ${spotName()}.`); return; }
     if (!spend(w.price,w.name)) return;
     branch.weapon=choice; branch.reload=0; branch.since=99;
@@ -1103,7 +1107,7 @@
     if (Math.floor(state.time*4)!==Math.floor((state.time-dt)*4)) {
       ui.gold.textContent=Math.floor(state.gold).toLocaleString(); ui.health.textContent=Math.ceil(state.health); ui.bar.style.width=`${state.health}%`;
       updateSpecial();
-      if(state.phase==="battle") ui.count.textContent=`${state.spawned} / ${state.quota} ARRIVED  ·  ${state.enemies.length} REMAIN`;
+      if(state.phase==="battle") syncCount();
     }
   }
   function ellipse(c,x,y,rx,ry,color) {
@@ -1438,9 +1442,13 @@
       // Fit it into the gap in the sky between the two ends of the control row.
       const view=canvas.getBoundingClientRect(), zoom=W/view.width;
       const panel=selector=>document.querySelector(selector).getBoundingClientRect();
-      const from=(panel(".hud-left").right+8-view.left)*zoom, to=(panel(".hud-right").left-8-view.left)*zoom;
-      ctx.translate((from+to)/2, (panel(".top-actions").top-view.top)*zoom);
+      const from=(panel(".hud-wave").right+8-view.left)*zoom, to=(panel(".top-actions").left-8-view.left)*zoom;
+      ctx.translate((from+to)/2, Math.max(0,panel(".top-actions").top-view.top)*zoom);
       const fit=Math.min(1.1,(to-from)/(width+20)); ctx.scale(fit,fit); ctx.translate(-W/2,32-y);
+    } else {
+      // Keep it clear of the information panels when the screen leaves no sky above the field.
+      const view=canvas.getBoundingClientRect(), below=(document.querySelector(".status").getBoundingClientRect().bottom+6-view.top)*W/view.width;
+      ctx.translate(0,Math.max(0,below-(y-32)));
     }
     ctx.fillStyle="#201a14dd";ctx.fillRect(x-10,y-32,width+20,62);ctx.strokeStyle="#d8b35a";ctx.lineWidth=2;ctx.strokeRect(x-10,y-32,width+20,62);
     ctx.fillStyle="#f6e4a8";ctx.font="bold 19px Georgia";ctx.fillText(scenario.champion.name.toUpperCase(),W/2,y-12);
@@ -1520,7 +1528,7 @@
     if (popup.kind==="branch") {
       const b=state.branches[popup.index];
       return [`${scenario.spot} ${String(popup.index+1).padStart(2,"0")}`, "CHOOSE A WEAPON", weapons.map((w,i)=>{
-        const unlocked=testMode||state.wave>=w.wave, equipped=b.weapon===i;
+        const unlocked=state.wave>=w.wave, equipped=b.weapon===i;
         return option(`data-menu-weapon="${i}"`, w.name, equipped?"EQUIPPED":unlocked?`✦ ${w.price} · ${w.detail} · ${reloadText(w)} s`:`UNLOCKS WAVE ${w.wave}`, !unlocked||equipped, weaponImage(scenario.id,i));
       }).join("")];
     }
@@ -1628,7 +1636,6 @@
     weaponImage,
     closePopup,
     pause(on){paused=on;if(on){if(!state.aim.held)state.aim.active=false;aimFinger=null;closePopup();audio.ambience({march:0,gallop:0,crowd:0});}updateMusic();},
-    get testMode(){return testMode;},
     get current(){return scenario.id;}
   };
   reset();requestAnimationFrame(frame);

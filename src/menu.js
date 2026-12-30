@@ -86,7 +86,7 @@
     }
   }
 
-  let selected = "hometree", test = game.testMode;
+  let selected = "hometree";
 
   function stored(key) {
     try { return Number(localStorage.getItem(key)) || 0; } catch (_) { return 0; }
@@ -114,11 +114,6 @@
     for (const pin of document.querySelectorAll(".war-pin")) pin.classList.toggle("won", !!stored(`hometree-won-${pin.dataset.id}`));
   }
 
-  function setTest(value) {
-    test = value;
-    for (const button of document.querySelectorAll("[data-test]")) button.setAttribute("aria-pressed", String((button.dataset.test === "1") === value));
-  }
-
   // Phones show either the map or the chosen battle's full briefing.
   function setBriefing(on) {
     document.querySelector(".war-sheet").classList.toggle("briefing", on);
@@ -129,7 +124,6 @@
   function open(resumable) {
     game.pause(true);
     setBriefing(false);
-    setTest(game.testMode);
     select(game.current);
     $("menu-close").classList.toggle("hidden", !resumable);
     $("save-reports").classList.toggle("hidden", !window.HometreeStats.count());
@@ -168,8 +162,7 @@
     pin.addEventListener("dblclick", () => { select(s.id); $("menu-start").click(); });
     $("war-map").append(pin);
   }
-  for (const button of document.querySelectorAll("[data-test]")) button.addEventListener("click", () => setTest(button.dataset.test === "1"));
-  $("menu-start").addEventListener("click", () => { game.load(selected, test); close(); });
+  $("menu-start").addEventListener("click", () => { game.load(selected); close(); });
   $("menu-close").addEventListener("click", close);
   $("save-reports").addEventListener("click", window.HometreeStats.saveAll);
   $("menu-brief").addEventListener("click", () => setBriefing(!document.querySelector(".war-sheet").classList.contains("briefing")));
