@@ -73,14 +73,37 @@ window.HometreeReactions = (() => {
   function drop(fx, body, t) {
     const mounted = body.mounted || body.kind === "cavalry";
     for (const held of carried(body.army, body.kind, body)) {
-      addBody(fx, {
+      const thrown = {
         ...held, part:"item", army:body.army, scale:body.scale || 1, direction:body.direction, life:body.life,
         x:body.x + rand(-8, 8), y:body.y + rand(-2, 9), z:body.z + (mounted ? 58 : 28), airborne:true, flat:true, trail:0,
         vx:body.direction * rand(...t.vx) * .5 + rand(-150, 150), vz:rand(90, 230) + rand(...t.vz) * .5,
         rot:rand(-1.3, 1.3), spin:(Math.random() < .5 ? -1 : 1) * rand(3, 9)
-      });
+      };
+      if (held.item === "flag" || held.item === "featherlance") snap(fx, thrown, body);
+      else addBody(fx, thrown);
     }
   }
+
+  // Colours are shot through the staff: the head topples over with the cloth and the butt drops beside the bearer.
+  function snap(fx, staff, body) {
+    const high = body.z + ((body.mounted || body.kind === "cavalry") ? 66 : 44), {direction} = body;
+    addBody(fx, {...staff, half:"top", z:high + 24, rot:-Math.PI / 2, vx:direction * rand(70, 130), vz:rand(150, 220), spin:direction * rand(3, 4.5)});
+    addBody(fx, {...staff, half:"butt", z:high - 22, rot:-Math.PI / 2, vx:-direction * rand(20, 60), vz:rand(20, 70), spin:-direction * rand(2, 3.5)});
+    for (let i = 0; i < 14 && fx.drops.length < 700; i++) {
+      fx.drops.push({x:body.x, ground:body.y + rand(-4, 8), z:high + rand(-4, 4), vx:rand(-190, 190), vz:rand(20, 260), r:rand(1, 2.4), color:i % 3 ? "#a9844f" : "#e8d2a0", stain:false});
+    }
+  }
+
+  // Some men shot or cut down do not drop at once: they stay up for a moment, clutching the wound.
+  const agony = {bullet:.65, melee:.6, pellet:.3, shrapnel:.25};
+  const acts = {
+    // Hands to the throat, a stagger, down on the knees and over.
+    throat:{hold:1.5, kneel:.6, sway:.1, spurt:32},
+    // Clutching the chest, sinking to the knees.
+    chest:{hold:1.1, kneel:.35, sway:.06, spurt:22},
+    // Arms flung up, reeling backwards.
+    reel:{hold:.7, kneel:2, sway:.3, spurt:26}
+  };
 
   // How often a fatal shell or round shot tears a man apart, and into what.
   const gore = {blast:.75, round:.45};
@@ -160,6 +183,9 @@ window.HometreeReactions = (() => {
       unhorse(fx, body, type);
     } else if ((look.scale || 1) === 1 && Math.random() < (gore[type] || 0)) {
       dismember(fx, body);
+    } else if (body.z < 1 && Math.random() < (agony[type] || 0)) {
+      const names = Object.keys(acts), act = names[Math.floor(Math.random() * names.length)];
+      addBody(fx, {...body, act, age:0, airborne:false, vx:act === "reel" ? direction * 70 : 0, vz:0, spin:0});
     } else {
       addBody(fx, body);
     }
@@ -208,7 +234,18 @@ window.HometreeReactions = (() => {
   function update(fx, dt) {
     for (const b of fx.bodies) {
       b.life -= dt;
-      if (b.fall || b.part === "bolt") b.age += dt;
+      if (b.fall || b.part === "bolt" || b.act) b.age += dt;
+      if (b.act && !b.fell) {
+        const act = acts[b.act], p = b.age / act.hold;
+        b.x += b.vx * dt; b.vx *= Math.exp(-3 * dt);
+        // Reeling back, rocking on his feet; then the knees give way.
+        b.rot = -(b.facing || 1) * act.sway * (Math.min(1, p * 4) + Math.sin(b.age * 11) * .5);
+        b.kneeling = p > act.kneel;
+        b.trail -= dt;
+        if (b.trail <= 0) { spray(fx, b.x + (b.facing || 1) * 3, b.y, act.spurt - (b.kneeling ? 11 : 0), b.facing || 1, 2, .45); b.trail = .16; }
+        if (p >= 1) Object.assign(b, {fell:true, kneeling:false, airborne:true, z:1, vz:60, vx:b.direction * 45, trail:1});
+        continue;
+      }
       if (b.part === "bolt") {
         b.x += b.vx * dt;
         if (b.x > 1900 || b.x < -100) b.life = 0;

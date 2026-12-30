@@ -21,9 +21,9 @@
   // The "+" behind each company, and the one ahead of its works.
   const RECRUIT_SPOTS = LANES.map(y => ({x:496, y:y-8}));
   const WORKS_SPOTS = LANES.map(y => ({x:778, y:y-8}));
-  // Attackers crawl once past BELT_FROM; each obstacle belt starts that SLOW_STEP farther out in its lane.
+  // Attackers slow down once past BELT_FROM; each obstacle belt starts that SLOW_STEP farther out in its lane.
   const BELT_FROM = 675, SLOW_STEP = 90;
-  const CLOSE_PACE = .15;
+  const CLOSE_PACE = .3;
   // Sappers cut their way in, and generals shrug off half of each belt.
   const slowFrom = e => BELT_FROM + SLOW_STEP*Math.max(0,state.works[nearestLane(e.y)]-1)*(e.type==="boss"||e.type==="champion"||e.type==="sapper"?.5:1);
   const closePace = e => (e.slowed ||= e.x <= slowFrom(e)) ? CLOSE_PACE : 1;
@@ -384,9 +384,12 @@
     const [name,rate]=w.sound;
     sound(name,{x:e.x, rate, gain:.7});
   }
-  // Only men standing behind an intact breastwork benefit from it.
-  const behindWorks = d => !d.kind && !d.sortie && !d.arrival && state.cover[d.lane]>0 ? works.levels[state.works[d.lane]] : null;
-  const shelter = d => behindWorks(d)?.shelter ?? 1;
+  // An intact breastwork covers everyone behind it, the band and officers included, but not men out in front.
+  function shelter(d) {
+    if (d.sortie||d.arrival) return 1;
+    const lane=d.lane??nearestLane(d.y);
+    return state.cover[lane]>0 ? works.levels[state.works[lane]].shelter : 1;
+  }
   function buildWorks(lane) {
     const next=works.upgrade(scenario.id,state.works[lane]);
     if (!next || !spend(next.cost)) return;
@@ -625,7 +628,7 @@
     for (const m of staff()) {
       if (m.hp<=0) continue;
       m.melee-=dt; m.strike=Math.max(0,(m.strike||0)-dt);
-      const foe=m.melee<=0&&state.enemies.find(e=>e.hp>0 && Math.hypot(e.x-m.x,e.y-m.y)<32);
+      const foe=m.melee<=0&&state.enemies.find(e=>e.hp>0 && Math.abs(e.y-m.y)<24 && Math.abs(e.x-m.x)<meleeGap(e)+3);
       if (foe) { damageEnemy(foe,m.kind==="hero"?24:m.kind==="officer"?20:8,"melee"); sound("melee",{x:m.x}); m.melee=1.15; m.strike=STRIKE; }
     }
     const hero=state.hero;
@@ -653,9 +656,9 @@
         if (gun) nearest=gun;
       }
       if (!nearest) continue;
-      const gap=nearest.x-pos.x, side=gap<-28?-1:1;
+      const gap=nearest.x-pos.x, side=gap<-12?-1:1;
       s.facing=side;
-      if (Math.abs(gap)<28) {
+      if (Math.abs(gap)<meleeGap(nearest)+3) {
         if (s.melee<=0) { damageEnemy(nearest,20*power,"melee"); sound("melee",{x:pos.x}); s.melee=1.15; s.strike=STRIKE; }
       } else if (s.reload<=0) {
         const targetX=nearest.x-(nearest.moving?nearest.speed*Math.max(0,gap/1000):0);
@@ -680,6 +683,8 @@
     }
     enemyCall();
   }
+  // Men fighting hand to hand stand a bayonet's length apart; horsemen need more room.
+  const meleeGap = e => (e.mounted?64:e.type==="boss"||e.type==="champion"?60:52)*figureSize();
   // Who stands where against the wall; front places are filled first.
   function takenSlots() {
     return new Set(state.enemies.filter(e=>e.hp>0&&e.slot!==undefined).map(e=>e.slot));
@@ -802,7 +807,7 @@
     }
     if (!prey) return false;
     e.hunting=true; e.slot=undefined; e.face=prey.x>e.x?1:-1;
-    const dx=prey.x-e.face*18-e.x, dy=prey.y-e.y, gap=Math.hypot(dx,dy);
+    const dx=prey.x-e.face*(meleeGap(e)-4)-e.x, dy=prey.y-e.y, gap=Math.hypot(dx,dy);
     const step=Math.min(gap,e.baseSpeed*closePace(e)*dt);
     if (gap) { e.x+=dx/gap*step; e.y+=dy/gap*step; e.moving=true; }
     return true;
@@ -825,18 +830,22 @@
         if (e.heal<=0) { for(const ally of state.enemies) if(ally!==e&&ally.hp>0&&ally.hp<ally.maxHp&&distance(e,ally)<130) ally.hp=Math.min(ally.maxHp,ally.hp+6+.4*state.wave); e.heal=1; }
       }
       let soldier=null, soldierX=-Infinity;
+      const reach=meleeGap(e);
       for (const s of state.soldiers) {
         const pos=soldierPosition(s);
-        if (s.hp>0 && Math.abs(e.y-pos.y)<24 && e.x>=pos.x-(e.hunting?28:8) && e.x-pos.x<28 && pos.x>soldierX) { soldier=s; soldierX=pos.x; }
+        if (s.hp>0 && Math.abs(e.y-pos.y)<24 && e.x>=pos.x-(e.hunting?reach:8) && e.x-pos.x<reach && pos.x>soldierX) { soldier=s; soldierX=pos.x; }
       }
-      for (const m of staff()) if (m.hp>0 && Math.abs(e.y-m.y)<24 && Math.abs(e.x-m.x)<28 && m.x>soldierX) { soldier=m; soldierX=m.x; }
+      for (const m of staff()) if (m.hp>0 && Math.abs(e.y-m.y)<24 && Math.abs(e.x-m.x)<reach && m.x>soldierX) { soldier=m; soldierX=m.x; }
       e.moving=false; e.atWall=false; e.stance=undefined;
       if (closePace(e)<1) e.charging=false;
       if (e.z>0 || e.hp<=0) continue;
       if (soldier) {
         e.slot=undefined;
+        const side=e.x<soldierX?-1:1; e.face=-side;
+        // Anyone who has pushed in too close gives ground until there is room to thrust.
+        if (Math.abs(e.x-soldierX)<reach-6) e.x+=clamp(soldierX+side*(reach-4)-e.x,-40*dt,40*dt);
         if(e.attack<=0) {
-          soldier.hp-=(e.type==="champion"?110:e.type==="boss"?60:e.type==="armored"?22:e.mounted?18:14)*soft*harm()*(behindWorks(soldier)?.melee??1); e.attack=1.15; e.strike=STRIKE;
+          soldier.hp-=(e.type==="champion"?110:e.type==="boss"?60:e.type==="armored"?22:e.mounted?18:14)*soft*harm()*shelter(soldier); e.attack=1.15; e.strike=STRIKE;
           sound("melee",{x:e.x});
           soldier.lean=-.25; soldier.cause=undefined; reactions.spray(state.fx,soldierX,positionOf(soldier).y,27,-1,7); if(Math.random()<.5) sound("pain",{x:soldierX,rate:1.05});
         }
@@ -990,7 +999,7 @@
     const exposed=state.plan.modifier==="marksmen"?screened(defendersOnField().filter(d=>d.hp>0).map(d=>({d,pos:positionOf(d)}))):[];
     if (state.hazard<=0 && exposed.length) {
       const {d:victim,pos}=exposed[Math.floor(Math.random()*exposed.length)];
-      victim.hp-=30*harm(); victim.cause=undefined; state.tracers.push({x1:1500, y1:330, x2:pos.x, y2:pos.y-24, life:.18});
+      victim.hp-=30*harm()*shelter(victim); victim.cause=undefined; state.tracers.push({x1:1500, y1:330, x2:pos.x, y2:pos.y-24, life:.18});
       reactions.spray(state.fx,pos.x,pos.y,27,-1,6); sound("rifle",{x:1500}); state.hazard=rand(2.5,4);
     }
     for (const g of state.grenades) flyGrenade(g,dt);
@@ -1146,8 +1155,8 @@
     return image(portrait(`works-${scenario.id}-${level}`,g=>{
       for (let i=0;i<3;i++) {
         const x=42+i*17, y=38+i*14;
-        if (level) works.drawBelt(g,scenario.id,x,y,i*2); else works.drawParapet(g,scenario.id,1,x,y,i+1,true);
-        if (level>1) works.drawBelt(g,scenario.id,x+20,y,i*2);
+        if (!level) works.drawParapet(g,scenario.id,1,x,y,i+1,true);
+        for (let row=0;row<level;row++) works.drawBelt(g,scenario.id,x+(row-(level-1)/2)*20,y,i*2);
       }
     }));
   }
@@ -1161,7 +1170,7 @@
   }
   function paintBody(c,body,x,y) {
     const upright=Math.abs(Math.cos(body.rot)), pivot=24;
-    const look={army:body.army,kind:body.kind,weapon:body.weapon,seed:body.seed,facing:body.facing,part:body.part,scale:body.scale,sever:body.sever,piece:body.piece,unarmed:body.unarmed,moving:false};
+    const look={army:body.army,kind:body.kind,weapon:body.weapon,seed:body.seed,facing:body.facing,part:body.part,scale:body.scale,sever:body.sever,piece:body.piece,unarmed:body.unarmed,grasp:body.act,kneel:body.kneeling,moving:false};
     c.save();
     if(body.part==="horse") {
       const middle=14*(body.scale||1);
@@ -1192,7 +1201,7 @@
   function drawBody(body) {
     ctx.save();ctx.globalAlpha=clamp(body.life,0,1);
     ctx.translate(body.x,body.y);ctx.scale(figureSize(),figureSize());ctx.translate(-body.x,-body.y);
-    const settled=!body.airborne&&Math.abs(body.vx)<1&&(!body.fall||body.age>=horseFalls[body.fall].time);
+    const settled=!body.airborne&&Math.abs(body.vx)<1&&(!body.fall||body.age>=horseFalls[body.fall].time)&&(!body.act||body.fell);
     if(!body.sprite&&settled) {
       const size=180*(body.scale||1);
       body.sprite=document.createElement("canvas");body.sprite.width=size;body.sprite.height=size*.75;

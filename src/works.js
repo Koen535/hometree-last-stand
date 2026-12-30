@@ -3,10 +3,10 @@ window.HometreeWorks = (() => {
   "use strict";
 
   const TAU = Math.PI * 2;
-  // What the breastwork takes before it is shot away, how much enemy fire and blades reach the men behind it.
+  // What the breastwork takes before it is shot away, and how much of any enemy damage reaches the men behind it.
   // There is none until the first is built; the later levels add belts, not protection.
-  const wall = {hp:1500, shelter:.5, melee:.8};
-  const levels = [{hp:0, shelter:1, melee:1}, wall, wall, wall, wall];
+  const wall = {hp:1500, shelter:.5};
+  const levels = [{hp:0, shelter:1}, wall, wall, wall, wall];
   const costs = [120, 180, 260, 340];
   // For each scenario: the plain breastwork (menu picture), the built one and the belt, each [drawing, name].
   const plans = {
@@ -36,7 +36,7 @@ window.HometreeWorks = (() => {
     if (level >= costs.length) return null;
     const name = plan(id)[level ? 2 : 1][1];
     return {name:`${["", "", "Second line: ", "Third line: "][level]}${name}`, cost:costs[level],
-      detail:level ? "attackers slow to a crawl farther out" : `enemy rifle and artillery damage −${Math.round((1 - wall.shelter) * 100)}%`};
+      detail:level ? `obstacle row ${level} of 3: attackers slow down farther out` : `all enemy damage to this company −${Math.round((1 - wall.shelter) * 100)}%`};
   }
 
   function ellipse(c, x, y, rx, ry, color) { c.fillStyle = color; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, TAU); c.fill(); }

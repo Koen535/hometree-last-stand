@@ -426,11 +426,21 @@ window.HometreeUniforms = (() => {
   }
 
   // Zulu warrior: cowhide shield and iklwa. Veterans carry white shields, the young regiments dark ones.
+  // Where a man's elbows and hands go: simply empty, at his throat or chest, or flung up.
+  const grips = {
+    loose:[[7,-21, 14,-23], [-8,-22, -10,-15]],
+    throat:[[10,-23, 3,-30], [7,-19, 0,-29]],
+    chest:[[10,-19, 3,-22], [6,-17, 0,-21]],
+    reel:[[10,-33, 13,-45], [-11,-32, -13,-44]]
+  };
+  let grip = grips.loose;
   // The empty hands of a man who has let go of whatever he carried.
   function looseArms(c, a, sleeve) {
     const skin = a.skin || "#dcb592";
-    stroke(c, sleeve, 3.6, 0, -27, 7, -21); stroke(c, sleeve, 3.2, 7, -21, 14, -23); oval(c, skin, 15, -23, 2, 2);
-    stroke(c, sleeve, 3.6, -2, -28, -8, -22); stroke(c, sleeve, 3.2, -8, -22, -10, -15); oval(c, skin, -10, -14, 2, 2);
+    for (const [i, [ex, ey, hx, hy]] of [...grip.entries()].reverse()) {
+      stroke(c, sleeve, 3.6, i * -2, -27 - i, ex, ey); stroke(c, sleeve, 3.2, ex, ey, hx, hy); oval(c, skin, hx, hy, 2.2, 2.2);
+    }
+    if (grip === grips.throat || grip === grips.chest) oval(c, "#a8261d", 2, grip === grips.throat ? -29 : -21, 2.6, 2);
   }
 
   function warrior(c, a, kind, walk, hit, charging, firearm, flash, stab, cheer, unarmed) {
@@ -987,8 +997,9 @@ window.HometreeUniforms = (() => {
    */
   function drawSoldier(c, x, y, options) {
     const {army = "forest", kind = "infantry", time = 0, seed = 0, facing = -1, moving = true, hit = 0, flash = 0, part,
-      mounted = false, charging = false, since = Infinity, scale = 1, playing = false, sever, piece, pose, stab, unarmed} = options;
+      mounted = false, charging = false, since = Infinity, scale = 1, playing = false, sever, piece, pose, stab, unarmed, grasp} = options;
     const a = armies[army];
+    grip = grips[grasp] || grips.loose;
     const onHorse = mounted || kind === "cavalry";
     const reach = thrust(stab), lunging = stab !== undefined && !onHorse;
     const cheer = pose === "cheer" ? Math.sin(time * 8 + seed * 3) : undefined;
@@ -1056,6 +1067,10 @@ window.HometreeUniforms = (() => {
       }
     } else {
       const beat = kind === "captain" ? Math.sin(time * 7 + seed) : kind === "sapper" ? time : playing ? Math.sin(time * 10 + seed) : 0;
+      // Warriors have no kneeling legs of their own, so a dying one sinks into a crouch.
+      if (grasp && kneel && (a.zulu || a.irregular || a.plains)) {
+        c.beginPath(); c.rect(-90, -110, 180, 112); c.clip(); c.translate(0, KNEEL_DROP);
+      }
       figure(c, a, kind, walk, kneel, hit, flash, since, charging, beat, pose, options.rifle, stab, options.weapon, cheer, unarmed);
     }
     if (cut) {
@@ -1118,10 +1133,18 @@ window.HometreeUniforms = (() => {
   }
 
   // A thing let fall, centred on the origin and lying along x.
-  function drawDropped(c, {item, weapon}, army, scale = 1) {
+  function drawDropped(c, {item, weapon, half}, army, scale = 1) {
     const a = armies[army];
     c.save(); c.scale(SCALE * scale, SCALE * scale); c.lineCap = "round";
-    if (item === "longarm") {
+    if (half) { // one side of a staff broken in two, splinters and all
+      const wood = item === "flag" ? "#5e4a32" : "#a63f2c", end = half === "top" ? -15 : 15;
+      stroke(c, wood, item === "flag" ? 2.4 : 2.8, end, 0, half === "top" ? 17 : -17, 0);
+      for (const [dx, dy] of [[5,-2.4], [7,.2], [4,2.2]]) stroke(c, "#e8d2a0", 1, end, dy * .4, end + (half === "top" ? -dx : dx), dy);
+      if (half === "top") {
+        if (item === "flag") { oval(c, "#d9b354", 18, 0, 2.4, 2.4); drawFlag(c, army, -13, 1, 29, 18, 1.2); }
+        else { shape(c, "#c8cbc4", [16,-2.5, 26,0, 16,2]); for (let x = -8; x < 14; x += 7) feather(c, x, 0, -9, 6); }
+      }
+    } else if (item === "longarm") {
       const length = weapon === "longrifle" ? 42 : weapon === "musket" ? 38 : 34;
       c.translate(-length / 2, 1); drawLongArm(c, weapon, length);
     } else if (item === "spear") {
