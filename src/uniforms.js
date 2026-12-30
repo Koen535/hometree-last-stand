@@ -795,16 +795,16 @@ window.HometreeUniforms = (() => {
         stroke(c, "#8d9092", 1.8, length-2, -4.4, length+2, -4.4); stroke(c, "#e4e6de", 1.1, length+1, -4.4, length+16, -3.6);
       } else if (model.bayonet === "knife") {
         stroke(c, "#3b3c3e", 2.6, length-3, -.8, length+1, -.8); shape(c, "#dde0d8", [length+1,-2.2, length+9,-2, length+12,-.6, length+1,.8]);
-      } else if (model.bayonet === "yataghan") { // the Chassepot's sword bayonet: brass grip, hooked guard and a long recurved blade
+      } else if (model.bayonet === "yataghan") { // the Chassepot's sword bayonet: brass grip, hooked guard and a long, gently recurved blade
         stroke(c, "#c79a3c", 2.8, length-4.5, -.4, length+.8, -.4);
         for (const x of [length-3.4, length-1.8, length-.2]) stroke(c, "#7d5c1e", .6, x, -1.7, x+.6, .9);
         stroke(c, "#a4a8aa", 1.5, length+1.4, -4.6, length+1.4, 1.6);
         c.strokeStyle = "#a4a8aa"; c.lineWidth = 1.2; c.beginPath(); c.moveTo(length+1.4, 1.6); c.quadraticCurveTo(length+2, 5.4, length+4.6, 3.6); c.stroke();
-        c.fillStyle = "#e6e8e2"; c.beginPath(); c.moveTo(length+2, -2.2);
-        c.bezierCurveTo(length+7, -.6, length+13, -.4, length+22, -4.6);
-        c.bezierCurveTo(length+17, 1.8, length+10, 2.4, length+2, .5);
+        c.fillStyle = "#e6e8e2"; c.beginPath(); c.moveTo(length+2, -2);
+        c.bezierCurveTo(length+9, -1.4, length+15, -1.5, length+22, -2.6);
+        c.bezierCurveTo(length+19, -.2, length+12, .6, length+2, .2);
         c.closePath(); c.fill();
-        stroke(c, "#8d9294", .6, length+3, -.8, length+12, .3);
+        stroke(c, "#8d9294", .5, length+3, -.8, length+15, -.6);
       } else {
         stroke(c, "#3b3c3e", 2.6, length-3, -.8, length+1, -.8); shape(c, "#e4e6de", [length+1,-1.8, length+15,-1.2, length+1,.2]);
         if (model.hook) stroke(c, "#8d9092", 1.2, length+1, .2, length+3, 3);
