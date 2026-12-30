@@ -3,14 +3,17 @@ window.HometreeScenarios = (() => {
   "use strict";
 
   const {armies} = window.HometreeUniforms;
+  const {balance} = window.HometreeArtillery;
 
   // mechanic: round, canister, bullets, volley, shrapnel, shell (bursts where aimed), mortar (lobbed), rocket.
   // art picks the drawing in artillery.js, sound is [sample, playback rate], smoke is the size of the powder cloud.
-  // Guns with a great blast are heavy artillery, and are held back by this much.
-  const HEAVY = {splash:90, damage:.8, reload:1.2, radius:.9};
+  // Heavy guns trade a little blast radius for more damage.
+  const HEAVY = {splash:90, damage:1.2, radius:.9};
   const arm = (mechanic, art, price, reload, damage, speed, extra) => {
-    const w = {mechanic, art, price, reload, damage, speed, ...extra};
-    if (w.splash >= HEAVY.splash) Object.assign(w, {damage:Math.round(damage * HEAVY.damage), reload:+(reload * HEAVY.reload).toFixed(2), splash:Math.round(w.splash * HEAVY.radius)});
+    const w = balance({mechanic, art, price, reload, damage, speed, ...extra});
+    if (w.splash >= HEAVY.splash) Object.assign(w, {damage:Math.round(w.damage * HEAVY.damage), splash:Math.round(w.splash * HEAVY.radius)});
+    const factor = (mechanic==="shrapnel" || (mechanic==="bullets" && w.damage>damage)) ? .9 : w.splash>=50 ? 1.1 : 1;
+    w.price = Math.round(price * factor / 10) * 10;
     return w;
   };
   const gatling = sub => arm("bullets", "gatling", 260, .18, 5, 900, {name:"Gatling gun", sub, spread:.024, sound:["machinegun"], smoke:.3});
@@ -52,7 +55,7 @@ window.HometreeScenarios = (() => {
     coalition:{anthem:tune("usa-anthem", "The Star-Spangled Banner"), march:tune("britain-march", "Rule, Britannia!")},
     khartoum:{anthem:tune("britain-anthem", "God Save the Queen"), march:tune("ottoman-march", "a Khedival march")},
     punjab:{anthem:tune("punjab-march", "the Punjaub March"), march:tune("punjab-march", "the Punjaub March")},
-    transvaal:{anthem:tune("sarie-marais-march", "Sarie Marais"), march:tune("sarie-marais-march", "Sarie Marais")},
+    transvaal:{anthem:tune("dutch-songs", "National Songs of Holland"), march:tune("dutch-songs", "National Songs of Holland")},
     spain:{anthem:tune("spain-anthem", "the Marcha Real"), march:tune("spain-march", "the Marcha de Cádiz")},
     forest:{anthem:tune("france-march", "Sambre et Meuse"), march:tune("forest-march", "Alte Kameraden")}
   };
@@ -450,7 +453,7 @@ window.HometreeScenarios = (() => {
     canister:w => `${w.pellets} pellets · ${w.damage} damage`,
     bullets:w => `${w.damage} damage · automatic`,
     volley:w => `${w.pellets} bullets · ${w.damage} damage`,
-    shrapnel:w => `11 shrapnel · ${w.damage} damage`,
+    shrapnel:w => `11 fragments · ${w.damage} per target`,
     shell:w => `${w.damage} damage · blast ${w.splash}`,
     mortar:w => `${w.damage} damage · lobbed`,
     rocket:w => `${w.damage} damage · erratic`

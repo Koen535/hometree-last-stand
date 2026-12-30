@@ -832,6 +832,17 @@ window.HometreeArtillery = (() => {
     return {x:(g.x + Math.cos(angle) * g.length) * SCALE, y:1 + (g.y + Math.sin(angle) * g.length) * SCALE};
   }
 
+  // Both armies use these damage adjustments for the same type of weapon.
+  const automaticGuns = new Set(["gatling","maxim","vickers","mg08","hotchkiss","colt1895","dogcart","williams","type3","pm1910"]);
+  function balance(w) {
+    let factor=1;
+    if (w.mechanic==="bullets" && (w.art==="gatling" || w.art==="williams")) factor=2.2;
+    else if (w.mechanic==="shrapnel" || (w.mechanic==="bullets" && automaticGuns.has(w.art))) factor=1.5;
+    else if (w.mechanic==="bullets" && (w.art==="scout" || w.art==="colts")) factor=1.2;
+    else if (w.mechanic==="volley" && w.art==="squad") factor=.8;
+    return {...w, damage:Math.round(w.damage*factor)};
+  }
+
   // What each pattern of piece fires. These match the defenders' guns of the same kind: same shell, rate and damage.
   const load = (mechanic, reload, damage, speed, extra) => ({mechanic, reload, damage, speed, ...extra});
   const rifled = load("shell", 2.8, 65, 820, {splash:48, scatter:55, smoke:1.3, sound:["canister",1.2]});
@@ -849,7 +860,7 @@ window.HometreeArtillery = (() => {
 
   // The field artillery each attacking army really brought, by army key.
   const steel = {barrel:"#3a3f44", light:"#8a949c", band:"#222529"};
-  const gun = (name, art, fires, paint, crew) => ({name, art, paint, crew, ...fires});
+  const gun = (name, art, fires, paint, crew) => balance({name, art, paint, crew, ...fires});
   const enemyGuns = {
     prussian:gun("Krupp C/64 six-pounder", "krupp", rifled),
     ottoman:gun("Krupp mountain gun", "mountain", mountain, {carriage:"#66704a"}),
@@ -913,5 +924,5 @@ window.HometreeArtillery = (() => {
     return picked;
   }
 
-  return {draw, wreck, muzzle, enemyGuns, park, battery};
+  return {draw, wreck, muzzle, balance, enemyGuns, park, battery};
 })();

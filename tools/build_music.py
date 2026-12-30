@@ -1,4 +1,4 @@
-"""Download the period marches and calls listed in CREDITS.md from Wikimedia Commons and prepare them.
+"""Download the period marches and calls listed in CREDITS.md and prepare them.
 
 Usage: python tools/build_music.py [cache folder]
 Needs: pip install numpy soundfile
@@ -14,13 +14,14 @@ CACHE = sys.argv[1] if len(sys.argv) > 1 else os.path.join(tempfile.gettempdir()
 UA = {"User-Agent": "HometreeGame/1.0 (hobby game; public domain music)"}
 rng = np.random.default_rng(1914)
 
-# name: (file on Commons, start second, length)
+# name: (file on Commons or full URL, start second, length)
 TUNES = {
     "britain-anthem": ("United States Navy Band - God Save the Queen.oga", 0, 70),
     "britain-march": ("'Rule, Britannia!' (United States Army Strings).oga", 0, 80),
     "scotland-march": ("https://upload.wikimedia.org/wikipedia/commons/5/52/Scotland_the_Brave_-_United_States_Air_Force_Pipe_Band.oga", 0, 90),
     "scotland-lament": ("https://upload.wikimedia.org/wikipedia/commons/5/5d/The_Mist_Covered_Mountains_-_Pipe_Band_-_United_States_Air_Force_Reserve_Band.mp3", 0, 90),
     "transvaal-anthem": ("https://upload.wikimedia.org/wikipedia/commons/7/71/Transvaalse_Volkslied.ogg", 0, 75),
+    "dutch-songs": ("https://archive.org/download/loc-jukebox-120647-national-songs-of-holland/jukebox-120647_national-songs-of-holland.mp3", 0, 180),
     "france-anthem": ("La Marseillaise (1914 Recording).ogg", 0, 90),
     "france-march": ("Beaufort regiment de sambre et 1909 cd 1001.ogg", 0, 90),
     "ottoman-anthem": ("Hamidiye March by Nedjib Pasha.ogg", 0, 90),
@@ -58,7 +59,7 @@ def fetch(url):
 
 
 def source(title):
-    """Decode a Commons recording to mono at RATE, keeping a cached copy of the download."""
+    """Decode a recording to mono at RATE, keeping a cached copy of the download."""
     os.makedirs(CACHE, exist_ok=True)
     path = os.path.join(CACHE, "".join(c if c.isalnum() or c in ".-" else "_" for c in title))
     if not os.path.exists(path):

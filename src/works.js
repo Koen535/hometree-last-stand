@@ -4,8 +4,8 @@ window.HometreeWorks = (() => {
 
   const TAU = Math.PI * 2;
   // What the breastwork takes before it is shot away, how much of a burst and of a blade reach the men behind it.
-  const levels = [{hp:700, shelter:.35, melee:1}, {hp:1100, shelter:.25, melee:.8}, {hp:1500, shelter:.2, melee:.7}, {hp:1500, shelter:.2, melee:.7}];
-  const costs = [120, 180, 260];
+  const levels = [{hp:700, shelter:.35, melee:1}, {hp:1100, shelter:.25, melee:.8}, {hp:1500, shelter:.2, melee:.7}, {hp:1500, shelter:.2, melee:.7}, {hp:2000, shelter:.15, melee:.55}];
+  const costs = [120, 180, 260, 340];
   // Pace of attackers crossing each belt, wounds per second, and how much worse horses fare.
   const belts = {
     stakes:{slow:.65, hurt:10, horse:3}, abatis:{slow:.5, hurt:5, horse:2}, lariats:{slow:.6, hurt:7, horse:3},
@@ -41,6 +41,11 @@ window.HometreeWorks = (() => {
   // The upgrade offered to a company whose works stand at this level.
   function upgrade(id, level) {
     if (level >= costs.length) return null;
+    if (level === 3) {
+      const next = levels[4];
+      return {name:`Reinforced ${plan(id)[1][1]}`, cost:costs[level],
+        detail:`shellfire −${Math.round((1 - next.shelter) * 100)}% · blades −${Math.round((1 - next.melee) * 100)}%`};
+    }
     const [kind, name] = plan(id)[Math.min(level + 1, 2)], belt = level ? belts[kind] : null, next = levels[level + 1];
     const cover = `shellfire −${Math.round((1 - next.shelter) * 100)}% · blades −${Math.round((1 - next.melee) * 100)}%`;
     return {name:level === 2 ? `Second line: ${name}` : name, cost:costs[level],
@@ -131,6 +136,7 @@ window.HometreeWorks = (() => {
     if (!standing) { ellipse(c, x - 3, y, 7, 2.5, "#6d5a3c"); ellipse(c, x + 5, y + 2, 4, 2, "#8a7650"); return; }
     ellipse(c, x + 2, y + 1, 10 + level, 3 + level * .5, "#2f3a2444");
     parapets[level ? plan(id)[1][0] : plan(id)[0]](c, x, y, i);
+    if (level >= 4 && i % 2 === 0) sack(c, x + 2, y - 25);
   }
 
   const obstacles = {
