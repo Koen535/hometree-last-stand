@@ -1,21 +1,14 @@
-// The works in front of each company: a breastwork and up to two obstacle belts.
+// The works in front of each company: a breastwork and up to three obstacle belts.
 window.HometreeWorks = (() => {
   "use strict";
 
   const TAU = Math.PI * 2;
-  // What the breastwork takes before it is shot away, how much of a burst and of a blade reach the men behind it.
-  const levels = [{hp:700, shelter:.35, melee:1}, {hp:1100, shelter:.25, melee:.8}, {hp:1500, shelter:.2, melee:.7}, {hp:1500, shelter:.2, melee:.7}, {hp:2000, shelter:.15, melee:.55}];
+  // What the breastwork takes before it is shot away, how much enemy fire and blades reach the men behind it.
+  // There is none until the first is built; the later levels add belts, not protection.
+  const wall = {hp:1500, shelter:.5, melee:.8};
+  const levels = [{hp:0, shelter:1, melee:1}, wall, wall, wall, wall];
   const costs = [120, 180, 260, 340];
-  // Pace of attackers crossing each belt, wounds per second, and how much worse horses fare.
-  const belts = {
-    stakes:{slow:.65, hurt:10, horse:3}, abatis:{slow:.5, hurt:5, horse:2}, lariats:{slow:.6, hurt:7, horse:3},
-    pits:{slow:.55, hurt:11, horse:2}, thorns:{slow:.5, hurt:8, horse:1}, caltrops:{slow:.6, hurt:10, horse:3},
-    chevaux:{slow:.55, hurt:9, horse:3}, wire:{slow:.4, hurt:6, horse:1.5}, electric:{slow:.45, hurt:16, horse:1.5}
-  };
-  belts.rails = belts.orchard = belts.abatis;
-  belts.ditch = belts.pits;
-  belts.knives = belts.doubled = belts.wire;
-  // For each scenario: the plain breastwork, the raised one and the belt, each [drawing, name].
+  // For each scenario: the plain breastwork (menu picture), the built one and the belt, each [drawing, name].
   const plans = {
     hometree:["logs", ["palisade", "Timber palisade"], ["stakes", "Sharpened stakes"]],
     alamo:["logs", ["palisade", "Crockett's palisade"], ["abatis", "Abatis of felled cottonwoods"]],
@@ -41,17 +34,10 @@ window.HometreeWorks = (() => {
   // The upgrade offered to a company whose works stand at this level.
   function upgrade(id, level) {
     if (level >= costs.length) return null;
-    if (level === 3) {
-      const next = levels[4];
-      return {name:`Reinforced ${plan(id)[1][1]}`, cost:costs[level],
-        detail:`shellfire −${Math.round((1 - next.shelter) * 100)}% · blades −${Math.round((1 - next.melee) * 100)}%`};
-    }
-    const [kind, name] = plan(id)[Math.min(level + 1, 2)], belt = level ? belts[kind] : null, next = levels[level + 1];
-    const cover = `shellfire −${Math.round((1 - next.shelter) * 100)}% · blades −${Math.round((1 - next.melee) * 100)}%`;
-    return {name:level === 2 ? `Second line: ${name}` : name, cost:costs[level],
-      detail:belt ? `${level === 2 ? "two rows · " : ""}slows ${Math.round((1 - belt.slow) * 100)}% and wounds · ${cover}` : cover};
+    const name = plan(id)[level ? 2 : 1][1];
+    return {name:`${["", "", "Second line: ", "Third line: "][level]}${name}`, cost:costs[level],
+      detail:level ? "attackers slow to a crawl farther out" : `enemy rifle and artillery damage −${Math.round((1 - wall.shelter) * 100)}%`};
   }
-  const belt = id => belts[plan(id)[2][0]];
 
   function ellipse(c, x, y, rx, ry, color) { c.fillStyle = color; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, TAU); c.fill(); }
   function line(c, x1, y1, x2, y2, color, width = 1) {
@@ -209,5 +195,5 @@ window.HometreeWorks = (() => {
 
   function drawBelt(c, id, x, y, i, time = 0) { obstacles[plan(id)[2][0]](c, x, y, i, time); }
 
-  return {levels, upgrade, belt, drawParapet, drawBelt};
+  return {levels, upgrade, drawParapet, drawBelt};
 })();

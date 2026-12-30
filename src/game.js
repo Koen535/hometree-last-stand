@@ -21,10 +21,12 @@
   // The "+" behind each company, and the one ahead of its works.
   const RECRUIT_SPOTS = LANES.map(y => ({x:496, y:y-8}));
   const WORKS_SPOTS = LANES.map(y => ({x:778, y:y-8}));
-  // Attackers between these are tangled in a company's obstacle belt.
-  const BELT_FROM = 675, BELT_TO = 760, BELT_EXTENSION = 75;
-  const CLOSE_PACE = .2;
-  const closePace = e => e.x <= BELT_FROM ? CLOSE_PACE : 1;
+  // Attackers crawl once past BELT_FROM; each obstacle belt starts that SLOW_STEP farther out in its lane.
+  const BELT_FROM = 675, SLOW_STEP = 90;
+  const CLOSE_PACE = .15;
+  // Sappers cut their way in, and generals shrug off half of each belt.
+  const slowFrom = e => BELT_FROM + SLOW_STEP*Math.max(0,state.works[nearestLane(e.y)]-1)*(e.type==="boss"||e.type==="champion"||e.type==="sapper"?.5:1);
+  const closePace = e => (e.slowed ||= e.x <= slowFrom(e)) ? CLOSE_PACE : 1;
   const RECRUIT_COST = 45, RECRUIT_CAP = 24, RECRUIT_SPEED = 90, REPLACE_COST = 40;
   // Attackers bring only light field guns and machine guns, and unlimber them far back. They fire as fast as
   // the defenders' guns of the same pattern, for `supply` seconds, then run out of ammunition.
@@ -391,16 +393,6 @@
     state.works[lane]++; state.cover[lane]=works.levels[state.works[lane]].hp;
     message(`${next.name} raised before the ${laneNames[lane]} company.`);
     sound("build"); sync();
-  }
-  // The belt slows whoever is crossing it, and wounds all but the generals. Sappers hack their way through.
-  function entangle(e,dt) {
-    const lane=LANES.findIndex(y=>Math.abs(e.y-y)<LANE_GAP/2);
-    if (lane<0 || state.works[lane]<2 || e.x<BELT_FROM || e.x>BELT_TO+(state.works[lane]>2?BELT_EXTENSION:0)) return 1;
-    const belt=works.belt(scenario.id);
-    if (e.type==="boss"||e.type==="champion"||e.type==="sapper") return (1+belt.slow)/2;
-    e.snag=(e.snag??.5)-dt;
-    if (e.snag<=0) { e.snag+=.5; damageEnemy(e,belt.hurt*.5*(e.mounted?belt.horse:1),"melee"); }
-    return belt.slow;
   }
   // Enemy fire is softened for green troops, by the flag and by breastworks.
   const wound = (d,damage,cause) => { d.hp-=damage*soft()*harm()*shelter(d); d.cause=cause; };
@@ -799,7 +791,7 @@
   }
   // An attacker who has got past the companies hunts down whoever still stands before he can touch the walls.
   const BREAKTHROUGH = {line:BELT_FROM};
-  function hunt(e,dt,drag) {
+  function hunt(e,dt) {
     e.hunting=false;
     if (e.x>BREAKTHROUGH.line) return false;
     let prey=null, near=Infinity;
@@ -811,7 +803,7 @@
     if (!prey) return false;
     e.hunting=true; e.slot=undefined; e.face=prey.x>e.x?1:-1;
     const dx=prey.x-e.face*18-e.x, dy=prey.y-e.y, gap=Math.hypot(dx,dy);
-    const step=Math.min(gap,e.baseSpeed*closePace(e)*drag*dt);
+    const step=Math.min(gap,e.baseSpeed*closePace(e)*dt);
     if (gap) { e.x+=dx/gap*step; e.y+=dy/gap*step; e.moving=true; }
     return true;
   }
@@ -840,7 +832,6 @@
       for (const m of staff()) if (m.hp>0 && Math.abs(e.y-m.y)<24 && Math.abs(e.x-m.x)<28 && m.x>soldierX) { soldier=m; soldierX=m.x; }
       e.moving=false; e.atWall=false; e.stance=undefined;
       if (closePace(e)<1) e.charging=false;
-      const drag=entangle(e,dt);
       if (e.z>0 || e.hp<=0) continue;
       if (soldier) {
         e.slot=undefined;
@@ -851,7 +842,7 @@
         }
         continue;
       }
-      if (hunt(e,dt,drag)) continue;
+      if (hunt(e,dt)) continue;
       e.face=-1;
       if (!e.storm && openFire(e,dt,line) || throwBombs(e,dt,line) || storm(e,dt)) continue;
       const goal=wallGoal(e,taken);
@@ -864,13 +855,13 @@
         if (e.rallied) pace*=RALLY.pace;
         if (e.charging && e.storm && Math.random()<dt*3) addEffect(e.x+10,e.y-2,"dust");
         if (closePace(e)===1) {
-          e.x=Math.max(goal.x,BELT_FROM,e.x-e.speed*pace*drag*dt); e.moving=true;
+          e.x=Math.max(goal.x,slowFrom(e),e.x-e.speed*pace*dt); e.moving=true;
           if (closePace(e)===1) wander(e,dt); else e.charging=false;
         }
       }
       if (closePace(e)<1) {
         const dx=Math.min(0,goal.x-e.x), dy=e.x<walls.at(e.y)+170?goal.y-e.y:0, gap=Math.hypot(dx,dy);
-        const step=Math.min(gap,e.baseSpeed*CLOSE_PACE*drag*dt);
+        const step=Math.min(gap,e.baseSpeed*CLOSE_PACE*dt);
         if (gap>1) { e.x+=dx/gap*step; e.y+=dy/gap*step; e.moving=true; }
       } else if (Math.abs(goal.y-e.y)>1 && e.x<walls.at(e.y)+170) { e.y+=Math.sign(goal.y-e.y)*Math.min(Math.abs(goal.y-e.y),45*dt); e.moving=true; }
       e.atWall=goal.striking && e.x<=goal.x+1;
@@ -1296,13 +1287,14 @@
       const level=state.works[index];
       // A wider company needs more pieces in its line.
       const [pieces,stakes]=GROUND.handset?[17,11]:[11,7];
-      const actors=Array.from({length:pieces},(_,i)=>{
+      const actors=level?Array.from({length:pieces},(_,i)=>{
         const across=-6+i*12/(pieces-1), x=661+across*3.4, y=lane+across*GROUND.step;
         const standing=(i*5%pieces+.5)/pieces<state.cover[index]/works.levels[level].hp;
         return {y:y+2, draw:()=>works.drawParapet(ctx,scenario.id,level,x,y+3,i,standing)};
-      });
-      if (level>1) for (let row=0;row<Math.min(level-1,2);row++) for (let i=0;i<stakes;i++) {
-        const across=-5+i*10/(stakes-1), x=720+row*70+across*3.4, y=lane+across*GROUND.step;
+      }):[];
+      // Each belt stands just inside the ground where it first slows the attackers.
+      for (let row=1;row<level;row++) for (let i=0;i<stakes;i++) {
+        const across=-5+i*10/(stakes-1), x=BELT_FROM+row*SLOW_STEP-20+across*3.4, y=lane+across*GROUND.step;
         actors.push({y, draw:()=>works.drawBelt(ctx,scenario.id,x,y+3,i,state.time)});
       }
       return actors;
