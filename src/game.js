@@ -22,7 +22,7 @@
   const RECRUIT_SPOTS = LANES.map(y => ({x:496, y:y-8}));
   const WORKS_SPOTS = LANES.map(y => ({x:778, y:y-8}));
   // Attackers between these are tangled in a company's obstacle belt.
-  const BELT_FROM = 675, BELT_TO = 760;
+  const BELT_FROM = 675, BELT_TO = 760, BELT_EXTENSION = 75;
   const CLOSE_PACE = .3;
   const closePace = e => e.x < BELT_FROM ? CLOSE_PACE : 1;
   const RECRUIT_COST = 45, REPLACE_COST = 40;
@@ -387,7 +387,7 @@
   // The belt slows whoever is crossing it, and wounds all but the generals. Sappers hack their way through.
   function entangle(e,dt) {
     const lane=LANES.findIndex(y=>Math.abs(e.y-y)<LANE_GAP/2);
-    if (lane<0 || state.works[lane]<2 || e.x<BELT_FROM || e.x>BELT_TO) return 1;
+    if (lane<0 || state.works[lane]<2 || e.x<BELT_FROM || e.x>BELT_TO+(state.works[lane]>2?BELT_EXTENSION:0)) return 1;
     const belt=works.belt(scenario.id);
     if (e.type==="boss"||e.type==="champion"||e.type==="sapper") return (1+belt.slow)/2;
     e.snag=(e.snag??.5)-dt;
@@ -984,6 +984,16 @@
   function line(c,x1,y1,x2,y2,color,width=1) {
     c.strokeStyle=color; c.lineWidth=width; c.lineCap="round"; c.beginPath(); c.moveTo(x1,y1); c.lineTo(x2,y2); c.stroke();
   }
+  function drawShell(c,p) {
+    const angle=Math.atan2(p.vy,p.vx);
+    c.save(); c.translate(p.x,p.y); c.rotate(angle);
+    line(c,-24,0,-7,0,"#ddd5ba88",2);
+    c.fillStyle="#434a4b"; c.beginPath(); c.moveTo(-8,-4); c.lineTo(4,-4); c.quadraticCurveTo(10,-3,13,0);
+    c.quadraticCurveTo(10,3,4,4); c.lineTo(-8,4); c.closePath(); c.fill();
+    line(c,-5,-3,4,-3,"#a4a9a0",1);
+    c.fillStyle="#ba9154"; c.fillRect(-6,-4,2,8);
+    c.restore();
+  }
   function drawDefences() {
     const forest=scenario.theme==="forest";
     if(forest) drawTree(); else maps.banner(ctx,scenario,state.time);
@@ -1052,6 +1062,7 @@
       for (let i=0;i<3;i++) {
         const x=42+i*17, y=38+i*14;
         if (level) works.drawBelt(g,scenario.id,x,y,i*2); else works.drawParapet(g,scenario.id,1,x,y,i+1,true);
+        if (level>1) works.drawBelt(g,scenario.id,x+20,y,i*2);
       }
     }));
   }
@@ -1141,9 +1152,9 @@
     actors.sort((a,b)=>a.y-b.y);for(const actor of actors)actor.draw();
     reactions.drawAirborne(ctx,state.fx);
     for(const p of state.projectiles) {
-      if(p.kind==="lob") { ellipse(ctx,p.x,p.y,6,6,"#2f3134"); line(ctx,p.px,p.py,p.x,p.y,"#8a877a88",3); continue; }
+      if(p.kind==="lob"||p.kind==="shell"||p.kind==="field") { drawShell(ctx,p); continue; }
       if(p.kind==="rocket") { line(ctx,p.x-p.vx*.04,p.y-p.vy*.04,p.x,p.y,"#4b4f55",5); ellipse(ctx,p.x-p.vx*.045,p.y-p.vy*.045,5,4,"#ffb23e"); continue; }
-      ctx.strokeStyle=p.kind==="round"?"#4d5144":p.kind==="rifle"?"#eee6c6":"#f8e7ae";ctx.lineWidth=p.kind==="round"?5:p.kind==="shell"||p.kind==="field"?4:2;
+      ctx.strokeStyle=p.kind==="round"?"#4d5144":p.kind==="rifle"?"#eee6c6":"#f8e7ae";ctx.lineWidth=p.kind==="round"?5:2;
       ctx.beginPath();ctx.moveTo(p.px,p.py);ctx.lineTo(p.x,p.y);ctx.stroke();
     }
     for(const t of state.tracers) line(ctx,t.x1,t.y1,t.x2,t.y2,"#f8e7aecc",1.5);
@@ -1190,8 +1201,8 @@
         const standing=(i*5%pieces+.5)/pieces<state.cover[index]/works.levels[level].hp;
         return {y:y+2, draw:()=>works.drawParapet(ctx,scenario.id,level,x,y+3,i,standing)};
       });
-      if (level>1) for (let i=0;i<stakes;i++) {
-        const across=-5+i*10/(stakes-1), x=720+across*3.4, y=lane+across*GROUND.step;
+      if (level>1) for (let row=0;row<level-1;row++) for (let i=0;i<stakes;i++) {
+        const across=-5+i*10/(stakes-1), x=720+row*70+across*3.4, y=lane+across*GROUND.step;
         actors.push({y, draw:()=>works.drawBelt(ctx,scenario.id,x,y+3,i,state.time)});
       }
       return actors;
@@ -1246,7 +1257,7 @@
     });
     WORKS_SPOTS.forEach((spot,lane)=>{
       const level=state.works[lane], next=works.upgrade(scenario.id,level), hot=hover?.kind==="works"&&hover.index===lane;
-      if(next) drawPlus(spot.x,spot.y,level?"WORKS ★":"WORKS",{hot,off:state.gold<next.cost});
+      if(next) drawPlus(spot.x,spot.y,level?`WORKS ${"★".repeat(level)}`:"WORKS",{hot,off:state.gold<next.cost});
     });
     const {level}=state.band;
     const marker=bandMarker();
@@ -1348,7 +1359,7 @@
   function targetAt(p, reach) {
     const lane=RECRUIT_SPOTS.findIndex(spot=>distance(p,spot)<reach*.8);
     if (lane>=0) return {kind:"lane", index:lane};
-    const front=WORKS_SPOTS.findIndex((spot,i)=>state.works[i]<2 && distance(p,spot)<reach*.8);
+    const front=WORKS_SPOTS.findIndex((spot,i)=>state.works[i]<works.levels.length-1 && distance(p,spot)<reach*.8);
     if (front>=0) return {kind:"works", index:front};
     let index=-1, closest=reach;
     state.branches.forEach((b,i)=>{const d=Math.hypot(p.x-b.x,p.y-(b.y-10));if(d<closest){closest=d;index=i;}});
@@ -1381,8 +1392,8 @@
     if (popup.kind==="works") {
       const level=state.works[popup.index], next=works.upgrade(scenario.id,level);
       const title=`${laneNames[popup.index].toUpperCase()} COMPANY`;
-      if (!next) return [title, "FULLY FORTIFIED", option("disabled", "The works are complete", "Nothing more to raise here", true, worksImage(1))];
-      return [title, `IMPROVE THE WORKS · ${level+1} OF 2`, option("data-works", next.name, `✦ ${next.cost} · ${next.detail}`, state.gold<next.cost, worksImage(level))];
+      if (!next) return [title, "FULLY FORTIFIED", option("disabled", "The works are complete", "Nothing more to raise here", true, worksImage(2))];
+      return [title, `IMPROVE THE WORKS · ${level+1} OF ${works.levels.length-1}`, option("data-works", next.name, `✦ ${next.cost} · ${next.detail}`, state.gold<next.cost, worksImage(level))];
     }
     const {level,tune}=state.band, next=bandRanks[level];
     const hero=scenario.hero, heroStatus=state.heroUsed?(state.hero?"BEHIND THE LINE":"FALLEN · ONCE PER BATTLE"):`✦ ${hero.cost} · ${hero.detail} WHILE ALIVE`;

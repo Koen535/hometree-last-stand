@@ -1,11 +1,11 @@
-// The works in front of each company: a breastwork that can be raised, then an obstacle belt ahead of it.
+// The works in front of each company: a breastwork and up to two obstacle belts.
 window.HometreeWorks = (() => {
   "use strict";
 
   const TAU = Math.PI * 2;
   // What the breastwork takes before it is shot away, how much of a burst and of a blade reach the men behind it.
-  const levels = [{hp:700, shelter:.35, melee:1}, {hp:1100, shelter:.25, melee:.8}, {hp:1500, shelter:.2, melee:.7}];
-  const costs = [120, 180];
+  const levels = [{hp:700, shelter:.35, melee:1}, {hp:1100, shelter:.25, melee:.8}, {hp:1500, shelter:.2, melee:.7}, {hp:1500, shelter:.2, melee:.7}];
+  const costs = [120, 180, 260];
   // Pace of attackers crossing each belt, wounds per second, and how much worse horses fare.
   const belts = {
     stakes:{slow:.65, hurt:10, horse:3}, abatis:{slow:.5, hurt:5, horse:2}, lariats:{slow:.6, hurt:7, horse:3},
@@ -41,9 +41,10 @@ window.HometreeWorks = (() => {
   // The upgrade offered to a company whose works stand at this level.
   function upgrade(id, level) {
     if (level >= costs.length) return null;
-    const [kind, name] = plan(id)[level + 1], belt = level ? belts[kind] : null, next = levels[level + 1];
+    const [kind, name] = plan(id)[Math.min(level + 1, 2)], belt = level ? belts[kind] : null, next = levels[level + 1];
     const cover = `shellfire −${Math.round((1 - next.shelter) * 100)}% · blades −${Math.round((1 - next.melee) * 100)}%`;
-    return {name, cost:costs[level], detail:belt ? `slows ${Math.round((1 - belt.slow) * 100)}% and wounds · ${cover}` : cover};
+    return {name:level === 2 ? `Second line: ${name}` : name, cost:costs[level],
+      detail:belt ? `${level === 2 ? "two rows · " : ""}slows ${Math.round((1 - belt.slow) * 100)}% and wounds · ${cover}` : cover};
   }
   const belt = id => belts[plan(id)[2][0]];
 

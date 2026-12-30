@@ -110,6 +110,7 @@ html,body{width:100%;height:100%;overflow:hidden}
   .canvas-hud{top:calc(4px + env(safe-area-inset-top));padding:8px 10px;border-radius:10px;transform:scale(.7)}
   /* One thin row across the sky, so nothing hangs over the fighting. */
   .hud-left{left:0;right:auto;transform-origin:top left;min-width:140px}
+  .hud-left .hud-icon{display:none}
   .hud-right{left:auto;right:268px;transform-origin:top right}
   .canvas-bottom{display:none}
   .battle-caption{height:auto;min-height:18px;padding:2px 12px;font-size:9px;line-height:1.35;letter-spacing:.04em}

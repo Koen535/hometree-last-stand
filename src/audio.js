@@ -111,6 +111,15 @@ window.HometreeAudio = (() => {
 
   // The drum band's tune. A hosted game plays it through the mixer, because iPhones refuse to start a
   // media element outside a tap. A game opened from disk cannot fetch the file and uses an element.
+  // Gated K-weighted track loudness, normalized to the quietest recording without amplifying peaks.
+  const musicGain = {
+    "belgium-anthem":.6850, "britain-anthem":.8419, "britain-march":.7265, "forest-march":1,
+    "france-anthem":.7547, "france-march":.9016, "germany-anthem":.6242, "germany-march":.8618,
+    "ottoman-anthem":.8941, "ottoman-march":.8170, "punjab-march":.9398, "russia-anthem":.5608,
+    "russia-march":.8752, "scotland-lament":.6685, "scotland-march":.8735, "spain-anthem":.8135,
+    "spain-march":.8749, "transvaal-anthem":.9657, "usa-anthem":.9082, "usa-march":.8640
+  };
+  const BAND_VOLUME = .8;
   const fromDisk = location.protocol === "file:";
   let player, track = null, wanted = false, loudness = 0, tune = null, playing = null, offset = 0;
 
@@ -145,14 +154,17 @@ window.HometreeAudio = (() => {
   }
 
   function music(url, volume = 0) {
-    wanted = !!url; loudness = volume;
+    const name = url?.slice(url.lastIndexOf("/") + 1).replace(/\.mp3(?:[?#].*)?$/, "");
+    const gain = name ? musicGain[name] : 1;
+    if (name && gain === undefined) console.warn(`No band loudness measurement for ${name}`);
+    wanted = !!url; loudness = volume * (gain ?? 1) * BAND_VOLUME;
     if (!url) { stopTune(); player?.pause(); return; }
     const changed = url !== track;
     if (changed) { stopTune(); track = url; offset = 0; }
     if (!fromDisk) { cue(); return; }
     if (!player) { player = new Audio(); player.loop = true; }
     if (changed) player.src = url;
-    player.volume = volume;
+    player.volume = loudness;
     // Refused until the first click.
     if (!document.hidden) player.play().catch(() => {});
   }

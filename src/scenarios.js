@@ -204,7 +204,7 @@ window.HometreeScenarios = (() => {
         look:{coat:"#f2efe3", trim:"#e2c064", capColor:"#f6f3e8", horse:"#ece9e0", cavalry:"#f2efe3", mounted:"cap", beard:"#b0743c", pants:"#e4e0d0"}}
     },
     {
-      id:"rorke", title:"Rorke's Drift", place:"Natal, South Africa", year:"January 1879", at:[30.5,-28.4],
+      id:"rorke", title:"Rorke's Drift", place:"Natal, South Africa", year:"January 1879", at:[48,-27],
       blurb:"A mission station walled with mealie bags and biscuit boxes. Redcoats and their Martini-Henrys face the Zulu impi: shields, stabbing spears and the horns of the buffalo.",
       hold:"The mission station", fallen:"The barricades are overrun and the storehouse burns.", spot:"BASTION", troops:"Redcoats",
       theme:"natal", defender:"colonial", enemy:"zulu", cavalry:false, gold:300, rifle:rifles.martini, tunes:tunes.britain, flagAt:[232,236],
@@ -284,7 +284,7 @@ window.HometreeScenarios = (() => {
         look:{coat:"#d9d2bc", trim:"#e2c064", beard:"#2a1f17"}}
     },
     {
-      id:"paardenberg", title:"Paardeberg", place:"Modder River, South Africa", year:"February 1900", at:[18,-34],
+      id:"paardenberg", title:"Paardeberg", place:"Modder River, South Africa", year:"February 1900", at:[8,-29],
       blurb:"Cronjé's Boer commandos dig into the banks of the Modder beside their wagon laager. On Bloody Sunday British infantry attack across open ground; the surviving defenders endure days of bombardment before surrendering on 27 February. Can you hold the river line?",
       hold:"The Modder River laager", fallen:"The laager is surrounded and Cronjé surrenders.", spot:"RIFLE PIT", troops:"Boer commandos",
       theme:"paardenberg", defender:"boer", defenders:["boer","boer2","boer","boer2"], enemy:"british99", cavalry:true, gold:320, rifle:rifles.mauser95, tunes:tunes.transvaal, flagAt:[128,210],
