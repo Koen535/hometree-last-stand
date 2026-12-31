@@ -145,7 +145,7 @@
   // Sappers join the assault and stop only to lob their grenades.
   const SAPPER = {bombs:3, range:[170,260]};
   const GRENADE = {radius:40, wound:195, men:4, works:135};
-  const ASSAULT_ARMOR = {light:.6,shogitai:.45};
+  const ASSAULT_ARMOR = {light:.6,shogitai:.6};
   // Companies hold their fire until the enemy is within effective range; only guns reach farther.
   const RIFLE_SPEED = 1000, RIFLE_RANGE = 500, RIFLE_DAMAGE = 24;
   // Positions firing small arms; like the riflemen they can't harm a shielded gun.
@@ -792,6 +792,8 @@
   }
   function spawnEnemy() {
     let {type,lane,mounted,light,swords}=state.plan.roster[state.spawned];
+    // Leaders keep their own armor and equipment, not the surrounding assault's.
+    if (type==="boss"||type==="champion") { light=false; swords=false; }
     if (type==="flag" && armies[armyOf({id:state.spawned,type})].noStandards) type="infantry";
     // Warriors without shovels or grenades stay ordinary foot.
     if (type==="sapper") { const army=armies[armyOf({id:state.spawned,type})]; if (army.zulu||army.plains||army.noSappers) type="infantry"; }

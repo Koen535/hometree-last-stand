@@ -359,6 +359,32 @@
         check(report.detail[0].enemyClasses[name].damage===200&&report.detail[0].enemyClasses[name].kills===2,"Lethal sword damage or kills were not reported by class.");
       }
     });
+    test("Assault plans preserve swordsmen but do not give their armor to leaders", () => {
+      const scenario=api.scenarios.find(s=>s.id==="miyako");
+      for(const wave of [10,20]) {
+        const plan=win.HometreeAttacks.plan(wave,null,{...scenario,deck:["shogitai"]});
+        const type=wave===20?"champion":"boss", leader=plan.roster.find(e=>e.type===type);
+        check(leader&&!leader.light&&!leader.swords,"Assault commander inherited infantry traits.");
+        check(plan.roster.filter(e=>e!==leader).every(e=>e.swords&&!e.light),"Removing leader armor also removed the swordsmen's assault traits.");
+      }
+    });
+    test("Assault flags cannot disguise leaders or multiply their effective HP", () => {
+      for(const id of ["miyako","morhange"])for(const type of ["boss","champion"])for(const traits of [
+        {light:true,swords:false},{light:false,swords:true},{light:true,swords:true}
+      ]) {
+        api.load(id); const s=api.state, scenario=api.scenarios.find(d=>d.id===id); s.wave=type==="boss"?10:20;
+        s.plan.roster=[{type,lane:1,mounted:false,...traits}]; s.spawned=0; api.spawnEnemy();
+        const e=s.enemies[0], hp=e.hp, armor=type==="boss"?1:(scenario.champion.armor??.9);
+        api.damageEnemy(e,100);
+        check(!e.light&&e.crew!=="shogitai"&&Math.abs(hp-e.hp-100*armor)<.001,`${id} ${type} inherited assault armor or equipment.`);
+        if(id==="miyako"&&type==="boss") {
+          check(hp===3000&&e.crew==="ezo_officer","Koga's HP or officer uniform changed.");
+          for(let i=1;i<29;i++)api.damageEnemy(e,100);
+          check(e.hp===100,"Commander died before taking his full HP in damage.");
+          api.damageEnemy(e,100); check(e.hp<=0,"Commander still needs more than 3000 raw damage to kill.");
+        }
+      }
+    });
     test("Skirmishers in every scenario and Miyako Shogitai survive stronger incoming fire", () => {
       for(const id of ["mons","morhange","miyako"]) {
         api.load(id); const s=api.state; s.wave=3;
@@ -373,9 +399,17 @@
       api.load("miyako"); const s=api.state; s.wave=3;
       s.plan.roster=[{type:"armored",lane:1,mounted:false,light:false,swords:true}]; s.spawned=0;
       api.spawnEnemy(); const e=s.enemies[0], hp=e.hp; api.damageEnemy(e,130);
-      check(e.hp>0&&Math.abs(hp-e.hp-58.5)<.001,"Shogitai did not survive stronger fire.");
+      check(e.hp>0&&Math.abs(hp-e.hp-78)<.001,"Shogitai did not retain their tuned 40% protection.");
       Object.assign(e,{boarding:false,z:0,x:1000,y:lanes[1]}); const before=e.x; api.updateEnemies(.1);
       check(e.x<before,"Surviving Shogitai did not close on the defenders.");
+    });
+    test("Wave-ten Shogitai take seven base rifle hits rather than nine", () => {
+      api.load("miyako"); const s=api.state; s.wave=10;
+      s.plan.roster=[{type:"infantry",lane:1,mounted:false,swords:true}]; s.spawned=0; api.spawnEnemy();
+      const e=s.enemies[0]; check(e.maxHp===95.25,"Shogitai balancing changed their HP.");
+      for(let i=0;i<6;i++)api.damageEnemy(e,24);
+      check(e.hp>0,"Shogitai lost too much assault protection.");
+      api.damageEnemy(e,24); check(e.hp<=0,"Shogitai still require more than seven base rifle hits.");
     });
     test("Pausing freezes boss windups and assault rallies", () => {
       api.load("gettysburg"); const s=api.state;
