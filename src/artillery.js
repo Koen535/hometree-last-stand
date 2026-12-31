@@ -649,14 +649,20 @@ window.HometreeArtillery = (() => {
       if (since < .8) oval(c, `rgba(228,224,208,${.8 - since})`, -10 - since * 20, -27 - since * 16, 4 + since * 12);
     },
 
-    // Krupp's 42 cm siege howitzer: a squat, enormous barrel on a road carriage with its wheels in flat
-    // plates, a great spade dug in behind, and a crew hoisting an 800 kg shell by crane.
+    // Krupp's siege howitzer: shield, road carriage and crane for its heavy shell.
     bertha(c, g, {angle, p, kick, crew}) {
-      const slide = kick * 12, hoist = span(p, .35, .75), bring = hoist > 0 && hoist < 1;
-      gunner(c, -56, crew, -46, -20);
-      gunner(c, 30, crew, 20, -18, 4);
+      const slide = kick * 12, lift=span(p,.18,.43), load=span(p,.43,.78);
+      const working=p>.12&&p<.82;
+      gunner(c, -56, crew, working?-42+load*14:-46, working?-30-lift*8:-20);
+      gunner(c, 30, crew, working?10-load*10:20, working?-28:-18, 4);
       shape(c, "#4b5155", [-6, -30, 12, -22, -42, -2, -58, -2, -56, -12]);
       shape(c, "#2f3336", [-58, -12, -68, 4, -52, 2]);
+      // The broad curved shield rises around the barrel on the forward carriage.
+      shape(c, "#30383b", [2,-17, 15,-25, 30,-65, 17,-76, 8,-75, -9,-30]);
+      shape(c, "#6a7779", [0,-19, 12,-26, 26,-66, 16,-72, 9,-72, -7,-31]);
+      shape(c, "#849193", [9,-71, 16,-72, 26,-66, 12,-27, 8,-26, 19,-64]);
+      stroke(c, "#c2cdca", 1.5, 9,-69, -5,-31);
+      for (const [x,y] of [[5,-32],[8,-42],[12,-53],[16,-64]]) oval(c, "#394548", x,y,1.3);
       barrelFrame(c, g, angle, 0, () => {
         box(c, "#3b4144", -20, 8, 46, 11); box(c, "#8a959a", -20, 8, 46, 2);
         for (const x of [-16, 20]) box(c, "#22262a", x, 10, 5, 9);
@@ -666,9 +672,17 @@ window.HometreeArtillery = (() => {
         stroke(c, "#b6c0c3", 2.2, 4, -9, 41, -7);
         for (const x of [4, 24]) box(c, "#353c40", x, -15, 5, 30);
         box(c, "#353c40", 40, -13, 6, 26); oval(c, "#0b0c0d", 46, 0, 3.4, 10);
-        box(c, "#20242a", -32, -9, 5, 18);
+        box(c, "#20242a", -32-(working?4:0), -9, 5, 18);
         c.restore();
       });
+      c.fillStyle="#566467"; c.beginPath(); c.moveTo(-5,-21);
+      c.quadraticCurveTo(-20,-55,-52,-82); c.quadraticCurveTo(-24,-78,-8,-60);
+      c.quadraticCurveTo(8,-43,15,-18); c.lineTo(3,-14); c.closePath(); c.fill();
+      c.fillStyle="#8b9999"; c.beginPath(); c.moveTo(-48,-79);
+      c.quadraticCurveTo(-23,-75,-9,-58); c.quadraticCurveTo(2,-44,8,-28);
+      c.quadraticCurveTo(-13,-55,-48,-79); c.fill();
+      stroke(c, "#bbc5c1", 1.6, -47,-79, -26,-74);
+      for (const [x,y] of [[-25,-64],[-17,-54],[-9,-43],[-2,-31],[5,-23]]) oval(c, "#313b3d", x,y,1.3);
       shape(c, "#565e62", [-10, -28, 8, -34, 16, -14, -14, -12]);
       wheel(c, 4, -17, 17, "#737c80", "#2a2e30");
       for (let i = 0; i < 9; i++) {
@@ -677,10 +691,13 @@ window.HometreeArtillery = (() => {
         c.restore();
       }
       stroke(c, "#33383b", 3, -34, -8, -46, -52); stroke(c, "#33383b", 2.5, -46, -52, -20, -54);
-      const x = -20 - (bring ? (1 - hoist) * 6 : 0), y = bring ? -26 - hoist * 14 : -16;
-      stroke(c, "#20252a", 1, -22, -53, x, y - 9);
-      shape(c, "#caa34a", [x - 6, y + 8, x - 6, y - 4, x, y - 11, x + 6, y - 4, x + 6, y + 8]);
-      box(c, "#4d5356", x - 6, y + 2, 12, 2.5);
+      const x=-42+load*25, y=-13-lift*24;
+      stroke(c, "#20252a", 1, -22, -53, x, y - 10);
+      if (p<.8) {
+        shape(c, "#caa34a", [x - 6, y + 8, x - 6, y - 4, x, y - 11, x + 6, y - 4, x + 6, y + 8]);
+        box(c, "#4d5356", x - 6, y + 2, 12, 2.5);
+        stroke(c, "#f2d794", 1, x-3, y-3, x-3, y+5);
+      }
     },
 
     // Ship's gun on a fixed pedestal with a curved shield.

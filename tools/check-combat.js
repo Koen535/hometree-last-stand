@@ -15,7 +15,7 @@
       window.soldierDraws.push(options); return paintSoldier(c,x,y,options);
     };` + source.replace(end, `reset();window.combatCheck={
     load, mount, enlist, addEnemy, enemyKind, positionOf, staffWeapon, openFire, storm, wander, updateEnemies,
-    updateSoldiers, rollInHowitzers, spawnEnemy, updateGun, enemyPark, armyOf, PIECES, COUNTER, lobCounter, counterLands, updateCounter,
+    updateSoldiers, rollInHowitzers, spawnEnemy, updateGun, gunTarget, enemyPark, armyOf, PIECES, COUNTER, lobCounter, counterLands, updateCounter,
     damageBalloon, updateBalloon, clearWave, deployHero, callGuard, draw, paintBody,
     bossSpecial, damageEnemy, updateProjectiles, update, togglePause, scenarios,
     throwBombs, flyGrenade, rowsIn, slowFrom, beltX, coverActors, soft, harm, shelter,
@@ -747,10 +747,9 @@
       }
       check(s.branches.length===5&&s.cupolas.length===3,"Liège lacks its two Maxim nests, three fortress guns or cupolas.");
     });
-    test("Liège cupolas are the fort, fire at the aim and can never be repaired", () => {
+    test("Liège cupolas fire at the aim and cannot be repaired", () => {
       api.load("liege"); const s=api.state;
-      api.damageFort(10,"test","lineInfantry",1);
-      check(s.cupolas[1].hp<1000&&s.cupolas[0].hp===1000&&Math.abs(s.health-90)<.001,"Fort damage did not crack the lane's cupola.");
+      s.cupolas[1].hp=700;
       const hp=s.cupolas[1].hp, health=s.health;
       s.gold=2000; api.hireBand(); api.update(10); s.band.tune="anthem"; api.startWave(); api.clearWave(); api.update(1);
       check(s.cupolas[1].hp===hp&&s.health===health,"Cupolas were repaired.");
@@ -758,17 +757,58 @@
       for(const c of s.cupolas)c.reload=0;
       api.fireCupolas(.1);
       check(s.projectiles.length===shots+3,"Cupola howitzers did not fire at the aim.");
-      api.damageFort(100,"test","lineInfantry",0);
-      check(s.health===0&&s.cupolas.every(c=>c.hp===0),"Destroying every cupola did not take the fort.");
     });
-    test("Big Bertha replaces Liège's commanders and shells the cupolas", () => {
+    test("Big Bertha brings escorts and destroys the cupolas one by one", () => {
       api.load("liege"); const s=api.state; s.phase="battle"; s.wave=5;
       s.plan.roster=[{...s.plan.roster[0],type:"boss",lane:1}]; s.spawned=0; s.quota=1;
       api.spawnEnemy();
       const bertha=s.enemies[0];
       check(bertha.kind==="bertha"&&bertha.type==="gun"&&bertha.hp>1800,"Commander wave did not bring Big Bertha.");
-      api.lobBertha(bertha); api.draw(); api.updateCounter(4);
-      check(s.cupolas.reduce((t,c)=>t+1000-c.hp,0)===120&&s.health<100,"Big Bertha's shell missed the cupolas.");
+      bertha.x=bertha.stop; api.updateGun(bertha,.1);
+      const escort=s.enemies.filter(e=>e!==bertha);
+      check(escort.length>=3&&escort.length<=4&&escort.every(e=>Math.abs(e.x-bertha.x)<80),"Bertha did not summon infantry around her.");
+      s.enemies=[bertha]; api.updateGun(bertha,9);
+      check(s.enemies.length>=4,"Bertha did not keep summoning infantry.");
+      s.counter=[];
+      api.lobBertha(bertha); api.updateCounter(4); api.lobBertha(bertha); api.updateCounter(4);
+      check(s.cupolas[0].hp===760&&s.cupolas[1].hp===1000&&s.health===100,"Bertha spread her shots or damaged the main building.");
+      s.cupolas[0].hp=120; api.lobBertha(bertha); api.updateCounter(4); api.lobBertha(bertha); api.updateCounter(4);
+      check(s.cupolas[0].hp===0&&s.cupolas[1].hp===880,"Bertha did not switch targets after destroying her cupola.");
+      const summoned=s.summoned; bertha.hp=0; api.updateEnemies(.1);
+      check(s.summoned===summoned,"Destroyed Bertha continued summoning soldiers.");
+    });
+    test("Liège is lost when the last cupola falls, even if the last shell ends the wave", () => {
+      api.load("liege"); const s=api.state; s.phase="battle"; s.wave=5;
+      s.plan.roster=[{...s.plan.roster[0],type:"boss",lane:1}]; s.spawned=0; s.quota=1;
+      api.spawnEnemy(); const bertha=s.enemies[0];
+      s.cupolas[0].hp=0; s.cupolas[1].hp=0; s.cupolas[2].hp=120;
+      api.lobBertha(bertha); s.counter[0].t=3.35; s.enemies=[];
+      api.update(.1);
+      check(s.phase==="defeat"&&s.health===100&&s.cupolas.every(c=>c.hp===0),"The last cupola did not end the battle independently of the building.");
+    });
+    test("Liège's main fortress is protected until all defenders fall, then attackers reach and destroy it", () => {
+      api.load("liege"); const s=api.state; s.phase="battle";
+      api.damageFort(100,"test","infantry");
+      check(s.health===100,"The fortress was damaged while defenders were alive.");
+      s.soldiers=s.soldiers.filter(d=>d.lane===0); s.officer=null;
+      check(!api.gunTarget(2).works,"Enemy artillery targeted the fortress while another lane was defended.");
+      s.soldiers=[]; s.officer=null; s.band.men=[]; s.hero=null; s.guard=[]; s.enemies=[];
+      check(api.gunTarget(2).works&&api.gunTarget(2).x===win.HometreeLiege.CORE_EDGE,"Enemy artillery did not target the rear fortress after the defenders fell.");
+      api.addEnemy(987,"infantry",1,false,190,lanes[1]);
+      const enemy=s.enemies[0]; enemy.attack=0; enemy.slowed=true;
+      for (let i=0;i<60&&s.health===100;i++) api.updateEnemies(.1);
+      check(enemy.x<150&&s.health<100,"Infantry did not reach and attack the rear fortress.");
+      check(s.cupolas.every(c=>c.hp===1000),"The assault on the building damaged cupolas.");
+      api.damageFort(100,"test","infantry"); api.updateEnemies(.1);
+      check(s.phase==="defeat"&&s.cupolas.every(c=>c.hp===1000),"Destroying the building did not end the battle independently.");
+    });
+    test("Big Bertha's shielded gun shows distinct reloading poses", () => {
+      const a=win.HometreeArtillery, make=progress=>{
+        const c=win.document.createElement("canvas"); c.width=240; c.height=180;
+        const ctx=c.getContext("2d"); a.draw(ctx,"bertha",{x:120,y:150,angle:0,since:progress*7,period:7,progress,time:0,army:"german_liege",figure:1,paint:{}});
+        return c.toDataURL();
+      };
+      check(make(.25)!==make(.65)&&make(.65)!==make(.95),"Big Bertha's reload animation did not change.");
     });
     test("Second-level defenses retain 50% protection while first level remains 30%", () => {
       const losses=[0,1,2].map(level=>{

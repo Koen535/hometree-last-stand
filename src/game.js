@@ -232,7 +232,7 @@
   const balanceSheet = () => ({hpGrowth:HP_GROWTH, hpPlateau:HP_PLATEAU, weary:WEARY, bountyFade:BOUNTY_FADE, crowd:CROWD, strength:scenario.strength, rifleDamage:RIFLE_DAMAGE, rifle:scenario.rifle.name,
     enemies:stats, grenades:{...GRENADE}, assaultArmor:{...ASSAULT_ARMOR}, protection:works.levels.map(level=>1-level.shelter),
     special:{...scenario.special,cooldown:SPECIAL_COOLDOWN}, healing:{song:"anthem",hpPerSecondPerBandLevel:1.2,automaticRecovery:false},
-    fort:scenario.fort?{cupola:{...fortress.CUPOLA},bertha:{hp:fortress.BERTHA.hp,hpPerWave:fortress.BERTHA.perWave,damage:fortress.BERTHA.damage,reload:fortress.BERTHA.spec.reload},companyCap:scenario.companyCap}:undefined,
+    fort:scenario.fort?{cupola:{...fortress.CUPOLA},bertha:{hp:fortress.BERTHA.hp,hpPerWave:fortress.BERTHA.perWave,damage:fortress.BERTHA.damage,reload:fortress.BERTHA.spec.reload,escort:fortress.BERTHA.escort},companyCap:scenario.companyCap}:undefined,
     finalBoss:{hp:scenario.champion.hp, armor:scenario.champion.armor??.9, commandPost:scenario.champion.commandPost,
       brigadeInterval:scenario.champion.reinforcements?.interval, brigadeSize:scenario.champion.reinforcements?.men,
       armoredBrigades:!!scenario.champion.reinforcements?.armored, brigadeArmor:scenario.champion.reinforcements?.armor},
@@ -674,6 +674,10 @@
   }
   function updateGun(e,dt) {
     e.since+=dt; e.hit=Math.max(0,e.hit-dt); e.moving=false;
+    if (e.spec.bertha && e.x<W) {
+      e.escortWait-=dt;
+      if (e.escortWait<=0) { gather(e,fortress.BERTHA.escort); e.escortWait+=fortress.BERTHA.escort.interval; }
+    }
     if (!scenario.camp&&e.supply<=0&&e.since>2) { // out of ammunition: limber up and go
       e.x+=e.speed*1.5*dt; e.moving=true;
       if (e.x>W+60) { e.gone=true; e.hp=0; }
@@ -699,17 +703,18 @@
   };
   // Once no infantry stands before the fort in a lane, the guns can lay straight on its walls.
   const undefended = lane => !state.soldiers.some(s=>s.lane===lane&&s.hp>0);
-  // A gun fires only down its own lane: at the men holding it, or at the fort behind if its infantry are gone.
+  // Guns normally fire down their own lane; at Liège they seek remaining defenders before the core.
   function gunTarget(lane) {
-    const men=screened(defendersOnField().filter(d=>d.hp>0 && nearestLane(positionOf(d).y)===lane).map(d=>({d,pos:positionOf(d)})));
-    if (undefended(lane) || !men.length) {
+    let men=screened(defendersOnField().filter(d=>d.hp>0 && nearestLane(positionOf(d).y)===lane).map(d=>({d,pos:positionOf(d)})));
+    if (scenario.fort && !men.length) men=screened(defendersOnField().filter(d=>d.hp>0).map(d=>({d,pos:positionOf(d)})));
+    if ((!scenario.fort && undefended(lane)) || !men.length) {
       // On the heights the camp's batteries have to be knocked out before the French can touch the position behind.
       const guns=scenario.camp?rearGuns():[];
       if (guns.length) {
         const g=guns.reduce((a,b)=>Math.abs(b.y-LANES[lane])<Math.abs(a.y-LANES[lane])?b:a);
         return {x:g.x, y:g.y, guns:true};
       }
-      const y=LANES[lane]+rand(-GROUND.jitter,GROUND.jitter); return {x:walls.at(y)+10, y, works:true};
+      const y=LANES[lane]+rand(-GROUND.jitter,GROUND.jitter); return {x:scenario.fort?fortress.CORE_EDGE:walls.at(y)+10, y, works:true};
     }
     const {pos:at}=men[Math.floor(Math.random()*men.length)];
     return {x:at.x, y:at.y};
@@ -755,24 +760,12 @@
     const before=state.cover[lane];
     state.cover[lane]=Math.max(0,before-damage); report.works(source,before-state.cover[lane],attackerClass);
   }
-  function damageFort(damage,source,attackerClass,lane) {
+  function damageFort(damage,source,attackerClass) {
+    if (scenario.fort && standing()) return;
     const before=state.health;
-    if (scenario.fort) crackCupolas(damage,lane);
-    else state.health=Math.max(0,before-damage);
+    state.health=Math.max(0,before-damage);
     report.fort(source,before-state.health,attackerClass);
   }
-  // Liège's fort is its cupolas: whatever reaches the work strikes the one nearest that lane.
-  function crackCupolas(damage,lane=Math.floor(Math.random()*3)) {
-    let left=damage*fortress.CUPOLA.hp*state.cupolas.length/100;
-    for (const i of [lane,...[0,1,2].filter(i=>i!==lane)]) {
-      const c=state.cupolas[i];
-      if (c.hp<=0||left<=0) continue;
-      const taken=Math.min(c.hp,left); c.hp-=taken; left-=taken;
-      if (c.hp<=0) lostCupola(c);
-    }
-    cupolaHealth();
-  }
-  const cupolaHealth = () => state.health=state.cupolas.reduce((sum,c)=>sum+Math.max(0,c.hp),0)/(fortress.CUPOLA.hp*state.cupolas.length)*100;
   function lostCupola(c) {
     const at=fortress.heart(c);
     reactions.blast(state.fx,at.x,at.y,70,true); state.shake=8; sound("explosion",{x:at.x, rate:.7});
@@ -785,7 +778,7 @@
       wound(d,p.damage*blastForce(off),"blast",p.source,p.enemyClass); d.blastX=at.x; d.lean=positionOf(d).x<at.x?-.6:.6;
     }
     if (at.x>570&&at.x<725) LANES.forEach((y,lane)=>{ if (Math.abs(at.y-y)<spread(55)) batter(lane,p.damage*SIEGE.works,p.source,p.enemyClass); });
-    if (p.works && undefended(p.lane)) damageFort(p.damage*p.siege*soft(),p.source,p.enemyClass,p.lane);
+    if (p.works && undefended(p.lane)) damageFort(p.damage*p.siege*soft(),p.source,p.enemyClass);
     reactions.blast(state.fx,at.x,at.y,p.splash*.7,true); state.shake=Math.max(state.shake,4); sound("explosion",{x:at.x, rate:1.25, gain:.7});
     crater(at.x,at.y,p.splash);
     p.life=0;
@@ -810,7 +803,7 @@
       if (p.kind!=="round" || (p.pierced=(p.pierced||0)+1)>=6) { p.life=0; return; }
     }
     // With no infantry left in the lane the fire is turned on the fort itself.
-    if (p.works && p.x<=walls.at(p.ground)+10) { if (undefended(p.lane)) damageFort(p.damage*p.siege*soft(),p.source,p.enemyClass,p.lane); reactions.impact(state.fx,p.x,p.y,1,-1); p.life=0; }
+    if (p.works && p.x<=(scenario.fort?fortress.CORE_EDGE:walls.at(p.ground)+10)) { if (undefended(p.lane)) damageFort(p.damage*p.siege*soft(),p.source,p.enemyClass); reactions.impact(state.fx,p.x,p.y,1,-1); p.life=0; }
     else if (p.vy>0 && p.y>=p.floor) { hitGround(p); p.life=0; }
   }
   const soft = () => greenness(state.wave)*weariness(state.wave);
@@ -872,7 +865,7 @@
   function rollInBertha(lane) {
     const {BERTHA}=fortress, hp=BERTHA.hp+BERTHA.perWave*state.wave;
     addEnemy(state.spawned,"gun",lane,false,W+40,LANES[lane]+rand(-10,20));
-    Object.assign(state.enemies.at(-1),{lane, kind:"bertha", spec:BERTHA.spec, crew:enemyArmy(), hp, maxHp:hp, stop:rand(...PIECES.bertha.stop), reload:2.5, supply:PIECES.bertha.supply, aimed:0, since:99, armor:1, speed:PIECES.bertha.speed});
+    Object.assign(state.enemies.at(-1),{lane, kind:"bertha", spec:BERTHA.spec, crew:enemyArmy(), hp, maxHp:hp, stop:rand(...PIECES.bertha.stop), reload:2.5, escortWait:0, supply:PIECES.bertha.supply, aimed:0, since:99, armor:1, speed:PIECES.bertha.speed});
     report.spawned(`gun: ${BERTHA.spec.name}`,hp);
     state.spawned++;
     message("Big Bertha rolls into the field! Destroy her before she wrecks the cupolas."); enemyCall();
@@ -881,7 +874,8 @@
   function lobBertha(e) {
     const intact=state.cupolas.map((c,i)=>i).filter(i=>state.cupolas[i].hp>0);
     if (!intact.length) return;
-    const cupola=intact[Math.floor(Math.random()*intact.length)], from=muzzleOf(e), at=fortress.heart(state.cupolas[cupola]);
+    if (!intact.includes(e.cupolaTarget)) e.cupolaTarget=intact[0];
+    const cupola=e.cupolaTarget, from=muzzleOf(e), at=fortress.heart(state.cupolas[cupola]);
     const to={x:at.x+rand(-14,14), y:at.y+rand(-6,6)};
     state.counter.push({from, to, cupola, bertha:true, x:from.x, y:from.y, vx:-1, vy:-1, t:0, flight:fortress.BERTHA.flight, heard:false});
     e.since=0; e.reload=e.spec.reload+rand(-.5,.5);
@@ -893,9 +887,9 @@
     const c=state.cupolas[cupola];
     reactions.blast(state.fx,to.x,to.y,95,true); state.shake=Math.max(state.shake,9); sound("explosion",{x:to.x, rate:.6});
     if (c.hp<=0) return;
-    const before=state.health;
+    const before=c.hp;
     c.hp=Math.max(0,c.hp-fortress.BERTHA.damage);
-    cupolaHealth(); report.fort(fortress.BERTHA.spec.name,before-state.health,"bigBertha");
+    report.fort(fortress.BERTHA.spec.name,(before-c.hp)*100/(fortress.CUPOLA.hp*state.cupolas.length),"bigBertha");
     if (c.hp<=0) lostCupola(c);
   }
   // The fort's own howitzers throw their shells over the garrison to wherever the player aims.
@@ -1321,6 +1315,7 @@
   }
   // Where an attacker is headed: a place at the wall, or the crowd waiting behind those places.
   function wallGoal(e,taken) {
+    if (scenario.fort && !standing()) return {x:fortress.CORE_EDGE, y:e.y, striking:true};
     const offset=e.mounted?20:0;
     if (e.type==="boss"||e.type==="champion") return {x:walls.at(e.y)+(e.type==="champion"?46:38)+offset, y:e.y, striking:true};
     if (e.slot===undefined && e.x<walls.at(e.y)+170) {
@@ -1582,7 +1577,7 @@
         if (s.hp>0 && Math.abs(e.y-pos.y)<24 && e.x>=pos.x-(e.hunting?reach:8) && e.x-pos.x<reach && pos.x>soldierX) { soldier=s; soldierX=pos.x; }
       }
       for (const m of staff()) if (m.hp>0 && Math.abs(e.y-m.y)<24 && Math.abs(e.x-m.x)<reach && m.x>soldierX) { soldier=m; soldierX=m.x; }
-      for (const g of openGuns()) if (Math.abs(e.y-g.y)<24 && e.x>=g.x-8 && e.x-g.x<reach && g.x>soldierX) { soldier=g; soldierX=g.x; }
+      if (!scenario.fort || standing()) for (const g of openGuns()) if (Math.abs(e.y-g.y)<24 && e.x>=g.x-8 && e.x-g.x<reach && g.x>soldierX) { soldier=g; soldierX=g.x; }
       e.moving=false; e.atWall=false; e.stance=undefined; e.running=false;
       if (closePace(e)<1) e.charging=false;
       if (e.z>0 || e.hp<=0) continue;
@@ -1626,7 +1621,7 @@
       }
       if (hunt(e,dt)) continue;
       e.face=-1;
-      if (summon(e,dt) || raid(e,dt)) continue;
+      if (summon(e,dt) || (!scenario.fort || standing()) && raid(e,dt)) continue;
       if (colonel(e) && !e.revolverFired) {
         const men=screened(line.filter(({d,pos})=>d.hp>0&&d.weapon===undefined&&nearestLane(pos.y)===nearestLane(e.y)&&e.x-pos.x>28&&e.x-pos.x<RIFLE_RANGE));
         if (men.length) {
@@ -1662,8 +1657,8 @@
       } else if (Math.abs(goal.y-e.y)>1 && e.x<walls.at(e.y)+170) { e.y+=Math.sign(goal.y-e.y)*Math.min(Math.abs(goal.y-e.y),45*dt); e.moving=true; }
       e.atWall=goal.striking && e.x<=goal.x+1;
       if(e.atWall && e.attack<=0 && !standing()) {
-        const at=walls.at(e.y);
-        damageFort((e.type==="champion"?scenario.champion.siege:e.type==="boss"?scenario.commanderSiege:stats[e.type].damage)*harshness*(e.fury>0?1.5:1),"Enemy blades",attackingClass(e),e.lane); e.attack=1.5; e.strike=STRIKE;
+        const at=scenario.fort?fortress.CORE_EDGE:walls.at(e.y);
+        damageFort((e.type==="champion"?scenario.champion.siege:e.type==="boss"?scenario.commanderSiege:stats[e.type].damage)*harshness*(e.fury>0?1.5:1),"Enemy blades",attackingClass(e)); e.attack=1.5; e.strike=STRIKE;
         state.shake=Math.max(state.shake,e.type==="boss"||e.type==="champion"?5:1.5); sound("tree",{x:at});
         addEffect(at+2,e.y-22,"rubble",4);
       }
@@ -1698,7 +1693,7 @@
     // When a front-rank man falls, the man behind steps up and kneels in his place.
     for (const s of state.soldiers) if (s.row===1 && !state.soldiers.some(o=>o.lane===s.lane&&!o.rampart&&o.file===s.file&&o.row===0)) { s.row=0; s.advance=s.arrival?0:STEP_UP; }
     state.enemies=state.enemies.filter(e=>e.hp>0);
-    if(state.health<=0) storming();
+    if(state.health<=0 || scenario.fort && state.cupolas.every(c=>c.hp<=0)) storming();
   }
   // The fort has fallen: the victors crowd in, cheer and raise their colours before the results show.
   function storming() {
@@ -1865,7 +1860,9 @@
     if(state.phase==="battle") {
       report.tick(dt);
       spawnAttackers(dt);
-      updateSupport(dt); updateSoldiers(dt); updateProjectiles(dt); updateEnemies(dt); updateCounter(dt);
+      updateSupport(dt); updateSoldiers(dt); updateProjectiles(dt); updateEnemies(dt);
+      if (state.phase==="battle") updateCounter(dt);
+      if (state.phase==="battle" && (state.health<=0 || scenario.fort && state.cupolas.every(c=>c.hp<=0))) storming();
       if(state.phase==="battle"&&state.spawned===state.quota&&state.enemies.length===0&&!state.counter.length) clearWave();
     }
     updateBalloon(dt);
@@ -2053,6 +2050,7 @@
     if (scenario.ship) { ship.water(ctx,state.time); }
     maps.haze(ctx,air);
     ctx.drawImage(landscape.front,0,0);
+    if (scenario.fort) fortress.core(ctx,maps.material(scenario.theme),state.health);
     drawCraters();
     maps.ambient(ctx,scenario,state.time,1-Math.max(...Object.values(air)));
     if (state.balloon) {

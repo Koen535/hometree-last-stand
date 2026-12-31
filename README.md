@@ -48,11 +48,11 @@ Several scenarios use alternate-history framing for gameplay length and challeng
 
 Liège is modelled on Fort de Loncin, one of the Brialmont forts ringing the city, which German 42 cm howitzers shattered in August 1914. The defense is built in layers:
 
-1. **Fort core:** three armored cupola howitzers lob slow 21 cm shells wherever you aim. They are the fort itself: the fort's health is their combined health, and they can never be repaired or healed. Lose all three and the battle is lost.
-2. **Rampart:** up to 10 riflemen per lane (firing with extra range from the height) and three 5.7 cm high-explosive fortress guns set into the parapet. The hero, bodyguard and band stand on the concrete apron behind.
+1. **Fort core:** three armored cupola howitzers lob slow 21 cm shells wherever you aim. Their individual health bars are separate from the main fortress's HUD health. The cupolas and fortress cannot be repaired or healed. Lose all three cupolas or the main fortress and the battle is lost. Infantry can attack the rear fortress after all defending personnel have fallen.
+2. **Rampart:** up to 10 riflemen per lane (firing with extra range from the height) and three 5.7 cm high-explosive fortress guns set into the parapet. The hero, bodyguard and band stand on the concrete apron between the cupolas and the rampart.
 3. **Field line:** up to 10 riflemen per lane, the usual buyable breastworks and obstacles, and two Maxim nests between the companies.
 
-Instead of German commanders, **Big Bertha** rolls into the field on waves 5, 10 and 15 and shells the cupolas over both lines until destroyed. General Ludendorff still leads the final wave.
+Instead of German commanders, **Big Bertha** rolls into the field on waves 5, 10 and 15, brings infantry escorts every nine seconds, and shells one cupola at a time over both lines until destroyed. General Ludendorff still leads the final wave.
 
 Historical references for context:
 - [Battle of Miyako Bay](https://en.wikipedia.org/wiki/Battle_of_Miyako_Bay)

@@ -10,9 +10,10 @@ window.HometreeLiege = (() => {
   const size = handset ? 1.2 : 1;
   const CUPOLA = {hp:1000, damage:150, splash:100, reload:6, angle:-.55, name:"21 cm fort cupolas"};
   // Big Bertha rolls up instead of a commander and lobs her shells over both lines into the cupolas.
-  const BERTHA = {hp:1800, perWave:120, damage:120, flight:3.4,
+  const BERTHA = {hp:1800, perWave:120, damage:120, flight:3.4, escort:{men:[3,4], interval:9},
     spec:{name:"42 cm Big Bertha", art:"bertha", reload:7, sound:["fieldgun",.45], smoke:2.4, paint:{}, bertha:true}};
   const CUPOLAS = [[215, lanes[0] + 16], [178, lanes[1] + 10], [215, lanes[2] + 6]];
+  const CORE_EDGE = 125;
   // Two Maxim nests between the field companies, then a fortress gun on the rampart before each lane.
   const nests = [[706, (lanes[0] + lanes[1]) / 2], [706, (lanes[1] + lanes[2]) / 2]];
   const gunSpots = lanes.map(y => [walls.at(y) + 8, y]);
@@ -63,6 +64,13 @@ window.HometreeLiege = (() => {
       oval(c, m.dark, x + 3, y + 6, 66 * size, 23 * size); oval(c, m.light, x, y + 1, 63 * size, 21 * size);
       oval(c, m.face, x, y + 2, 52 * size, 16 * size); oval(c, "#3f433d", x, y + 2, 42 * size, 12 * size);
     }
+    // A lower courtyard separates the guns' concrete massif from the manned rampart.
+    shape(c, "#858b78", [302,wallTop+8, edge(wallTop)-46,wallTop+8, edge(700)-46,700, 296,700]);
+    shape(c, "#a9aa99", [308,wallTop+14, edge(wallTop)-52,wallTop+14, edge(700)-52,700, 302,700]);
+    for (let y=wallTop+50; y<700; y+=50) {
+      line(c, 307,y, edge(y)-52,y+3, "#7b817388", 1.5);
+      line(c, 364+(Math.floor(y/50)%2)*30,y, 364+(Math.floor(y/50)%2)*30,y+50, "#7b817355", 1);
+    }
     // Communication trenches back from the rampart.
     for (const y of [(lanes[0] + lanes[1]) / 2, (lanes[1] + lanes[2]) / 2]) {
       const path = [edge(y) - 34, y, 388, y - 10, 356, y + 8, 318, y];
@@ -95,6 +103,31 @@ window.HometreeLiege = (() => {
     shape(c, m.dark, [edge(wallTop) - 42, wallTop, edge(wallTop) - 2, wallTop, edge(700) - 2, 700, edge(700) - 42, 700]);
     shape(c, m.face, [edge(wallTop) - 38, wallTop, edge(wallTop) - 8, wallTop, edge(700) - 8, 700, edge(700) - 38, 700]);
     for (let y = wallTop + 24; y < 700; y += 40) line(c, edge(y) - 38, y, edge(y) - 8, y, m.dark, 1.5);
+  }
+
+  // The main casemate stands behind the cupolas; its damage is separate from theirs.
+  function core(c, m, health) {
+    shape(c, "#404a3b", [0, 304, 98, 304, 120, 330, 120, 654, 98, 678, 0, 678]);
+    shape(c, m.dark, [0, 290, 92, 290, 108, 316, 108, 634, 92, 655, 0, 655]);
+    shape(c, m.face, [0, 280, 82, 280, 98, 306, 98, 620, 82, 641, 0, 641]);
+    shape(c, m.light, [0, 280, 82, 280, 98, 306, 0, 306]);
+    for (let y=340; y<620; y+=68) {
+      box(c, m.dark, 74, y, 24, 31); box(c, "#303831", 80, y+5, 18, 19);
+      line(c, 81, y+9, 94, y+9, "#758079", 2);
+    }
+    for (let y=320; y<640; y+=38) line(c, 2, y, 71, y+2, m.dark+"88", 1);
+    for (const y of [318, 617]) {
+      shape(c, m.dark, [0,y, 54,y, 72,y+12, 72,y+29, 0,y+29]);
+      line(c, 2, y+2, 53, y+2, m.light, 2);
+    }
+    if (health<75) {
+      line(c, 50, 365, 36, 388, "#3b403a", 3);
+      line(c, 36, 388, 52, 405, "#3b403a", 3);
+    }
+    if (health<40) {
+      shape(c, "#42463e", [0, 473, 28, 456, 48, 474, 67, 459, 87, 487, 98, 484, 98, 525, 0, 525]);
+      line(c, 55, 550, 39, 566, "#303630", 3);
+    }
   }
 
   // The rampart's parapet, open at each fortress gun. It stands in front of the garrison.
@@ -162,5 +195,5 @@ window.HometreeLiege = (() => {
   const muzzle = unit => ({x:unit.x + (16 + Math.cos(CUPOLA.angle) * 45) * size, y:unit.y + (-26 + Math.sin(CUPOLA.angle) * 45) * size});
   const heart = unit => ({x:unit.x, y:unit.y - 16 * size});
 
-  return {CUPOLA, BERTHA, CUPOLAS, spots, ORDER, slot, paint, parapet, cupola, muzzle, heart};
+  return {CUPOLA, BERTHA, CUPOLAS, CORE_EDGE, spots, ORDER, slot, paint, core, parapet, cupola, muzzle, heart};
 })();

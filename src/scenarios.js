@@ -375,8 +375,8 @@ window.HometreeScenarios = (() => {
     },
     {
       id:"liege", title:"Liège", place:"Belgium", year:"August 1914", at:[8,63],
-      blurb:"Fort Loncin guards the Meuse. Three steel cupolas fire from its concrete heart behind a manned rampart and a field line. They cannot be repaired, and Big Bertha is coming for them.",
-      hold:"Fort Loncin", fallen:"The cupolas are cracked and the road to France is open.", spot:"EMPLACEMENT", troops:"Fortress infantry",
+      blurb:"Fort Loncin guards the Meuse. Defend its three irreplaceable cupolas and the fortress behind the rampart. Big Bertha and her infantry are coming for them.",
+      hold:"Fort Loncin", fallen:"Fort Loncin has fallen and the road to France is open.", spot:"EMPLACEMENT", troops:"Fortress infantry",
       theme:"liege", defender:"belgian", enemy:"german_liege", light:"jager14", cavalry:true, gold:420, rifle:rifles.mauser, tunes:tunes.belgium, flagAt:[76,215],
       // The layered fort in liege.js supplies the positions: two Maxim nests in the field line, three fortress guns on the rampart.
       fort:true, companyCap:10, unlocks:[1,1],
