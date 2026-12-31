@@ -645,6 +645,7 @@ window.HometreeMaps = (() => {
     c.fillStyle = "#f7f3e0"; c.font = "italic 15px Georgia"; c.fillText(theme.note, 1500, 423);
     c.restore();
     if (scenario.camp) { window.HometreeCamp.hill(c, theme); window.HometreeCamp.camp(front.getContext("2d")); }
+    else if (scenario.fort) window.HometreeLiege.paint(front.getContext("2d"), materials[scenario.theme]);
     else works(front.getContext("2d"), scenario);
     return {land, front};
   }

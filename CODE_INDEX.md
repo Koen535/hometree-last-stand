@@ -21,6 +21,7 @@ there is no package manifest or bundled build.
 | [reactions.js](src/reactions.js) | Blood, smoke, impacts, deaths, dropped equipment and horse falls. `hit`, `kill`, `wreck`, `update`, `drawStains`, `drawAirborne`. |
 | [maps.js](src/maps.js) | Terrain, sky, weather lighting and cached scenery. `paintSky` (~563), `scenery` (~618), `ambient` (~663), `hour`. |
 | [walls.js](src/walls.js) | Fort wall shape, collision boundary and ruin slices. `at`, `slices`. |
+| [liege.js](src/liege.js) | Liège layered fort: cupola/Bertha tuning (`CUPOLA`, `BERTHA`), positions (`CUPOLAS`, `spots`, rampart `slot`), fort artwork (`paint`, `parapet`, `cupola`). |
 | [works.js](src/works.js) | Upgrade prices, breastwork health/shelter and obstacle artwork. `levels` (~9), `upgrade`, `drawParapet`, `drawBelt`. |
 | [camp.js](src/camp.js) | Morhange hill/camp geometry, gun pits, nests, animated horses and balloon artwork. `NESTS` (~13), `PITS` (~14), `HORSES` (~17), `balloon`, `mark`, `STATION` (~226). |
 | [ship.js](src/ship.js) | Miyako Bay deck, raised foredeck/stern, water and ship scenery. `scenery` (~169), `HEIGHT`, `RAIL`. Boarding rules live in `game.js`. |
@@ -53,6 +54,11 @@ All locations in this table refer to [game.js](src/game.js).
 
 ## Cross-module traces
 
+- **Liège:** `scenario.fort` in `scenarios.js` switches `game.js` to the layered fort from
+  `liege.js`: two Maxim nests and three rampart gun spots, `company(lane,rampart)` with a
+  ten-man `companyCap`, keys 4-6 and `rampartSpot`. `damageFort` -> `crackCupolas` makes
+  the cupolas the fort's health (never healed); `fireCupolas` fires at the aim. Boss waves
+  call `rollInBertha` -> `lobBertha` -> `updateCounter` -> `berthaLands`.
 - **Morhange:** find `id:"morhange"` in `scenarios.js`; configuration selects `camp.js`
   geometry and `jager14` / `french14` uniforms. Rules are in `game.js`; `maps.scenery`
   paints the static camp, while `game.draw` paints horses and balloon wrecks as actors.

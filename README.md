@@ -33,7 +33,7 @@ Each scenario features a unique defending force, opposing army, available equipm
 | Peking, 1900 | International coalition | Boxers and Kansu braves | International Gun, 1-pounder, Colt M1895, Maxim | Volley fire |
 | Port Arthur, 1904 | Russian forces | Japanese forces | Trench mortar, Maxim, M1900 field gun, naval gun | Fleet barrage |
 | Mons, 1914 | British Expeditionary Force | German forces | Vickers, 18-pounder, 4.5-inch howitzer, 60-pounder | Mad minute |
-| Liège, 1914 | Belgian forces | German forces | 5.7 cm fortress gun, dog-drawn Maxim, 75 mm, cupola howitzer | Fortress salvo |
+| Liège, 1914 | Belgian fortress infantry | German forces and Big Bertha | 5.7 cm fortress guns, dog-drawn Maxims, 21 cm cupola howitzers | Fortress salvo |
 | Tsingtao, 1914 | German forces | Japanese forces | 8.8 cm naval gun, MG 08, FK 96, 15 cm howitzer | Coastal battery |
 | Tannenberg, 1914 | German forces | Russian and Cossack forces | FK 96, MG 08, 10.5 cm howitzer, 10 cm K 04 | Artillery by rail |
 | El Herri, 1914 | French-led colonial column | Zaian Confederation | Lebel volley, 65 mm mountain gun, Hotchkiss, French 75 | Hold the square |
@@ -43,6 +43,16 @@ Each scenario features a unique defending force, opposing army, available equipm
 ### Scenario notes
 
 Several scenarios use alternate-history framing for gameplay length and challenge (for example Miyako Bay, El Herri, Paardeberg, and Morhange). These are presented as extended “what-if” last stands rather than strict historical recreations.
+
+### Liège: a layered fortress defense
+
+Liège is modelled on Fort de Loncin, one of the Brialmont forts ringing the city, which German 42 cm howitzers shattered in August 1914. The defense is built in layers:
+
+1. **Fort core:** three armored cupola howitzers lob slow 21 cm shells wherever you aim. They are the fort itself: the fort's health is their combined health, and they can never be repaired or healed. Lose all three and the battle is lost.
+2. **Rampart:** up to 10 riflemen per lane (firing with extra range from the height) and three 5.7 cm high-explosive fortress guns set into the parapet. The hero, bodyguard and band stand on the concrete apron behind.
+3. **Field line:** up to 10 riflemen per lane, the usual buyable breastworks and obstacles, and two Maxim nests between the companies.
+
+Instead of German commanders, **Big Bertha** rolls into the field on waves 5, 10 and 15 and shells the cupolas over both lines until destroyed. General Ludendorff still leads the final wave.
 
 Historical references for context:
 - [Battle of Miyako Bay](https://en.wikipedia.org/wiki/Battle_of_Miyako_Bay)
@@ -68,7 +78,7 @@ Unique defending heroes (game characters with scenario-specific bonuses) include
 - **Miyako commanders**: Both Captain Kōga Gengo and Hijikata Toshizō can kill up to two nearby soldiers with one sword swing, throwing their bodies into the air. They summon soldiers instead of using their former boarding/sword-sweep specials. Their HP and sword damage are unchanged. Leaders in every scenario retain their own armor and equipment instead of inheriting light-infantry or Shōgitai traits from their wave; Kōga no longer receives accidental 55% protection during sword rushes.
 - **Special orders**: Each scenario has one special ability activated with Space (or the on-screen button), with a 20-second combat cooldown. Reports record uses and damage, including damage dealt by rapid-fire-assisted riflemen and bodyguards.
 - **Persistence**: Best waves and victories are stored in browser local storage. Battle reports can be exported as JSON for balance review.
-- **Victory**: In every scenario, surviving defenders cheer and the anthem plays for five seconds before the results screen appears. A hired band plays along. Pausing freezes the celebration timer; continuing the endless campaign restores the previous band tune.
+- **Victory**: In every scenario, surviving defenders cheer and the anthem plays for five seconds before the results screen appears. Victory and defeat screens fade in. A hired band plays along. Pausing freezes the celebration timer; continuing the endless campaign restores the previous band tune.
 
 All combat is resolved by simplified game rules (range checks, damage modifiers, cover, cooldowns, etc.). Outcomes are deterministic given the same inputs and are balanced per scenario in `scenarios.js`.
 

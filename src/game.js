@@ -8,6 +8,7 @@
   const maps = window.HometreeMaps;
   const ship = window.HometreeShip, camp = window.HometreeCamp;
   const walls = window.HometreeWalls;
+  const fortress = window.HometreeLiege;
   const works = window.HometreeWorks;
   const report = window.HometreeStats;
   const {list:scenarios, modifiers, get:getScenario} = window.HometreeScenarios;
@@ -38,7 +39,7 @@
   const closePace = e => (e.slowed ||= e.x <= slowFrom(e)) ? CLOSE_PACE : 1;
   // Obstacle rows bow out in an arc round the front of a machine-gun nest, so the wire never runs through it.
   const roundNests = (x,y) => {
-    const nests=scenario.camp?camp.NESTS:scenario.ship?state.branches.filter(g=>g.x>walls.at(g.y)).map(g=>[g.x,g.y]):[];
+    const nests=scenario.camp||scenario.fort?camp.NESTS:scenario.ship?state.branches.filter(g=>g.x>walls.at(g.y)).map(g=>[g.x,g.y]):[];
     return nests.reduce((at,[nx,ny])=>{
       const radius=66*gunSize()+22*figureSize();
       return Math.max(at,nx+Math.sqrt(Math.max(0,radius**2-(y-ny)**2)));
@@ -52,7 +53,8 @@
   const PIECES = {
     field:{hp:1, speed:70, stop:[1470,1520], supply:24, gold:40, size:1},
     mg:{hp:.7, speed:80, stop:[1455,1505], supply:18, gold:40, size:1},
-    howitzer:{hp:1.3, speed:55, stop:[1510,1550], supply:36, gold:70, size:1.05}
+    howitzer:{hp:1.3, speed:55, stop:[1510,1550], supply:36, gold:70, size:1.05},
+    bertha:{hp:1, speed:45, stop:[1350,1380], supply:Infinity, gold:150, size:1.25}
   };
   // Where the defenders' guns stand in a camp, light howitzers are brought up to hunt them over the line.
   const COUNTER = {
@@ -67,7 +69,7 @@
   // The drum band stands right behind the centre company. Larger bands fill more of these places.
   const BAND_PLACES = [["officer",582,3],["flag",556,-13],["drummer",558,21],["drummer",546,-35],["bugler",546,43],["drummer",522,-23],["bugler",522,31]].map(([kind,x,offset])=>[kind,x,LANES[1]+spread(offset)]);
   const BAND_SIZE = [0,3,5,7], BAND_HP = {officer:130, flag:110, drummer:90, bugler:90, piper:90};
-  const heroPosition = () => ({x:520, y:LANES[1]-spread(75)});
+  const heroPosition = () => ({x:scenario.fort?304:520, y:LANES[1]-spread(75)});
   // The hero's bodyguard: picked men, twice a rifleman's match, posted round him.
   const GUARD_POSTS = [[22,-24],[22,24],[-20,-44],[-20,44]], GUARD_COST = 90, GUARD_HP = 180;
   // On top of each scenario's own gold, so the first wave meets a gun and a firm line.
@@ -197,7 +199,8 @@
     state = {
       gold:scenario.gold+WAR_CHEST, health:100, wave:1, phase:"prep", defeated:0,
       waveDefeated:0, spawned:0, summoned:0, quota:0, spawnClock:0, time:0,
-      branches:scenario.spots.map(([x,y]) => ({x,y,weapon:null,reload:0,since:99})), plan:planAttack(1,null,scenario),
+      branches:(scenario.fort?fortress.spots:scenario.spots).map(([x,y]) => ({x,y,weapon:null,reload:0,since:99})), plan:planAttack(1,null,scenario),
+      cupolas:scenario.fort?fortress.CUPOLAS.map(([x,y],i) => ({x,y,hp:fortress.CUPOLA.hp,maxHp:fortress.CUPOLA.hp,reload:i*1.6,since:99})):[],
       soldiers:[], enemies:[], projectiles:[], effects:[], fx:reactions.create(),
       tracers:[], barrage:[], special:0, rapid:0, works:[0,0,0], cover:newCover([0,0,0]),
       band:{level:0, tune:"march", men:[]}, hover:null,
@@ -223,7 +226,7 @@
     for (const kind in setIn) setIn[kind]=air[kind]=0;
     craters.length=0;
     $("fallen-text").textContent = scenario.fallen;
-    canvas.setAttribute("aria-label",`${scenario.title} battlefield. Press 1, 2 or 3 to recruit to a lane. Hover or tap a gun position to choose a weapon, and point at enemies to fire.`);
+    canvas.setAttribute("aria-label",`${scenario.title} battlefield. Press 1, 2 or 3 to recruit to a lane${scenario.fort?", or 4, 5 or 6 to man its rampart":""}. Hover or tap a gun position to choose a weapon, and point at enemies to fire.`);
     message("");
     sync();
   }
@@ -232,6 +235,7 @@
     enemies:stats, grenades:{...GRENADE}, assaultArmor:{...ASSAULT_ARMOR}, protection:works.levels.map(level=>1-level.shelter),
     special:{...scenario.special,cooldown:SPECIAL_COOLDOWN}, healing:{song:"anthem",hpPerSecondPerBandLevel:1.2,automaticRecovery:false},
     reservesPerLane:RESERVES,
+    fort:scenario.fort?{cupola:{...fortress.CUPOLA},bertha:{hp:fortress.BERTHA.hp,hpPerWave:fortress.BERTHA.perWave,damage:fortress.BERTHA.damage,reload:fortress.BERTHA.spec.reload},companyCap:scenario.companyCap}:undefined,
     finalBoss:{hp:scenario.champion.hp, armor:scenario.champion.armor??.9, commandPost:scenario.champion.commandPost,
       brigadeInterval:scenario.champion.reinforcements?.interval, brigadeSize:scenario.champion.reinforcements?.men,
       armoredBrigades:!!scenario.champion.reinforcements?.armored},
@@ -241,7 +245,8 @@
     const guns={};
     for (const b of state.branches) if (b.weapon!==null) guns[weapons[b.weapon].name]=(guns[weapons[b.weapon].name]||0)+1;
     return {men:state.soldiers.length, fort:Math.round(state.health), gold:Math.floor(state.gold), guns, works:[...state.works],
-      band:state.band.men.length, hero:!!state.hero, guard:state.guard.length};
+      band:state.band.men.length, hero:!!state.hero, guard:state.guard.length,
+      cupolas:scenario.fort?state.cupolas.map(c=>Math.round(c.hp)):undefined};
   }
   function load(id) {
     scenario=getScenario(id); weapons=scenario.arms; landscape=maps.scenery(scenario);
@@ -404,8 +409,8 @@
     Object.assign(branch, {weapon:choice, reload:0, since:99});
     if (embedded()) { branch.hp=branch.maxHp=weapons[choice].splash ? DECK_GUN.great : DECK_GUN.hp; branch.seed=choice; }
   }
-  // At Morhange only machine guns go into the firing line, and only artillery into the camp pits.
-  const fits=(index,choice)=>!scenario.camp || (weapons[choice].mechanic==="bullets")===(index<camp.NESTS.length);
+  // At Morhange and Liège only machine guns go into the firing line, and only artillery behind it.
+  const fits=(index,choice)=>!(scenario.camp||scenario.fort) || (weapons[choice].mechanic==="bullets")===(index<camp.NESTS.length);
   function build(index, choice) {
     const w=weapons[choice], branch=state.branches[index];
     if (!fits(index,choice)) return;
@@ -417,7 +422,7 @@
     sound("build"); sync();
   }
   // Aboard ship, and on the Morhange heights, the guns are part of the field: they can be hit and lost.
-  const embedded = () => scenario.ship || scenario.camp;
+  const embedded = () => scenario.ship || scenario.camp || scenario.fort;
   const deckGuns = () => embedded() ? state.branches.filter(b=>b.weapon!==null&&b.hp>0) : [];
   // Guns up on the stern or back in the camp, behind the wall, can't be rushed with a blade.
   const openGuns = () => deckGuns().filter(g=>g.x>walls.at(g.y));
@@ -465,28 +470,42 @@
     message(`${places.length===1?"A picked man takes":`${places.length} picked men take`} post beside ${scenario.hero.name}.`);
     sound("recruit"); sync();
   }
-  function recruit(lane) {
+  // Liège mans a smaller field company, and a second one on the fort's rampart.
+  const companyCap = () => scenario.companyCap||RECRUIT_CAP;
+  const company = (lane,rampart=false) => state.soldiers.filter(s=>s.lane===lane&&!!s.rampart===rampart);
+  // Liège's field-company buttons sit in the ditch, clear of the rampart garrison.
+  const recruitSpots = () => scenario.fort ? RECRUIT_SPOTS.map(({y})=>({x:556,y})) : RECRUIT_SPOTS;
+  const rampartSpot = lane => ({x:322, y:LANES[lane]-8});
+  function recruit(lane,rampart=false) {
     if (state.phase==="defeat") return;
-    const missing=RECRUIT_CAP-state.soldiers.filter(s=>s.lane===lane).length;
-    if (!missing) { message(`The ${laneNames[lane]} company is at full strength.`); return; }
+    const missing=companyCap()-company(lane,rampart).length, name=`${laneNames[lane]} ${rampart?"rampart garrison":"company"}`;
+    if (!missing) { message(`The ${name} is at full strength.`); return; }
     const count=Math.min(missing,Math.floor(state.gold/RECRUIT_COST));
     if (!count) { message("Not enough gold. Earn more by defeating attackers."); return; }
-    if (!spend(count*RECRUIT_COST,"Riflemen")) return;
-    for (let i=0;i<count;i++) enlist(lane,true);
+    if (!spend(count*RECRUIT_COST,rampart?"Rampart riflemen":"Riflemen")) return;
+    for (let i=0;i<count;i++) enlist(lane,true,rampart);
     report.recruited(count);
-    message(`${count} ${count===1?"man with a":"men with a"} ${scenario.rifle.name} ${count===1?"joins":"join"} the ${laneNames[lane]} company${count<missing?" · more gold needed to fill it":""}.`);
+    message(`${count} ${count===1?"man with a":"men with a"} ${scenario.rifle.name} ${count===1?"joins":"join"} the ${name}${count<missing?" · more gold needed to fill it":""}.`);
     sound("recruit"); sync();
   }
   // Each newcomer takes a free place well away from his comrades: the kneeling rank spreads
   // across the front first, then the standing rank fills in behind it.
-  function enlist(lane,walking=false) {
-    const company=state.soldiers.filter(s=>s.lane===lane);
-    const open=row=>FILES.slice(0,RECRUIT_CAP/2).filter(file=>!company.some(s=>s.row===row&&s.file===file));
-    const row=open(0).length?0:1, taken=company.filter(s=>s.row===row).map(s=>s.file);
-    const room=file=>(taken.length?Math.min(...taken.map(other=>Math.abs(other-file))):0)+Math.random()*.9;
-    const file=open(row).map(file=>({file,score:room(file)})).sort((a,b)=>b.score-a.score)[0].file;
+  function enlist(lane,walking=false,rampart=false) {
+    const men=company(lane,rampart), cap=companyCap();
+    let file, row=0;
+    if (rampart) file=fortress.ORDER.find(file=>!men.some(s=>s.file===file));
+    else {
+      // Liège's short companies stand in two ranks of five.
+      const files=scenario.fort?[5,4,6,3,7]:FILES.slice(0,cap/2);
+      const open=row=>files.filter(file=>!men.some(s=>s.row===row&&s.file===file));
+      row=open(0).length?0:1;
+      const taken=men.filter(s=>s.row===row).map(s=>s.file);
+      const room=file=>(taken.length?Math.min(...taken.map(other=>Math.abs(other-file))):0)+Math.random()*.9;
+      file=open(row).map(file=>({file,score:room(file)})).sort((a,b)=>b.score-a.score)[0].file;
+    }
     const soldier={lane, file, row, hp:90, maxHp:90, reload:rand(.3,1.8), melee:rand(0,1), since:99, advance:0, seed:Math.random()*10};
-    if (walking) { const at=soldierSlot(soldier); soldier.arrival={x:walls.at(at.y)-20,y:at.y}; }
+    if (rampart) soldier.rampart=true;
+    if (walking) { const at=soldierSlot(soldier); soldier.arrival={x:rampart?at.x-90:walls.at(at.y)-20,y:at.y}; }
     state.soldiers.push(soldier);
   }
   function hireBand() {
@@ -500,7 +519,9 @@
   }
   function musterBandsman(place) {
     const [,x,y]=BAND_PLACES[place], kind=bandKind(place);
-    state.band.men.push(walkOut({place, kind, x, y, hp:BAND_HP[kind], maxHp:BAND_HP[kind], melee:rand(0,1), seed:place}));
+    // Liège's band plays on the fort's apron, behind the lower two lanes.
+    const at=scenario.fort?{x:x-222, y:y+(LANES[2]-LANES[1])/2}:{x,y};
+    state.band.men.push(walkOut({place, kind, ...at, hp:BAND_HP[kind], maxHp:BAND_HP[kind], melee:rand(0,1), seed:place}));
   }
   const bandKind = place => scenario.piper && place===2 ? "piper" : BAND_PLACES[place][0];
   const bandAlive = kind => state.band.men.some(m=>m.kind===kind&&m.hp>0);
@@ -604,7 +625,7 @@
   function updateCounter(dt) {
     for (const s of state.counter) {
       s.t+=dt;
-      const p=clamp(s.t/s.flight,0,1), x=s.from.x+(s.to.x-s.from.x)*p, y=s.from.y+(s.to.y-s.from.y)*p-Math.sin(p*Math.PI)*270;
+      const p=clamp(s.t/s.flight,0,1), x=s.from.x+(s.to.x-s.from.x)*p, y=s.from.y+(s.to.y-s.from.y)*p-Math.sin(p*Math.PI)*(s.bertha?340:270);
       s.vx=x-s.x; s.vy=y-s.y; s.x=x; s.y=y;
       if (!s.heard && s.flight-s.t<=BARRAGE_WHISTLE) {
         s.heard=true;
@@ -612,6 +633,7 @@
       }
       if (p>=1) {
         if (s.special) specialLands(s);
+        else if (s.bertha) berthaLands(s);
         else counterLands(s);
       }
     }
@@ -661,8 +683,9 @@
       return;
     }
     if (e.x>e.stop) { e.x=Math.max(e.stop,e.x-e.speed*dt); e.moving=true; return; }
+    if (e.spec.bertha) { e.reload-=dt; if (e.reload<=0) lobBertha(e); return; }
     // The battery holds its fire until every piece is unlimbered, then fires in salvoes.
-    e.opened||=!state.enemies.some(o=>o.type==="gun"&&o.hp>0&&o.supply>0&&o.x>o.stop);
+    e.opened||=!state.enemies.some(o=>o.type==="gun"&&!o.spec.bertha&&o.hp>0&&o.supply>0&&o.x>o.stop);
     if (!e.opened) return;
     e.reload-=dt;
     if (e.reload>0 || !scenario.camp&&e.supply<=0) return;
@@ -712,6 +735,8 @@
   // An intact breastwork covers everyone behind it, the band and officers included, but not men out in front.
   function shelter(d) {
     if (d.sortie||d.arrival||d.post) return 1;
+    // The garrison is behind the fort's concrete.
+    if (d.rampart||scenario.fort&&d.weapon!==undefined&&d.x<walls.at(d.y)+20) return .55;
     // Guns in the camp stand beyond the shelter of the works.
     const lane=d.lane??(d.weapon===undefined?nearestLane(d.y):scenario.camp&&d.x<=walls.at(d.y)?-1:emplacementLane(d));
     return state.cover[lane]>0 ? works.levels[state.works[lane]].shelter : 1;
@@ -733,9 +758,28 @@
     const before=state.cover[lane];
     state.cover[lane]=Math.max(0,before-damage); report.works(source,before-state.cover[lane],attackerClass);
   }
-  function damageFort(damage,source,attackerClass) {
+  function damageFort(damage,source,attackerClass,lane) {
     const before=state.health;
-    state.health=Math.max(0,before-damage); report.fort(source,before-state.health,attackerClass);
+    if (scenario.fort) crackCupolas(damage,lane);
+    else state.health=Math.max(0,before-damage);
+    report.fort(source,before-state.health,attackerClass);
+  }
+  // Liège's fort is its cupolas: whatever reaches the work strikes the one nearest that lane.
+  function crackCupolas(damage,lane=Math.floor(Math.random()*3)) {
+    let left=damage*fortress.CUPOLA.hp*state.cupolas.length/100;
+    for (const i of [lane,...[0,1,2].filter(i=>i!==lane)]) {
+      const c=state.cupolas[i];
+      if (c.hp<=0||left<=0) continue;
+      const taken=Math.min(c.hp,left); c.hp-=taken; left-=taken;
+      if (c.hp<=0) lostCupola(c);
+    }
+    cupolaHealth();
+  }
+  const cupolaHealth = () => state.health=state.cupolas.reduce((sum,c)=>sum+Math.max(0,c.hp),0)/(fortress.CUPOLA.hp*state.cupolas.length)*100;
+  function lostCupola(c) {
+    const at=fortress.heart(c);
+    reactions.blast(state.fx,at.x,at.y,70,true); state.shake=8; sound("explosion",{x:at.x, rate:.7});
+    if (state.cupolas.some(o=>o.hp>0)) message("A cupola is shattered! It cannot be repaired.");
   }
   // Enemy shells use the same blast limit as the defenders' shells and batter the works.
   function shellLands(p,at) {
@@ -744,7 +788,7 @@
       wound(d,p.damage*blastForce(off),"blast",p.source,p.enemyClass); d.blastX=at.x; d.lean=positionOf(d).x<at.x?-.6:.6;
     }
     if (at.x>570&&at.x<725) LANES.forEach((y,lane)=>{ if (Math.abs(at.y-y)<spread(55)) batter(lane,p.damage*SIEGE.works,p.source,p.enemyClass); });
-    if (p.works && undefended(p.lane)) damageFort(p.damage*p.siege*soft(),p.source,p.enemyClass);
+    if (p.works && undefended(p.lane)) damageFort(p.damage*p.siege*soft(),p.source,p.enemyClass,p.lane);
     reactions.blast(state.fx,at.x,at.y,p.splash*.7,true); state.shake=Math.max(state.shake,4); sound("explosion",{x:at.x, rate:1.25, gain:.7});
     crater(at.x,at.y,p.splash);
     p.life=0;
@@ -769,7 +813,7 @@
       if (p.kind!=="round" || (p.pierced=(p.pierced||0)+1)>=6) { p.life=0; return; }
     }
     // With no infantry left in the lane the fire is turned on the fort itself.
-    if (p.works && p.x<=walls.at(p.ground)+10) { if (undefended(p.lane)) damageFort(p.damage*p.siege*soft(),p.source,p.enemyClass); reactions.impact(state.fx,p.x,p.y,1,-1); p.life=0; }
+    if (p.works && p.x<=walls.at(p.ground)+10) { if (undefended(p.lane)) damageFort(p.damage*p.siege*soft(),p.source,p.enemyClass,p.lane); reactions.impact(state.fx,p.x,p.y,1,-1); p.life=0; }
     else if (p.vy>0 && p.y>=p.floor) { hitGround(p); p.life=0; }
   }
   const soft = () => greenness(state.wave)*weariness(state.wave);
@@ -795,6 +839,7 @@
   }
   function spawnEnemy() {
     let {type,lane,mounted,light,swords}=state.plan.roster[state.spawned];
+    if (type==="boss"&&scenario.fort) { rollInBertha(lane); return; }
     // Leaders keep their own armor and equipment, not the surrounding assault's.
     if (type==="boss"||type==="champion") { light=false; swords=false; }
     if (type==="flag" && armies[armyOf({id:state.spawned,type})].noStandards) type="infantry";
@@ -826,6 +871,53 @@
     state.spawned++;
     if (type==="champion") { message(`${scenario.champion.name}, ${scenario.champion.title.toLowerCase()}, takes the field!`); enemyCall(); }
   }  // Releases up to 20 attackers at a time, pausing between surges.
+  // The Germans send no commander against Liège: the siege howitzer itself comes up.
+  function rollInBertha(lane) {
+    const {BERTHA}=fortress, hp=BERTHA.hp+BERTHA.perWave*state.wave;
+    addEnemy(state.spawned,"gun",lane,false,W+40,LANES[lane]+rand(-10,20));
+    Object.assign(state.enemies.at(-1),{lane, kind:"bertha", spec:BERTHA.spec, crew:enemyArmy(), hp, maxHp:hp, stop:rand(...PIECES.bertha.stop), reload:2.5, supply:PIECES.bertha.supply, aimed:0, since:99, armor:1, speed:PIECES.bertha.speed});
+    report.spawned(`gun: ${BERTHA.spec.name}`,hp);
+    state.spawned++;
+    message("Big Bertha rolls into the field! Destroy her before she wrecks the cupolas."); enemyCall();
+  }
+  // Her great shell climbs over both lines and comes down on a cupola.
+  function lobBertha(e) {
+    const intact=state.cupolas.map((c,i)=>i).filter(i=>state.cupolas[i].hp>0);
+    if (!intact.length) return;
+    const cupola=intact[Math.floor(Math.random()*intact.length)], from=muzzleOf(e), at=fortress.heart(state.cupolas[cupola]);
+    const to={x:at.x+rand(-14,14), y:at.y+rand(-6,6)};
+    state.counter.push({from, to, cupola, bertha:true, x:from.x, y:from.y, vx:-1, vy:-1, t:0, flight:fortress.BERTHA.flight, heard:false});
+    e.since=0; e.reload=e.spec.reload+rand(-.5,.5);
+    reactions.smoke(state.fx,from.x,from.y,Math.PI+.9,e.spec.smoke); state.shake=Math.max(state.shake,4);
+    const [name,rate]=e.spec.sound;
+    sound(name,{x:e.x, rate, gain:1});
+  }
+  function berthaLands({to,cupola}) {
+    const c=state.cupolas[cupola];
+    reactions.blast(state.fx,to.x,to.y,95,true); state.shake=Math.max(state.shake,9); sound("explosion",{x:to.x, rate:.6});
+    if (c.hp<=0) return;
+    const before=state.health;
+    c.hp=Math.max(0,c.hp-fortress.BERTHA.damage);
+    cupolaHealth(); report.fort(fortress.BERTHA.spec.name,before-state.health,"bigBertha");
+    if (c.hp<=0) lostCupola(c);
+  }
+  // The fort's own howitzers throw their shells over the garrison to wherever the player aims.
+  function fireCupolas(dt) {
+    const {damage,splash,reload,name}=fortress.CUPOLA;
+    for (const c of state.cupolas) {
+      c.since+=dt;
+      if (c.hp<=0) continue;
+      const ready=state.phase==="battle"&&state.aim.active;
+      c.reload=Math.max(ready?-dt:0,c.reload-dt);
+      if (!ready||c.reload>0) continue;
+      const from=fortress.muzzle(c), target={x:state.aim.x+scatter()*40, y:state.aim.y+scatter()*10};
+      launch({mechanic:"mortar",damage,splash},from,target,()=>0,{source:name});
+      report.shot(name); c.reload+=reload; c.since=0;
+      reactions.smoke(state.fx,from.x,from.y,fortress.CUPOLA.angle,1.8); state.shake=Math.max(state.shake,3);
+      sound("fieldgun",{x:c.x, rate:.6});
+    }
+  }
+  // Releases up to 20 attackers at a time, pausing between surges.
   function spawnAttackers(dt) {
     const roster=state.plan.roster;
     if (!state.enemies.length) state.spawnClock=Math.min(state.spawnClock,1);
@@ -838,13 +930,14 @@
   }
   // Two ranks in each lane: the front one kneels, the second stands and fires over it.
   function soldierSlot(s) {
-    const across=s.file-5.5;
+    if (s.rampart) return fortress.slot(s);
+    const across=s.file-(scenario.fort?5:5.5);
     if (scenario.ship) {
       const y=LANES[s.lane]+across*(LANES[1]-LANES[0]-SHIP_GAP)/11-s.row*3;
       return {x:shipLine(y)-s.row*22, y};
     }
     // The Jäger close up to leave room for the machine-gun nests between their companies.
-    const spacing=scenario.camp?(LANE_GAP-NEST_GAP)/8:GROUND.step, y=LANES[s.lane]+across*spacing-s.row*3;
+    const spacing=scenario.camp?(LANE_GAP-NEST_GAP)/8:scenario.fort?(LANE_GAP-NEST_GAP)/5:GROUND.step, y=LANES[s.lane]+across*spacing-s.row*3;
     // The ranks follow the slant of their breastwork, each man a little out of true.
     return {x:640+lineLean(y,s.lane)+(s.file*7+s.row*3)%5-2-s.row*22, y};
   }
@@ -1050,7 +1143,8 @@
     if (!hasMusicians() || state.band.tune!=="anthem") return;
     const healing=1.2*state.band.level*dt;
     for (const d of [...defendersOnField(),...deckGuns()]) if (d.hp>0) d.hp=Math.min(d.maxHp,d.hp+healing);
-    if (state.health>0) state.health=Math.min(100,state.health+healing);
+    // The fort's cupolas can't be repaired.
+    if (state.health>0&&!scenario.fort) state.health=Math.min(100,state.health+healing);
   }
   function updateSoldiers(dt) {
     const {level,tune}=state.band;
@@ -1066,7 +1160,8 @@
     // The hero and his guard stand back of the line and pick their own marks.
     const marksman = (man,damage,pace,source) => {
       man.reload-=pace; man.since+=dt;
-      const target=state.enemies.filter(e=>e.hp>0&&e.x>man.x+28&&e.type!=="gun"&&e.x-man.x<RIFLE_RANGE+120)
+      // From the fort they fire over the rampart, so their reach is measured from further back.
+      const target=state.enemies.filter(e=>e.hp>0&&e.x>man.x+28&&e.type!=="gun"&&e.x-man.x<RIFLE_RANGE+(scenario.fort?336:120))
         .reduce((best,e)=>!best||distance(man,e)<distance(man,best)?e:best,null);
       if (!target || man.reload>0 || man.post) return;
       const sidearm=staffWeapon(man)==="c96"||staffWeapon(man)==="revolver";
@@ -1086,7 +1181,9 @@
       if (s.arrival) continue;
       const pos=soldierPosition(s); s.reload-=dt*drill; s.melee-=dt; s.strike=Math.max(0,(s.strike||0)-dt);
       // Men turn about to fire on attackers who have got past them to the wall.
-      const targets=state.enemies.filter(e=>e.hp>0 && e.type!=="gun" && (e.x>pos.x-15 || e.hunting || e.x<walls.at(e.y)+100) && e.x-pos.x<RIFLE_RANGE && Math.abs(e.y-pos.y)<LANE_GAP*.45+GROUND.step);
+      // The rampart fires from a height and reaches farther.
+      const reach=RIFLE_RANGE+(s.rampart?170:0);
+      const targets=state.enemies.filter(e=>e.hp>0 && e.type!=="gun" && (e.x>pos.x-15 || e.hunting || e.x<walls.at(e.y)+100) && e.x-pos.x<reach && Math.abs(e.y-pos.y)<LANE_GAP*.45+GROUND.step);
       let nearest=targets.reduce((best,e)=>!best||e.x<best.x?e:best,null);
       if (!nearest) continue;
       const gap=nearest.x-pos.x, side=gap<-12?-1:1;
@@ -1242,7 +1339,7 @@
   const SKIRMISH = {damage:32, odds:.75, range:[280,490], pause:[.4,1.2], source:"Light infantry"};
   const isZuluGunner = e => (e.type==="sniper" || e.type==="infantry" && e.seed<ZULU_GUNS) && !!armies[armyOf(e)].zulu;
   const bladesOnly = key => !!armies[key].blade && !armies[key].firearms;
-  const attackingClass = e => e.type==="gun" ? e.kind==="mg"?"machineGun":e.kind==="howitzer"?"howitzer":"fieldArtillery"
+  const attackingClass = e => e.type==="gun" ? e.kind==="mg"?"machineGun":e.kind==="howitzer"?"howitzer":e.kind==="bertha"?"bigBertha":"fieldArtillery"
     : e.type==="champion"?"finalBoss":e.type==="boss"?"commander":e.type==="sniper"?"sniper":e.crew==="shogitai"?"shogitai":e.mounted&&e.type==="infantry"?"cavalry":e.light?"lightInfantry":e.type;
   const isSwordsman = e => { const a=armies[armyOf(e)]; return !!a.master || (e.type==="infantry"||e.type==="armored") && !e.mounted && !!a.swordsmen && (!!a.allSwords||e.seed>=5); };
   const hidden = e => e.type==="sniper" && !e.moving && e.x<W;
@@ -1553,7 +1650,7 @@
       e.atWall=goal.striking && e.x<=goal.x+1;
       if(e.atWall && e.attack<=0 && !standing()) {
         const at=walls.at(e.y);
-        damageFort((e.type==="champion"?scenario.champion.siege:e.type==="boss"?scenario.commanderSiege:stats[e.type].damage)*harshness*(e.fury>0?1.5:1),"Enemy blades",attackingClass(e)); e.attack=1.5; e.strike=STRIKE;
+        damageFort((e.type==="champion"?scenario.champion.siege:e.type==="boss"?scenario.commanderSiege:stats[e.type].damage)*harshness*(e.fury>0?1.5:1),"Enemy blades",attackingClass(e),e.lane); e.attack=1.5; e.strike=STRIKE;
         state.shake=Math.max(state.shake,e.type==="boss"||e.type==="champion"?5:1.5); sound("tree",{x:at});
         addEffect(at+2,e.y-22,"rubble",4);
       }
@@ -1587,7 +1684,7 @@
       updateMusic(); if (popup) renderPopup();
     }
     // When a front-rank man falls, the man behind steps up and kneels in his place.
-    for (const s of state.soldiers) if (s.row===1 && !state.soldiers.some(o=>o.lane===s.lane&&o.file===s.file&&o.row===0)) { s.row=0; s.advance=s.arrival?0:STEP_UP; }
+    for (const s of state.soldiers) if (s.row===1 && !state.soldiers.some(o=>o.lane===s.lane&&!o.rampart&&o.file===s.file&&o.row===0)) { s.row=0; s.advance=s.arrival?0:STEP_UP; }
     state.enemies=state.enemies.filter(e=>e.hp>0);
     if(state.health<=0) storming();
   }
@@ -1711,7 +1808,7 @@
   function reinforce() {
     let fresh=0;
     for (let lane=0;lane<LANES.length;lane++) {
-      const count=Math.min(RESERVES,RECRUIT_CAP-state.soldiers.filter(s=>s.lane===lane).length);
+      const count=Math.min(RESERVES,companyCap()-company(lane).length);
       for (let i=0;i<count;i++) { enlist(lane,true); fresh++; }
     }
     report.recruited(fresh);
@@ -1785,6 +1882,7 @@
       if(state.phase==="battle"&&state.spawned===state.quota&&state.enemies.length===0&&!state.counter.length) clearWave();
     }
     updateBalloon(dt);
+    fireCupolas(dt);
     for(const e of state.effects) { e.life-=dt; e.x+=e.vx*dt; e.y+=e.vy*dt; e.vy+=80*dt; }
     state.effects=state.effects.filter(e=>e.life>0);
     for(const d of defendersOnField()) reactions.step(d,dt);
@@ -1823,11 +1921,12 @@
     }
     // Higher platforms first, so the guns below sit in front of them.
     for(const b of [...state.branches].sort((a,z)=>a.y-z.y)) {
-      if(!scenario.camp) { ellipse(ctx,b.x,b.y+5,28,8,forest?"#68563c":"#4f4a3e"); ellipse(ctx,b.x,b.y+1,28,7,forest?"#a38351":"#9d947c"); }
+      if(!scenario.camp&&!scenario.fort) { ellipse(ctx,b.x,b.y+5,28,8,forest?"#68563c":"#4f4a3e"); ellipse(ctx,b.x,b.y+1,28,7,forest?"#a38351":"#9d947c"); }
       if(b.weapon===null) { ctx.save(); if(phone.matches){ctx.translate(b.x,b.y-10);ctx.scale(1.35,1.35);ctx.translate(-b.x,10-b.y);} ctx.strokeStyle="#efe7c5"; ctx.lineWidth=2; ctx.setLineDash([4,4]); ctx.beginPath(); ctx.arc(b.x,b.y-10,15,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]); line(ctx,b.x-5,b.y-10,b.x+5,b.y-10,"#f8f2d9",2);line(ctx,b.x,b.y-15,b.x,b.y-5,"#f8f2d9",2); ctx.restore(); }
       else if(!embedded()) drawWeapon(b);
       if(popup?.kind==="branch"&&state.branches[popup.index]===b) { ctx.strokeStyle="#f5e4ad";ctx.lineWidth=2;ctx.beginPath();ctx.arc(b.x,b.y-12,31,0,Math.PI*2);ctx.stroke(); }
     }
+    if(scenario.fort) for (const [x,y] of camp.NESTS) camp.nest(ctx,x,y,gunSize());
     if(scenario.camp) {
       for (const [x,y] of camp.NESTS) camp.nest(ctx,x,y,gunSize());
       camp.smoke(ctx,state.time);
@@ -1974,15 +2073,20 @@
       camp.balloon(ctx,b,state.time);
       if (!b.dying) { ctx.save(); ctx.textAlign="center"; ctx.font="bold 12px Georgia"; ctx.lineWidth=3; ctx.strokeStyle="#2b2318"; ctx.fillStyle="#ffe9a8"; ctx.strokeText("SPOTTER · SHOOT IT DOWN",b.x,b.y-42); ctx.fillText("SPOTTER · SHOOT IT DOWN",b.x,b.y-42); ctx.restore(); }
     }
-    for(const slice of walls.slices(scenario.theme,maps.material(scenario.theme),state.health))slice.draw(ctx);
+    // The fort's parapet is drawn among the men below, so it stands in front of the garrison.
+    if (!scenario.fort) for(const slice of walls.slices(scenario.theme,maps.material(scenario.theme),state.health))slice.draw(ctx);
     drawDefences();
     reactions.drawStains(ctx,state.fx);
     const actors=[];
+    if (scenario.fort) {
+      actors.push(...fortress.parapet(ctx,maps.material(scenario.theme),state.health));
+      for (const c of state.cupolas) actors.push({y:c.y,draw:()=>fortress.cupola(ctx,c,state.time)});
+    }
     for (const b of state.balloonWrecks) actors.push({y:b.y,draw:()=>camp.balloon(ctx,b,state.time)});
     if (scenario.camp) camp.HORSES.forEach(([,y],index)=>actors.push({y,draw:()=>camp.horses(ctx,state.time,index)}));
     actors.push(...bandActors(), ...coverActors());
     // Guns on the open deck stand among the men, so they are sorted with them.
-    for(const b of deckGuns()) actors.push({y:b.y,draw:()=>{ drawWeapon(b); if(damaged(b)) drawHealthBar(b.x,b.y-48*gunSize(),b.hp,b.maxHp,44); }});
+    for(const b of deckGuns()) actors.push({y:b.y+(scenario.fort&&b.x<walls.at(b.y)+20?20:0),draw:()=>{ drawWeapon(b); if(damaged(b)) drawHealthBar(b.x,b.y-48*gunSize(),b.hp,b.maxHp,44); }});
     if(state.hero) {
       const h=state.hero;
       actors.push({y:h.y,draw:()=>{
@@ -2001,7 +2105,7 @@
     for(const s of state.soldiers) {
       // A bayonet sortie runs the men out in front of the line and back again.
       const p=soldierPosition(s), stepping=s.advance/STEP_UP, sortie=s.sortie?Math.sin(s.sortie/1.4*Math.PI):0;
-      const x=p.x-22*stepping+sortie*200, kneel=!s.arrival&&s.row===0&&stepping<.5&&!sortie;
+      const x=p.x-22*stepping+sortie*200, kneel=!s.rampart&&!s.arrival&&s.row===0&&stepping<.5&&!sortie;
       // Rear-rank bars sit higher so the two ranks stay readable.
       actors.push({y:p.y,draw:()=>{drawUnit(s,x,p.y,{army:defenderOf(s),kind:sortie?"infantry":"friendly",pose:s.arrival?"march":undefined,weapon:scenario.rifle.art,facing:sortie?1:s.facing||1,moving:!!s.arrival||stepping>0||sortie>0,charging:sortie>0,kneel,since:s.since,stab:stabbing(s)});drawHealthBar(x,p.y-(healthBarHeight("friendly")-(kneel?10:-3))*figureSize(),s.hp,s.maxHp,10);}});
     }
@@ -2059,7 +2163,8 @@
     // The breastwork is painted before the men behind it, so their rifles lie across its top instead of passing through.
     const behind=actor=>({...actor, y:actor.y-60});
     // Aboard ship the wall runs unbroken across the deck and bows out around each gun set into it.
-    const posts=embedded() ? state.branches.filter(b=>b.x>walls.at(b.y)) : [];
+    // The fortress guns on Liège's rampart are set into its parapet, not into a sandbag horseshoe.
+    const posts=embedded() ? (scenario.fort?state.branches.slice(0,camp.NESTS.length):state.branches).filter(b=>b.x>walls.at(b.y)) : [];
     const emplacements=posts.flatMap(g=>{
       const lane=emplacementLane(g);
       if (!state.works[lane]) return [];
@@ -2135,19 +2240,21 @@
   // Recruiting markers and the band's marker.
   function drawControls() {
     if(state.phase==="defeat")return;
-    const hover=state.hover;
-    RECRUIT_SPOTS.forEach((spot,lane)=>{
-      const count=state.soldiers.filter(s=>s.lane===lane).length, hot=hover?.kind==="lane"&&hover.index===lane;
-      drawPlus(spot.x,spot.y,`${count}/${RECRUIT_CAP}`,{hot,off:count>=RECRUIT_CAP||state.gold<RECRUIT_COST});
+    const hover=state.hover, cap=companyCap();
+    const recruiting=(spot,lane,rampart)=>{
+      const count=company(lane,rampart).length, hot=hover?.kind===(rampart?"rampart":"lane")&&hover.index===lane;
+      drawPlus(spot.x,spot.y,`${rampart?"RAMPART ":""}${count}/${cap}`,{hot,off:count>=cap||state.gold<RECRUIT_COST});
       if(hot) {
         // A card showing who will be recruited.
         const x=spot.x+24, y=spot.y-70;
         ctx.save();ctx.fillStyle="#f6f3e2f2";ctx.fillRect(x,y-14,70,72);ctx.strokeStyle="#b89755";ctx.lineWidth=1.5;ctx.strokeRect(x,y-14,70,72);
         drawSoldier(ctx,x+25,y+52,{army:scenario.defender,kind:"friendly",weapon:scenario.rifle.art,facing:1,moving:false,time:state.time});ctx.restore();
-        const hire=Math.min(RECRUIT_CAP-count,Math.floor(state.gold/RECRUIT_COST));
-        drawTip(x,y+72,count>=RECRUIT_CAP?"Company at full strength":hire?`Recruit ${hire} · ✦ ${hire*RECRUIT_COST}`:`Not enough gold · ✦ ${RECRUIT_COST} each`);
+        const hire=Math.min(cap-count,Math.floor(state.gold/RECRUIT_COST));
+        drawTip(x,y+72,count>=cap?"Company at full strength":hire?`Recruit ${hire} · ✦ ${hire*RECRUIT_COST}`:`Not enough gold · ✦ ${RECRUIT_COST} each`);
       }
-    });
+    };
+    recruitSpots().forEach((spot,lane)=>recruiting(spot,lane,false));
+    if (scenario.fort) LANES.forEach((y,lane)=>recruiting(rampartSpot(lane),lane,true));
     WORKS_SPOTS.forEach((spot,lane)=>{
       const level=state.works[lane], next=works.upgrade(scenario.id,level), hot=hover?.kind==="works"&&hover.index===lane;
       if(next) drawPlus(spot.x,spot.y,level?`WORKS ${"★".repeat(level)}`:"WORKS",{hot,off:state.gold<next.cost});
@@ -2291,12 +2398,15 @@
     return {x:(event.clientX-rect.left)*W/rect.width,y:(event.clientY-rect.top)*H/rect.height};
   }
   // One small menu on the battlefield serves the gun positions, the works and the band.
-  const bandMarker = () => state.band.level?{x:545,y:LANES[1]+spread(57)}:{x:558,y:LANES[1]+1};
+  const bandMarker = () => scenario.fort?{x:322, y:(LANES[1]+LANES[2])/2+(state.band.level?spread(57):0)}
+    : state.band.level?{x:545,y:LANES[1]+spread(57)}:{x:558,y:LANES[1]+1};
   // Between waves the bandsmen themselves open the menu too; in battle they must not get in the way of aiming.
   const onBand = (p,reach) => distance(p,bandMarker())<reach || state.phase==="prep"&&[...state.band.men,state.hero,...state.guard].filter(Boolean).some(m=>Math.hypot(p.x-m.x,p.y-(m.y-20))<18);
   function targetAt(p, reach) {
-    const lane=RECRUIT_SPOTS.findIndex(spot=>distance(p,spot)<reach*.8);
+    const lane=recruitSpots().findIndex(spot=>distance(p,spot)<reach*.8);
     if (lane>=0) return {kind:"lane", index:lane};
+    const rampart=scenario.fort ? LANES.findIndex((y,lane)=>distance(p,rampartSpot(lane))<reach*.8) : -1;
+    if (rampart>=0) return {kind:"rampart", index:rampart};
     const front=WORKS_SPOTS.findIndex((spot,i)=>state.works[i]<works.levels.length-1 && distance(p,spot)<reach*.8);
     if (front>=0) return {kind:"works", index:front};
     let index=-1, closest=reach;
@@ -2322,7 +2432,7 @@
   function popupContent() {
     if (popup.kind==="branch") {
       const b=state.branches[popup.index];
-      const heading=!scenario.camp?"CHOOSE A WEAPON":popup.index<camp.NESTS.length?"MACHINE-GUN NEST":"ARTILLERY PIT";
+      const heading=!(scenario.camp||scenario.fort)?"CHOOSE A WEAPON":popup.index<camp.NESTS.length?"MACHINE-GUN NEST":scenario.fort?"FORTRESS GUN":"ARTILLERY PIT";
       return [`${scenario.spot} ${String(popup.index+1).padStart(2,"0")}`, heading, weapons.map((w,i)=>{
         if (!fits(popup.index,i)) return "";
         const unlocked=state.wave>=w.wave, equipped=b.weapon===i, repair=equipped&&damaged(b);
@@ -2401,7 +2511,7 @@
     const target=targetAt(p,reachFor(e));
     if(e.pointerType!=="touch") state.aim={...p,active:true};
     else if(!target) { aimFinger=e.pointerId; aimAhead(p); }
-    if(target?.kind==="lane") { closePopup(); recruit(target.index); }
+    if(target?.kind==="lane"||target?.kind==="rampart") { closePopup(); recruit(target.index,target.kind==="rampart"); }
     else if(target) openPopup(target);
     else closePopup();
   });
@@ -2437,6 +2547,7 @@
     if(paused)return;
     if(e.key===" "&&state.phase==="battle"){e.preventDefault();if(!e.repeat)useSpecial();}
     if("123".includes(e.key)&&e.key&&!e.repeat) recruit(Number(e.key)-1);
+    if(scenario.fort&&"456".includes(e.key)&&e.key&&!e.repeat) recruit(Number(e.key)-4,true);
     if(e.key==="Escape")closePopup();
   });
   window.HometreeGame={

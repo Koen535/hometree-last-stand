@@ -375,21 +375,21 @@ window.HometreeScenarios = (() => {
     },
     {
       id:"liege", title:"Liège", place:"Belgium", year:"August 1914", at:[8,63],
-      blurb:"A ring of armoured forts guards the Meuse. Belgian infantry and their steel cupolas must hold while the German assault columns, and then the monster howitzers, come for them.",
-      hold:"Fort Loncin", fallen:"The cupolas are cracked and the road to France is open.", spot:"CUPOLA", troops:"Fortress infantry",
-      theme:"liege", defender:"belgian", enemy:"german_liege", light:"jager14", cavalry:true, gold:340, rifle:rifles.mauser, tunes:tunes.belgium, flagAt:[206,210],
+      blurb:"Fort Loncin guards the Meuse. Three steel cupolas fire from its concrete heart behind a manned rampart and a field line. They cannot be repaired, and Big Bertha is coming for them.",
+      hold:"Fort Loncin", fallen:"The cupolas are cracked and the road to France is open.", spot:"EMPLACEMENT", troops:"Fortress infantry",
+      theme:"liege", defender:"belgian", enemy:"german_liege", light:"jager14", cavalry:true, gold:420, rifle:rifles.mauser, tunes:tunes.belgium, flagAt:[76,215],
+      // The layered fort in liege.js supplies the positions: two Maxim nests in the field line, three fortress guns on the rampart.
+      fort:true, companyCap:10, unlocks:[1,1],
       deck:["line", "grenadier", "bayonet", "combined", "cavalry"],
       names:{line:"Field-grey lines", grenadier:"Assault columns", bayonet:"Night storm", combined:"Brigade attack", cavalry:"Uhlan charge", great:"Massed assault"},
       modifiers:["night", "rain", "bombardment", "march", "veterans"],
       arms:[
-        arm("canister", "naval", 140, 1.6, 34, 1100, {name:"5.7 cm fortress gun", sub:"QUICK-FIRING CANISTER", scatter:35, pellets:9, sound:["canister",1.25], smoke:.6}),
-        arm("bullets", "dogcart", 240, .11, 6, 1700, {name:"Dog-drawn Maxim", sub:"CARABINIERS · 1911", spread:.014, sound:["machinegun",1.14], smoke:.1}),
-        arm("shell", "fieldgun", 420, 1.7, 75, 2200, {name:"75 mm Krupp M1905", sub:"BELGIAN FIELD GUN", scatter:16, splash:58, sound:["fieldgun"], smoke:.55}),
-        arm("mortar", "cupola", 600, 4, 190, 0, {name:"21 cm cupola howitzer", sub:"BRIALMONT ARMOURED MOUNT", scatter:30, splash:110, sound:["fieldgun",.65], smoke:1.3})
+        arm("shell", "naval", 160, 2.2, 85, 1100, {name:"5.7 cm fortress gun", sub:"HIGH-EXPLOSIVE SHELL", scatter:30, splash:55, sound:["canister",1.25], smoke:.6}),
+        arm("bullets", "dogcart", 240, .11, 6, 1700, {name:"Dog-drawn Maxim", sub:"CARABINIERS · 1911", spread:.014, sound:["machinegun",1.14], smoke:.1})
       ],
-      spots:[[396,540,"casemate",80],[262,504,"cupola",120],[118,520,"casemate",90],[386,426,"cupola",80],[180,404,"cupola",110],[54,356,"casemate",90],[300,330,"cupola",100],[122,268,"cupola",100],[384,252,"tower",56]],
+      spots:[],
       special:{name:"Fortress salvo", kind:"barrage"},
-      commander:"German colonel",
+      commander:"Big Bertha howitzer",
       champion:{name:"Erich Ludendorff", title:"He took command when the brigadier fell", army:"german_liege", hp:10000, mounted:true,
         look:{coat:"#55604f", trim:"#e2c064", horse:"#2b2522", cavalry:"#55604f", mounted:"covered"}}
     },
@@ -568,7 +568,7 @@ window.HometreeScenarios = (() => {
       champion:{name:"203-Metre Hill siege salvo", kind:"barrage", damage:190, splash:90, salvos:2}},
     mons:{commander:{name:"First Army rifle volley", kind:"volley", damage:95, count:4},
       champion:{name:"Mons canal bombardment", kind:"barrage", damage:180, splash:85}},
-    liege:{commander:{name:"Fort-breaching salvo", kind:"barrage", damage:105, splash:60},
+    liege:{commander:null,
       champion:{name:"Heavy siege-gun hammer", kind:"barrage", damage:200, splash:95, salvos:2}},
     tsingtao:{commander:{name:"Landing force gunfire", kind:"barrage", damage:100, splash:60},
       champion:{name:"Shandong siege broadside", kind:"barrage", damage:185, splash:85, salvos:2}},

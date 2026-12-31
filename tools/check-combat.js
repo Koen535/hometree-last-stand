@@ -19,6 +19,7 @@
     damageBalloon, updateBalloon, clearWave, deployHero, callGuard, draw, paintBody,
     bossSpecial, damageEnemy, updateProjectiles, update, togglePause, scenarios,
     throwBombs, flyGrenade, rowsIn, slowFrom, beltX, coverActors, soft, harm, shelter,
+    recruit, lobBertha, fireCupolas,
     win, holdOn, hireBand, updateMusic, setIn, summon, startWave,
     enemyShot, fireGun, shellLands, hurt, batter, damageFort, useSpecial, updateSupport, phone,
     get state(){return state;}
@@ -298,7 +299,7 @@
         check(e.hp===(type==="boss"?2250:hp[scenario.id]||9000),`${label} gained HP.`);
         const special=type==="boss"?scenario.commanderSpecial:scenario.champion.special;
         if (!special) {
-          check(scenario.id==="morhange"&&scenario.champion.reinforcements||scenario.id==="miyako"&&(type==="boss"?scenario.commanderCleave:scenario.champion.cleave),"Boss lost its attack without a replacement.");
+          check(scenario.id==="morhange"&&scenario.champion.reinforcements||scenario.id==="miyako"&&(type==="boss"?scenario.commanderCleave:scenario.champion.cleave)||scenario.id==="liege"&&type==="boss","Boss lost its attack without a replacement.");
           s.gold=1000; api.deployHero(); check(s.hero.hp===180,`${scenario.id} hero HP changed.`);
           continue;
         }
@@ -700,7 +701,7 @@
         const origins=fresh.map(d=>d.arrival.x); api.update(.1);
         check(fresh.every((d,i)=>!d.arrival||d.arrival.x>origins[i]),"Free reserves did not march forward.");
         for(let wave=0;wave<8;wave++){api.startWave();api.clearWave();}
-        check([0,1,2].every(lane=>s.soldiers.filter(d=>d.lane===lane).length===16),"Reserves exceeded company strength or failed to fill it.");
+        check([0,1,2].every(lane=>s.soldiers.filter(d=>d.lane===lane&&!d.rampart).length===(scenario.companyCap||16)),"Reserves exceeded company strength or failed to fill it.");
         const saved=JSON.parse(win.localStorage.getItem("last-stand-reports")).at(-1);
         check(saved.detail[1].recruitedBefore===6&&saved.balance.reservesPerLane===2,"Free reserves are missing from preparation or balance stats.");
       }
@@ -761,6 +762,40 @@
           offset+=count*2;
         }
       }
+    });
+    test("Liège mans ten riflemen per company on both the field line and the rampart", () => {
+      api.load("liege"); const s=api.state; s.gold=5000;
+      for(let lane=0;lane<3;lane++){api.recruit(lane); api.recruit(lane,true); api.recruit(lane,true);}
+      for(let lane=0;lane<3;lane++) {
+        const men=s.soldiers.filter(d=>d.lane===lane), field=men.filter(d=>!d.rampart), rampart=men.filter(d=>d.rampart);
+        check(field.length===10&&rampart.length===10,"Liège company caps are not ten.");
+        const x=d=>api.positionOf({...d,arrival:null}).x;
+        check(Math.max(...rampart.map(x))<Math.min(...field.map(x)),"Rampart is not behind the field line.");
+      }
+      check(s.branches.length===5&&s.cupolas.length===3,"Liège lacks its two Maxim nests, three fortress guns or cupolas.");
+    });
+    test("Liège cupolas are the fort, fire at the aim and can never be repaired", () => {
+      api.load("liege"); const s=api.state;
+      api.damageFort(10,"test","lineInfantry",1);
+      check(s.cupolas[1].hp<1000&&s.cupolas[0].hp===1000&&Math.abs(s.health-90)<.001,"Fort damage did not crack the lane's cupola.");
+      const hp=s.cupolas[1].hp, health=s.health;
+      s.gold=2000; api.hireBand(); api.update(10); s.band.tune="anthem"; api.startWave(); api.clearWave(); api.update(1);
+      check(s.cupolas[1].hp===hp&&s.health===health,"Cupolas were repaired.");
+      api.startWave(); s.aim={x:1200,y:lanes[1],active:true}; const shots=s.projectiles.length;
+      for(const c of s.cupolas)c.reload=0;
+      api.fireCupolas(.1);
+      check(s.projectiles.length===shots+3,"Cupola howitzers did not fire at the aim.");
+      api.damageFort(100,"test","lineInfantry",0);
+      check(s.health===0&&s.cupolas.every(c=>c.hp===0),"Destroying every cupola did not take the fort.");
+    });
+    test("Big Bertha replaces Liège's commanders and shells the cupolas", () => {
+      api.load("liege"); const s=api.state; s.phase="battle"; s.wave=5;
+      s.plan.roster=[{...s.plan.roster[0],type:"boss",lane:1}]; s.spawned=0; s.quota=1;
+      api.spawnEnemy();
+      const bertha=s.enemies[0];
+      check(bertha.kind==="bertha"&&bertha.type==="gun"&&bertha.hp>1800,"Commander wave did not bring Big Bertha.");
+      api.lobBertha(bertha); api.draw(); api.updateCounter(4);
+      check(s.cupolas.reduce((t,c)=>t+1000-c.hp,0)===120&&s.health<100,"Big Bertha's shell missed the cupolas.");
     });
     test("Second-level defenses retain 50% protection while first level remains 30%", () => {
       const losses=[0,1,2].map(level=>{
