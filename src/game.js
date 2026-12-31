@@ -74,8 +74,6 @@
   const GUARD_POSTS = [[22,-24],[22,24],[-20,-44],[-20,44]], GUARD_COST = 90, GUARD_HP = 180;
   // On top of each scenario's own gold, so the first wave meets a gun and a firm line.
   const WAR_CHEST = 250, STARTING_MEN = 2;
-  // Free riflemen per company between waves.
-  const RESERVES = 2;
   // Attackers grow a little tougher each wave until wave eleven; after that only their numbers grow.
   const HP_GROWTH = .03, HP_PLATEAU = 10;
   // The opening waves are green troops: a little weaker, and hitting softer, until wave five.
@@ -205,7 +203,7 @@
       tracers:[], barrage:[], special:0, rapid:0, works:[0,0,0], cover:newCover([0,0,0]),
       band:{level:0, tune:"march", men:[]}, hover:null,
       aim:{x:1200,y:500,active:false}, shake:0, sound:state?state.sound:true, volley:0, cryClock:0,       callClock:5, wildClock:2,
-      countdown:0, clock:0, won:false, bugles:[], officer:newOfficer(), grenades:[], hero:null, heroUsed:false, guard:[], party:null, victory:null, lost:[0,0,0],
+      countdown:0, clock:0, won:false, bugles:[], officer:newOfficer(), grenades:[], hero:null, heroUsed:false, guard:[], party:null, victory:null,
       counter:[], balloon:null, balloonWrecks:[], fires:{}
     };
     for (let lane=0;lane<3;lane++) for (let i=0;i<STARTING_MEN;i++) enlist(lane);
@@ -234,11 +232,10 @@
   const balanceSheet = () => ({hpGrowth:HP_GROWTH, hpPlateau:HP_PLATEAU, weary:WEARY, bountyFade:BOUNTY_FADE, crowd:CROWD, strength:scenario.strength, rifleDamage:RIFLE_DAMAGE, rifle:scenario.rifle.name,
     enemies:stats, grenades:{...GRENADE}, assaultArmor:{...ASSAULT_ARMOR}, protection:works.levels.map(level=>1-level.shelter),
     special:{...scenario.special,cooldown:SPECIAL_COOLDOWN}, healing:{song:"anthem",hpPerSecondPerBandLevel:1.2,automaticRecovery:false},
-    reservesPerLane:RESERVES,
     fort:scenario.fort?{cupola:{...fortress.CUPOLA},bertha:{hp:fortress.BERTHA.hp,hpPerWave:fortress.BERTHA.perWave,damage:fortress.BERTHA.damage,reload:fortress.BERTHA.spec.reload},companyCap:scenario.companyCap}:undefined,
     finalBoss:{hp:scenario.champion.hp, armor:scenario.champion.armor??.9, commandPost:scenario.champion.commandPost,
       brigadeInterval:scenario.champion.reinforcements?.interval, brigadeSize:scenario.champion.reinforcements?.men,
-      armoredBrigades:!!scenario.champion.reinforcements?.armored},
+      armoredBrigades:!!scenario.champion.reinforcements?.armored, brigadeArmor:scenario.champion.reinforcements?.armor},
     arms:weapons.map(({name,price,reload,damage,mechanic,splash,pellets,wave})=>({name,price,reload,damage,mechanic,splash,pellets,unlocks:wave}))});
   // How the field stands, for the report at the start and end of a wave.
   function muster() {
@@ -1002,7 +999,7 @@
       silenceBugle(enemy);
       const {type}=enemy, boss=type==="boss", champion=type==="champion";
       const fade=boss||champion?1:(1+BOUNTY_FADE*(state.wave-1))*(type==="gun"||type==="sniper"?1:CROWD);
-      const gold=Math.max(1,Math.round((PIECES[enemy.kind]?.gold??stats[type].gold)*(BOUNTY_BONUS[state.plan.modifier]||1)/fade));
+      const gold=Math.max(1,Math.round((PIECES[enemy.kind]?.gold??stats[type].gold)*(BOUNTY_BONUS[state.plan.modifier]||1)*(enemy.brigade?.25:1)/fade));
       state.gold+=gold; state.defeated++; state.waveDefeated++; report.bounty(gold);
       if (boss) message(`The ${scenario.commander} has fallen! +${gold} gold.`);
       if (champion) { message(`${scenario.champion.name} has fallen! +${gold} gold. Clear the field!`); state.shake=8; sound("clear"); }
@@ -1185,6 +1182,11 @@
       const reach=RIFLE_RANGE+(s.rampart?170:0);
       const targets=state.enemies.filter(e=>e.hp>0 && e.type!=="gun" && (e.x>pos.x-15 || e.hunting || e.x<walls.at(e.y)+100) && e.x-pos.x<reach && Math.abs(e.y-pos.y)<LANE_GAP*.45+GROUND.step);
       let nearest=targets.reduce((best,e)=>!best||e.x<best.x?e:best,null);
+      // Every third man keeps his sights on a general commanding from behind his men.
+      if (s.file%3===0 && !(nearest && Math.abs(nearest.x-pos.x)<meleeGap(nearest)+3)) {
+        const general=state.enemies.find(e=>e.hp>0&&e.type==="champion"&&scenario.champion.commandPost!==undefined&&e.x>pos.x&&e.x-pos.x<reach);
+        if (general) nearest=general;
+      }
       if (!nearest) continue;
       const gap=nearest.x-pos.x, side=gap<-12?-1:1;
       s.facing=side;
@@ -1268,37 +1270,48 @@
   function summon(e,dt) {
     const call=e.type==="champion"&&scenario.champion.reinforcements||SUMMONS[e.type];
     if (!call || e.x>W-60 || e.x<BELT_FROM) { e.summon=0; return false; }
-    const fixed=call.interval!==undefined;
-    if (fixed) e.muster-=dt;
     if (!e.summon) {
-      if (!fixed) e.muster-=dt;
-      if (e.muster>0 || e.calls>=call.times || !fixed&&state.enemies.length>220) return false;
-      // Keep fixed calls on their clock, including the windup and any frame overshoot.
-      if (fixed) e.muster+=call.interval;
+      e.muster-=dt;
+      if (e.muster>0 || e.calls>=call.times || state.enemies.length>220) return false;
       e.summon=SUMMON_TIME; sound("charge",{x:e.x});
     }
     const before=e.summon;
     e.summon-=dt; e.stance="summon";
     if (before>SUMMON_TIME/2 && e.summon<=SUMMON_TIME/2) gather(e,call);
-    if (e.summon<=0) { e.summon=0; if (!fixed) e.muster=rand(...call.wait)*(e.enraged?.7:1); }
+    if (e.summon<=0) { e.summon=0; e.muster=rand(...call.wait)*(e.enraged?.7:1); }
     return true;
   }
   function gather(e,call) {
-    const count=Math.round(rand(...call.men))+(e.enraged?2:0), turn=rand(0,Math.PI*2), champion=e.type==="champion";
-    const brigade=champion&&scenario.champion.commandPost!==undefined;
+    const champion=e.type==="champion", brigade=champion&&scenario.champion.commandPost!==undefined;
+    const count=Math.round(rand(...call.men))+(e.enraged?brigade?1:2:0), turn=rand(0,Math.PI*2);
     e.calls=(e.calls||0)+1;
     for (let i=0;i<count;i++) {
       const angle=turn+i/count*Math.PI*2, id=10000+state.summoned++;
-      const x=clamp(e.x+(brigade?rand(35,90):Math.cos(angle)*rand(38,75)), BELT_FROM, W+80);
-      const y=brigade?LANES[i%LANES.length]+rand(-20,20)+(scenario.camp?camp.drop(x):0):clamp(e.y+Math.sin(angle)*rand(22,48), ...FIELD);
-      let type=champion?i===0?"flag":i===1?"bugler":brigade&&i===2?"officer":call.armored?"armored":"infantry":"infantry";
+      const x=clamp(e.x+(brigade?rand(60,130):Math.cos(angle)*rand(38,75)), BELT_FROM, W+80);
+      const y=brigade?clamp(e.y-(e.drop||0)+rand(-45,45), ...FIELD)+(scenario.camp?camp.drop(x):0):clamp(e.y+Math.sin(angle)*rand(22,48), ...FIELD);
+      // Every other brigade brings a standard, a bugle or an officer in turn.
+      const leader=brigade&&i===0&&e.calls%2===1 ? ["flag","bugler","officer"][(e.calls>>1)%3] : null;
+      let type=brigade ? leader||(call.armored?"armored":"infantry") : champion?i===0?"flag":i===1?"bugler":call.armored?"armored":"infantry":"infantry";
       if (type==="flag" && armies[armyOf({id,type})].noStandards) type="infantry";
-      addEnemy(id,type,nearestLane(y),false,x,y);
-      state.enemies[state.enemies.length-1].appear=APPEAR;
-      if (scenario.camp) state.enemies[state.enemies.length-1].drop=camp.drop(x);
+      addEnemy(id,type,nearestLane(y-(scenario.camp?camp.drop(x):0)),false,x,y);
+      const man=state.enemies[state.enemies.length-1];
+      man.appear=APPEAR;
+      if (scenario.camp) man.drop=camp.drop(x);
+      // The brigade comes in at the run behind steel breastplates, and pays little for its dead.
+      if (brigade) Object.assign(man,{brigade:true,storm:true,armor:Math.min(man.armor,call.armor??1)});
       addEffect(x,y-4,"dust",7);
     }
-    if (e.type!=="officer") { message(`${champion?scenario.champion.name:`The ${scenario.commander}`} calls up more men!`); enemyCall(); }
+    if (e.type!=="officer"&&(!brigade||e.calls%8===1)) { message(`${champion?scenario.champion.name:`The ${scenario.commander}`} calls up more men!`); enemyCall(); }
+  }
+  // Behind his attack the general rides up and down the line, sending men forward all the while.
+  const PACING=45;
+  function command(e,dt) {
+    const call=scenario.champion.reinforcements, y=e.y-(e.drop||0);
+    if (y>=LANES[2]) e.beat=-1; else if (y<=LANES[0] || !e.beat) e.beat=1;
+    e.y+=e.beat*PACING*dt; e.lane=nearestLane(y); e.moving=true;
+    e.muster-=dt;
+    if (e.muster<=0) { e.muster+=call.interval; gather(e,call); }
+    if (e.muster>call.interval-.4) e.stance="summon";
   }
   // Men fighting hand to hand stand a bayonet's length apart; horsemen need more room.
   const meleeGap = e => (e.mounted?64:e.type==="boss"||e.type==="champion"?60:52)*figureSize();
@@ -1559,7 +1572,7 @@
         e.moving=false; e.atWall=false; e.stance=undefined; e.face=-1;
         const post=scenario.champion.commandPost;
         if (e.x>post) { e.x=Math.max(post,e.x-e.speed*dt); e.moving=true; }
-        else { e.x=post; summon(e,dt); }
+        else { e.x=post; command(e,dt); }
         continue;
       }
       let soldier=null, soldierX=-Infinity;
@@ -1658,7 +1671,6 @@
     const dead=state.soldiers.filter(s=>s.hp<=0);
     for (const s of dead) fallDead(s,soldierPosition(s),"friendly",defenderOf(s));
     state.soldiers=state.soldiers.filter(s=>s.hp>0);
-    for (const s of dead) state.lost[s.lane]++;
     loseGuns();
     if (state.officer && state.officer.hp<=0) {
       fallDead(state.officer,state.officer,"officer",bandArmy("officer")); state.officer=null;
@@ -1797,36 +1809,11 @@
     } catch (_) {}
     const bonus=90+10*Math.min(state.wave,FINAL_WAVE), final=state.wave===FINAL_WAVE;
     state.gold+=bonus; report.bonus(bonus); report.waveEnd("cleared",muster());
-    const relief=final?"":(scenario.camp?relieve():"")+reinforce();
-    state.lost=[0,0,0];
     state.wave++; state.phase="prep"; state.projectiles=[]; state.grenades=[]; state.barrage=[]; state.counter=[]; state.rapid=0; state.cover=newCover(state.works); sound("clear");
     state.plan=planAttack(state.wave,state.plan,scenario);
     if (final) return win();
     state.countdown=COUNTDOWN;
-    message(`${saved?"Wave cleared!":"Wave cleared, but the battle record could not be saved."} +${bonus} gold.${relief}`); sync();
-  }
-  function reinforce() {
-    let fresh=0;
-    for (let lane=0;lane<LANES.length;lane++) {
-      const count=Math.min(RESERVES,companyCap()-company(lane).length);
-      for (let i=0;i<count;i++) { enlist(lane,true); fresh++; }
-    }
-    report.recruited(fresh);
-    return fresh?` ${fresh} free reserves march up to the defenses.`:"";
-  }
-  // Stretcher-bearers bring half the fallen back; every fourth wave crews re-man empty nests.
-  function relieve() {
-    const tent=camp.TENTS.find(t=>t.kind==="medical"), reserves=state.wave%4===0 ? RESERVES : 0;
-    let returned=0;
-    for (let lane=0;lane<3;lane++) {
-      const room=()=>RECRUIT_CAP-state.soldiers.filter(s=>s.lane===lane).length;
-      const march=()=>{ enlist(lane); state.soldiers.at(-1).arrival={x:tent.x+rand(10,50), y:tent.y+rand(-10,20)}; };
-      for (let i=Math.ceil(state.lost[lane]/2);i>0&&room()>0;i--) { march(); returned++; }
-    }
-    let nests=0;
-    if (reserves) for (const b of state.branches.slice(0,camp.NESTS.length)) if (b.weapon===null) { mount(b,weapons.findIndex(w=>w.mechanic==="bullets")); nests++; }
-    report.recruited(returned);
-    return `${returned?` Stretcher-bearers bring back ${returned}.`:""}${nests?" Fresh MG 08 crews take the empty nests.":""}`;
+    message(`${saved?"Wave cleared!":"Wave cleared, but the battle record could not be saved."} +${bonus} gold.`); sync();
   }
   function win() {
     state.won=true; state.phase="victory"; state.aim.active=false;
@@ -2337,7 +2324,7 @@
     ctx.fillStyle="#4a2622";ctx.fillRect(x,y-4,width,13);ctx.fillStyle=e.enraged?"#e0633f":"#c23b30";ctx.fillRect(x,y-4,width*clamp(e.hp/e.maxHp,0,1),13);
     ctx.fillStyle="#d8d0bc";ctx.font="italic 12px Georgia";ctx.fillText(scenario.champion.title,W/2,y+23);
     if (special) { ctx.fillStyle="#ffb66a";ctx.fillText(`${special.name} · ${Math.ceil(Math.max(0,e.specialWait??special.first))}s`,W/2,y+40); }
-    else if (reinforcements) { ctx.fillStyle="#ffb66a";ctx.fillText(`${reinforcements.name} · ${Math.ceil(Math.max(0,e.muster))}s`,W/2,y+40); }
+    else if (reinforcements) { ctx.fillStyle="#ffb66a";ctx.fillText(`${reinforcements.name}s keep coming!`,W/2,y+40); }
     ctx.restore();
   }
   const darkness=document.createElement("canvas"); darkness.width=W/4; darkness.height=H/4;

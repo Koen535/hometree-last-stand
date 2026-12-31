@@ -170,52 +170,50 @@
       api.load("sevastopol"); api.addEnemy(1,"boss",0,false,1200,lanes[0]);
       check(api.enemyKind(api.state.enemies[0])==="flag","Other scenario's commander lost his standard.");
     });
-    test("Foch holds his close command post and sends armored brigades down all three lanes", () => {
+    test("Foch rides behind the obstacles sending armored men forward every second", () => {
       const s=api.state; s.wave=20;
-      api.addEnemy(1,"champion",1,true,880,lanes[1]);
+      api.addEnemy(1,"champion",1,true,1000,lanes[1]);
       const e=s.enemies[0];
       check(e.hp===24000,"Foch's HP changed.");
       api.damageEnemy(e,100);
       check(e.hp===23935,"Foch's existing protection changed.");
-      e.muster=0;
-      for(let i=0;i<14;i++)api.updateEnemies(.1);
+      e.muster=0; api.updateEnemies(.01);
       const brigade=s.enemies.filter(o=>o!==e);
-      check(e.x===880&&brigade.length>=6&&brigade.length<=9,"Foch did not hold his close post and call a balanced brigade.");
-      check(new Set(brigade.map(o=>o.lane)).size===3&&brigade.some(o=>o.type==="officer"),"Brigade omitted lanes or its officer.");
-      const armored=brigade.filter(o=>o.type==="armored");
-      check(armored.length===brigade.length-3&&new Set(armored.map(o=>o.lane)).size===3,"Foch's brigade lacks armored infantry in every lane.");
-      const man=armored[0], hp=man.hp; api.damageEnemy(man,100);
-      check(hp>150&&Math.abs(hp-man.hp-75)<.001,"Brigade infantry lost their armored HP or 25% protection.");
+      check(e.x===1000&&brigade.length>=2&&brigade.length<=3,"Foch did not hold his post and send a brigade at once.");
+      check(brigade.every(o=>o.x>e.x+40&&o.brigade&&o.storm),"Brigade did not spawn behind him and charge.");
+      const man=brigade.find(o=>o.type==="armored"), hp=man.hp; api.damageEnemy(man,100);
+      check(hp>130&&Math.abs(hp-man.hp-60)<.001,"Brigade infantry lost their armored HP or 40% protection.");
+      const gold=s.gold; api.damageEnemy(man,100000);
+      check(s.gold-gold<=2,"Brigade men paid a full bounty.");
       api.bossSpecial(e,100); api.draw();
       check(!s.counter.length,"Foch still launched an artillery special.");
     });
-    test("Foch calls repeated brigades until killed and never duels the defenders", () => {
-      const s=api.state; s.wave=20;
-      const victim=s.soldiers[0], pos=api.positionOf(victim);
-      victim.hp=victim.maxHp=1000;
-      api.addEnemy(1,"champion",0,true,pos.x+64*win.HometreeGround.figure-4,pos.y);
-      const e=s.enemies[0]; e.attack=0; e.muster=100;
-      api.updateEnemies(.01);
-      check(victim.hp===1000&&e.x===880,"Foch attacked a defender instead of returning to his command post.");
-      for(let brigade=0;brigade<6;brigade++) {
-        s.enemies=[e]; e.muster=0; e.summon=0;
-        for(let i=0;i<14;i++)api.updateEnemies(.1);
-        check(e.calls===brigade+1&&s.enemies.length>=7&&s.enemies.length<=10,"Foch stopped sending balanced brigades.");
+    test("Foch paces up and down and keeps calling men every second until killed", () => {
+      const s=api.state; s.wave=20; api.startWave(); s.enemies=[];
+      api.addEnemy(1,"champion",0,true,1000,lanes[0]); const e=s.enemies[0]; e.muster=0;
+      let low=Infinity, high=-Infinity; const calls=[];
+      for(let i=0;i<1500;i++) {
+        s.enemies=[e]; const before=e.calls||0;
+        api.updateEnemies(.01);
+        low=Math.min(low,e.y-(e.drop||0)); high=Math.max(high,e.y-(e.drop||0));
+        if(e.calls>before)calls.push((i+1)*.01);
       }
-      s.enemies=[e]; e.hp=e.maxHp/2-1; e.muster=0; e.summon=0;
-      for(let i=0;i<14;i++)api.updateEnemies(.1);
-      check(e.enraged&&s.enemies.length>=9&&s.enemies.length<=12&&e.muster<3,"Wounded Foch did not send a larger armored brigade.");
+      check(e.x===1000&&low<=lanes[0]+1&&high>=lanes[2]-1,"Foch did not ride across all three lanes.");
+      check((calls.length===15||calls.length===16)&&calls[0]<=.02&&calls.every((t,i)=>i<2||Math.abs(t-calls[i-1]-1)<.02),`Foch did not call a brigade every second: ${calls.length} ${calls.slice(0,4)}`);
       api.damageEnemy(e,100000); s.enemies=[e]; const summoned=s.summoned;
       for(let i=0;i<50;i++)api.updateEnemies(.1);
       check(s.summoned===summoned,"Foch kept summoning after he died.");
+      api.clearWave();
+      const report=JSON.parse(win.localStorage.getItem("last-stand-reports")).at(-1);
+      check(report.balance.finalBoss.commandPost===1000&&report.balance.finalBoss.brigadeInterval===1&&report.balance.finalBoss.brigadeArmor===.6,"Report omitted Foch's post or brigade tuning.");
     });
-    test("Both full middle-company ranks can fire at Foch and hit him at his close post", () => {
+    test("Both full middle-company ranks can fire at Foch and hit him at his post", () => {
       const s=api.state; s.wave=20; s.plan.modifier=null; api.startWave(); s.enemies=[];
       s.soldiers=s.soldiers.filter(d=>d.lane===1);
       while(s.soldiers.length<16)api.enlist(1);
       s.spawned=0; s.plan.roster=[{type:"champion",lane:1,mounted:true}]; s.quota=1;
       api.spawnEnemy(); const e=s.enemies[0];
-      check(e.x===880&&e.muster===0&&e.appear>0,"Foch entered out of range or delayed his first brigade.");
+      check(e.x===1000&&e.muster===0&&e.appear>0,"Foch entered out of range or delayed his first brigade.");
       e.muster=100; api.updateEnemies(.01);
       const company=[...s.soldiers];
       for(const man of company) {
@@ -226,39 +224,19 @@
         check(e.hp<e.maxHp,`Rank ${man.row}, file ${man.file} cannot hit Foch.`);
       }
       s.soldiers=company;
+      const near=s.soldiers.find(d=>d.file%3===0), pos=api.positionOf(near);
+      api.addEnemy(2,"infantry",1,false,pos.x+200,pos.y);
+      s.soldiers=[near]; s.projectiles=[]; near.reload=0;
+      api.updateSoldiers(.01);
+      check(Math.abs(s.projectiles[0].vy/s.projectiles[0].vx-(e.y-21*win.HometreeGround.figure-(pos.y-(near.row?37:24)*win.HometreeGround.figure))/(e.x-pos.x-12))<.02,"Marked riflemen ignored Foch behind his brigade.");
+      s.soldiers=company;
     });
-    test("Foch's armored brigades spawn every three seconds even when wounded or crowded", () => {
-      const s=api.state; s.wave=20;
-      api.startWave(); s.enemies=[];
-      api.addEnemy(1,"champion",1,true,880,lanes[1]); const e=s.enemies[0]; e.muster=0;
-      const calls=[];
-      for(let i=0;i<2400;i++) {
-        s.enemies=[e]; const before=e.calls||0;
-        if(i===630) {
-          const timer={muster:e.muster,summon:e.summon,calls:e.calls};
-          api.togglePause(); api.update(5);
-          check(e.muster===timer.muster&&e.summon===timer.summon&&e.calls===timer.calls,"Foch's fixed brigade clock advanced during pause.");
-          api.togglePause();
-        }
-        if(i===1050)e.hp=e.maxHp/2-1;
-        api.updateEnemies(.01);
-        if(e.calls>before)calls.push((i+1)*.01);
-      }
-      check(calls.length===8&&calls[0]<=.61,"Foch delayed the first brigade or skipped a three-second call.");
-      for(let i=1;i<calls.length;i++)check(Math.abs(calls[i]-calls[i-1]-3)<=.011,"Foch's brigade cadence drifted or changed when wounded.");
-      s.enemies=Array.from({length:221},()=>({hp:100})); e.muster=0; e.summon=0;
-      const before=e.calls; for(let i=0;i<130;i++)api.summon(e,.01);
-      check(e.calls===before+1,"A crowded assault stopped Foch's armored brigade.");
-      const man=s.enemies.find(d=>d.type==="armored"); api.damageEnemy(man,100000);
-      api.clearWave();
-      const report=JSON.parse(win.localStorage.getItem("last-stand-reports")).at(-1);
-      check(report.balance.finalBoss.commandPost===e.x&&report.balance.finalBoss.brigadeInterval===3&&report.balance.finalBoss.armoredBrigades,"Report omitted Foch's actual post or brigade tuning.");
-      check(report.detail[0].enemyClasses.armored.deaths===1,"Armored brigade damage was not attributed to the armored class.");
+    test("Foch's clock does not disable other commanders' crowd safeguard", () => {
       api.load("miyako"); const other=api.state; api.addEnemy(1,"boss",1,false,1000,lanes[1]);
       const commander=other.enemies[0]; commander.muster=0;
       other.enemies=Array.from({length:221},()=>({hp:100}));
       api.summon(commander,1);
-      check(!commander.calls&&!commander.summon,"Foch's fixed clock disabled other commanders' crowd safeguard.");
+      check(!commander.calls&&!commander.summon,"Commanders summon through crowds.");
     });
     test("Bosses and commanders clutch their chest, with mounted leaders falling separately from their horses", () => {
       const canvas=win.document.createElement("canvas"); canvas.width=400; canvas.height=500;
@@ -689,22 +667,17 @@
         check(wounded.every(d=>d.hp===23)&&s.health===37,`${id} healed without musicians.`);
       }
     });
-    test("Every scenario receives free marching reserves between waves without healing or exceeding company strength", () => {
+    test("No scenario hands out free soldiers between waves", () => {
       for(const scenario of api.scenarios) {
         api.load(scenario.id); const s=api.state; s.countdown=0;
         const survivor=s.soldiers[0]; survivor.hp=23;
-        api.startWave(); const gold=s.gold; api.clearWave();
-        const fresh=s.soldiers.filter(d=>d!==survivor&&d.arrival);
-        check(fresh.length===6&&[0,1,2].every(lane=>fresh.filter(d=>d.lane===lane).length===2),`${scenario.id} did not receive two free reserves per lane.`);
-        check(s.gold===gold+100&&survivor.hp===23,"Free reserves cost gold or healed an existing defender.");
-        check(fresh.every(d=>d.arrival.x<api.positionOf({...d,arrival:null}).x),"Reserves did not start behind their defensive positions.");
-        const origins=fresh.map(d=>d.arrival.x); api.update(.1);
-        check(fresh.every((d,i)=>!d.arrival||d.arrival.x>origins[i]),"Free reserves did not march forward.");
-        for(let wave=0;wave<8;wave++){api.startWave();api.clearWave();}
-        check([0,1,2].every(lane=>s.soldiers.filter(d=>d.lane===lane&&!d.rampart).length===(scenario.companyCap||16)),"Reserves exceeded company strength or failed to fill it.");
-        const saved=JSON.parse(win.localStorage.getItem("last-stand-reports")).at(-1);
-        check(saved.detail[1].recruitedBefore===6&&saved.balance.reservesPerLane===2,"Free reserves are missing from preparation or balance stats.");
+        for(const gun of s.branches.filter(b=>b.weapon!==null)) gun.weapon=null;
+        api.startWave(); s.soldiers=[survivor]; const gold=s.gold; api.clearWave();
+        for(let wave=0;wave<4;wave++){api.startWave();api.clearWave();}
+        check(s.soldiers.length===1&&s.soldiers[0]===survivor&&survivor.hp===23,`${scenario.id} still received free soldiers.`);
+        check(s.branches.every(b=>b.weapon===null)&&s.gold>gold,`${scenario.id} still received free gun crews.`);
       }
+      api.load("morhange"); check(api.state.soldiers.length===6,"The opening six riflemen are missing.");
     });
     test("Only a live deployed healing band restores living personnel, guns and fort, including preparation", () => {
       const s=api.state; s.gold=2000; api.deployHero(); api.callGuard(); api.hireBand(); api.update(10);
@@ -724,17 +697,17 @@
     });
     test("Obstacle rows follow every defense, with continuous contours around Miyako's guns", () => {
       for(const scenario of api.scenarios) {
-        api.load(scenario.id); api.state.works=[4,4,4];
+        api.load(scenario.id); api.state.works=[5,5,5];
         for(let lane=0;lane<3;lane++)for(const offset of [-24,0,24]) {
           const y=lanes[lane]+offset, wall=712+(scenario.ship?(y-lanes[1])*.15:offset*3.4/win.HometreeGround.step);
-          const first=api.beltX(y,lane,1), second=api.beltX(y,lane,2);
-          check(first-wall>=60&&Math.abs(second-first-90)<.001,`${scenario.id} obstacle rows do not follow their defensive line.`);
-          check(Math.abs(api.slowFrom({y,type:"infantry"})-second-20)<.001,`${scenario.id} obstacle slowing differs from its contour.`);
+          const first=api.beltX(y,lane,1), second=api.beltX(y,lane,2), third=api.beltX(y,lane,3);
+          check(first-wall>=60&&Math.abs(second-first-90)<.001&&Math.abs(third-second-90)<.001,`${scenario.id} obstacle rows do not follow their defensive line.`);
+          check(Math.abs(api.slowFrom({y,type:"infantry"})-third-20)<.001,`${scenario.id} obstacle slowing differs from its contour.`);
         }
       }
       for(const id of ["morhange","miyako"]) {
         api.load(id); const s=api.state, ground=win.HometreeGround, stakes=ground.handset?11:7;
-        s.works=[4,4,4]; s.cover=[1500,1500,1500];
+        s.works=[5,5,5]; s.cover=[1500,1500,1500];
         const recorded=[], works=win.HometreeWorks, paint=works.drawBelt;
         works.drawBelt=(c,id,x,y)=>recorded.push({x,y});
         try { for(const actor of api.coverActors()) actor.draw(); } finally { works.drawBelt=paint; }
@@ -743,7 +716,7 @@
           return {from:index?(lanes[index-1]+lane)/2:lane-half*.9,to:index<2?(lane+lanes[index+1])/2:Math.min(660,lane+half*.7)};
         });
         const counts=frontages.map(({from,to})=>id==="miyako"?Math.ceil((to-from)/13):stakes);
-        check(recorded.length===counts.reduce((t,n)=>t+n*2,0),`${id} did not render both continuous obstacle rows.`);
+        check(recorded.length===counts.reduce((t,n)=>t+n*3,0),`${id} did not render all three continuous obstacle rows.`);
         const posts=id==="morhange"?win.HometreeCamp.NESTS:s.branches.filter(g=>g.x>500).map(g=>[g.x,g.y]);
         let offset=0;
         for(let lane=0;lane<3;lane++) {
@@ -751,15 +724,15 @@
           for(let i=0;i<count;i++) {
             const y=id==="miyako"?from+(i+.5)*(to-from)/count:lanes[lane]+(-5+i*10/(count-1))*ground.step;
             const wall=712+(id==="miyako"?(y-lanes[1])*.15:(y-lanes[lane])*3.4/ground.step);
-            const inner=recorded[offset+i], outer=recorded[offset+count+i];
+            const inner=recorded[offset+i], outer=recorded[offset+count+i], farthest=recorded[offset+2*count+i];
             check(inner.x-wall>=60,`${id} obstacle intersects the trench.`);
-            check(Math.abs(outer.x-inner.x-90)<.001,`${id} second row does not follow the first row's shape.`);
+            check(Math.abs(outer.x-inner.x-90)<.001&&Math.abs(farthest.x-outer.x-90)<.001,`${id} later rows do not follow the first row's shape.`);
             for(const [x,py] of posts)if(Math.abs(py-y)<40*ground.gun)
               check(inner.x-x-48*ground.gun>=20*ground.figure,`${id} obstacle cuts through the gun's defensive works.`);
             const sapper={x:inner.x,y,type:"sapper"};
-            check(Math.abs(api.slowFrom(sapper)-outer.x-20)<.001,`${id} obstacle slowing does not follow its placement.`);
+            check(Math.abs(api.slowFrom(sapper)-farthest.x-20)<.001,`${id} obstacle slowing does not follow its placement.`);
           }
-          offset+=count*2;
+          offset+=count*3;
         }
       }
     });

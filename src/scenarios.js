@@ -475,7 +475,7 @@ window.HometreeScenarios = (() => {
       commanderSidearm:"revolver",
       champion:{name:"General Ferdinand Foch", title:"Commander of the French XX Corps", army:"french14", hp:24000, mounted:true,
         speed:42, armor:.65, melee:180, reload:.85, siege:24,
-        commandPost:880, reinforcements:{name:"XX Corps armored brigade", men:[6,9], interval:3, armored:true, times:Infinity},
+        commandPost:1000, reinforcements:{name:"XX Corps armored brigade", men:[2,3], interval:1, armored:true, armor:.6, times:Infinity},
         look:{coat:"#23304e", trim:"#e2c064", horse:"#d9d4c8", cavalry:"#23304e", beard:"#d8d5cc", mounted:"kepi", cuirass:false}}
     },
     {

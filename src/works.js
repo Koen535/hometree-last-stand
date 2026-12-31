@@ -1,4 +1,4 @@
-// The works in front of each company: a breastwork, raised twice, and two obstacle belts.
+// The works in front of each company: a breastwork, raised twice, and three obstacle belts.
 window.HometreeWorks = (() => {
   "use strict";
 
@@ -6,8 +6,8 @@ window.HometreeWorks = (() => {
   // What the breastwork takes before it is shot away, and how much enemy rifle and shell damage reaches the men behind it.
   // There is none until the first is built; after the second the levels add belts, not protection.
   const low = {hp:1500, shelter:.7}, strong = {hp:1500, shelter:.5};
-  const levels = [{hp:0, shelter:1}, low, strong, strong, strong], walls = 2;
-  const costs = [120, 180, 260, 340];
+  const levels = [{hp:0, shelter:1}, low, strong, strong, strong, strong], walls = 2;
+  const costs = [120, 180, 260, 340, 480];
   // For each scenario: the first breastwork, the strengthened one and the belt, each [drawing, name].
   const plans = {
     hometree:[["logs", "Log barricade"], ["palisade", "Timber palisade"], ["stakes", "Sharpened stakes"]],
@@ -38,7 +38,7 @@ window.HometreeWorks = (() => {
   function upgrade(id, level) {
     if (level >= costs.length) return null;
     const row = level + 1 - walls, name = plan(id)[Math.min(level, walls)][1];
-    return {name:row > 1 ? `Second line: ${name}` : name, cost:costs[level],
+    return {name:row > 1 ? `${row > 2 ? "Third" : "Second"} line: ${name}` : name, cost:costs[level],
       detail:row > 0 ? `obstacle row ${row} of ${costs.length - walls}: attackers slow down farther out` : `rifle and shell damage to this company −${cut(level + 1)}%`};
   }
 
