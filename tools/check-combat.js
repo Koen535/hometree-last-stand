@@ -16,11 +16,11 @@
     };` + source.replace(end, `reset();window.combatCheck={
     load, mount, addEnemy, enemyKind, positionOf, staffWeapon, openFire, storm, wander, updateEnemies,
     updateSoldiers, rollInHowitzers, spawnEnemy, updateGun, enemyPark, armyOf, PIECES, COUNTER, lobCounter, counterLands, updateCounter,
-    damageBalloon, updateBalloon, clearWave, deployHero, callGuard, draw,
+    damageBalloon, updateBalloon, clearWave, deployHero, callGuard, draw, paintBody,
     bossSpecial, damageEnemy, updateProjectiles, update, togglePause, scenarios,
     throwBombs, flyGrenade, rowsIn, slowFrom, beltX, coverActors, soft, harm, shelter,
     win, holdOn, hireBand, updateMusic, setIn, summon, startWave,
-    enemyShot, fireGun, shellLands, hurt, batter, damageFort,
+    enemyShot, fireGun, shellLands, hurt, batter, damageFort, useSpecial, updateSupport, phone,
     get state(){return state;}
   };`);
   const iframe = document.createElement("iframe");
@@ -373,24 +373,30 @@
       check(Math.abs(1000-victim.hp-3*oldWound)<.001,"Grenade personnel damage is not exactly tripled.");
       check(Math.abs(1000-s.cover[victim.lane]-3*oldWorks)<.001,"Grenade works damage is not exactly tripled.");
     });
-    test("Commanders and cuirassiers drop the same regular-sized sword", () => {
+    test("Commanders, officers and cuirassiers keep the thin regular sword in their death equipment", () => {
       const s=api.state;
       api.addEnemy(1,"cavalry",0,true,1200,lanes[0]); api.damageEnemy(s.enemies[0],10000);
       const cavalry=s.fx.bodies.find(b=>b.part==="item"&&b.item==="sword");
       const before=s.fx.bodies.length;
       api.addEnemy(2,"boss",0,false,1200,lanes[0]); api.damageEnemy(s.enemies.at(-1),10000);
       const colonel=s.fx.bodies.slice(before).find(b=>b.part==="item"&&b.item==="sword");
-      check(cavalry&&colonel,"Fallen sword equipment is missing.");
+      const after=s.fx.bodies.length;
+      api.addEnemy(3,"officer",0,false,1200,lanes[0]); api.damageEnemy(s.enemies.at(-1),10000);
+      const officer=s.fx.bodies.slice(after).find(b=>b.part==="item"&&b.item==="sword");
+      check(cavalry&&colonel&&officer,"Fallen sword equipment is missing.");
+      check([cavalry,colonel,officer].every(b=>b.weapon==="regularSword"),"A fallen unit lost its regular-sword identity.");
       const canvas=win.document.createElement("canvas"); canvas.width=200; canvas.height=100;
       const ctx=canvas.getContext("2d",{willReadFrequently:true});
-      const span=body=>{
+      const span=(body,scale=1)=>{
         ctx.clearRect(0,0,200,100); ctx.save(); ctx.translate(80,50);
-        win.HometreeUniforms.drawDropped(ctx,body,body.army); ctx.restore();
+        api.paintBody(ctx,{...body,scale,z:0,rot:0},0,0); ctx.restore();
         const pixels=ctx.getImageData(0,0,200,100).data; let left=200,right=0;
         for(let y=0;y<100;y++)for(let x=0;x<200;x++)if(pixels[(y*200+x)*4+3]){left=Math.min(left,x);right=Math.max(right,x);}
         return right-left;
       };
-      check(span(cavalry)===span(colonel)&&span(colonel)<=38,"Commander or cuirassier dropped an oversized sword.");
+      check(span(cavalry)===span(colonel)&&span(officer)===span(colonel)&&span(colonel)<=35,"Commander, officer or cuirassier dropped the broad sword design.");
+      check(colonel.scale===1.45&&cavalry.scale===1&&officer.scale===1,"Dropped swords do not retain their owners' sizes.");
+      check(Math.abs(span(colonel,colonel.scale)/span(cavalry,cavalry.scale)-1.45)<.08,"Commander sword is not a scaled version of the regular blade.");
     });
     test("Officers signal with a steel sword, without the white ball on its tip", () => {
       const canvas=win.document.createElement("canvas"); canvas.width=300; canvas.height=300;
@@ -473,6 +479,10 @@
         api.addEnemy(3,"infantry",0,false,1300,lanes[0]); const e=s.enemies.at(-1); e.hp=50;
         api.damageEnemy(e,1000,"melee",1,source);
       }
+      api.addEnemy(4,"infantry",0,false,1200,lanes[0]);
+      s.enemies.at(-1).hp=200; api.useSpecial();
+      for(const shell of s.barrage) Object.assign(shell,{x:1200,y:lanes[0]-20,t:0});
+      api.updateSupport(.01);
       api.clearWave(); saved=JSON.parse(win.localStorage.getItem("last-stand-reports")).at(-1);
       for(const role of ["hero","bodyguard","riflemen"]) {
         check(Math.abs(saved.summary.defenderRoles[role].damage-first.defenderRoles[role].damage-50)<.11,`${role} totals lost a wave or counted overkill damage.`);
@@ -486,9 +496,99 @@
       try {
         win.HometreeStats.saveMatch();
         check(JSON.stringify(exported.summary.defenderRoles)===JSON.stringify(saved.summary.defenderRoles)&&exported.detail.length===2,"Downloaded stats omitted role damage or wave detail.");
+        check(exported.summary.enemyClasses.infantry.damageTaken>0&&exported.summary.defenderRoles.hero.targets.infantry.damage>0&&Object.values(exported.summary.specialAttacks)[0]?.directDamage===200,"Downloaded stats omitted received damage, target matrices or special damage.");
         win.HometreeStats.saveAll();
-        check(exported.some(r=>r.id==="legacy")&&exported.at(-1).summary.defenderRoles.hero.damage>0,"All-reports export lost legacy or new damage data.");
+        check(exported.some(r=>r.id==="legacy")&&exported.at(-1).summary.defenderRoles.hero.targets.infantry.damage>0&&Object.values(exported.at(-1).summary.specialAttacks)[0]?.directDamage===200,"All-reports export lost legacy or new damage data.");
       } finally { win.File=NativeFile; win.HTMLAnchorElement.prototype.click=click; }
+    });
+    test("Raw damage and source/class proportions include commanders, heroes and bodyguards without overkill", () => {
+      const s=api.state, hero=api.scenarios.find(c=>c.id==="morhange").hero.name;
+      api.startWave(); s.enemies=[];
+      const victim=s.soldiers[0]; api.hurt(victim,35,"Enemy blades","commander"); api.damageFort(7,"Enemy blades","finalBoss");
+      const target=(type,hp,armor=1,extra={})=>{
+        api.addEnemy(s.enemies.length+1,type,0,type==="cavalry",1300,lanes[0]);
+        return Object.assign(s.enemies.at(-1),{hp,maxHp:hp,armor,...extra});
+      };
+      let e=target("infantry",100);
+      for(const [source,damage] of [[hero,30],["Bodyguard",20],["Riflemen",10],["Riflemen bayonets",1000]]) api.damageEnemy(e,damage,"melee",1,source);
+      e=target("infantry",100,.6,{light:true}); api.damageEnemy(e,50,"bullet",1,hero); api.damageEnemy(e,20,"bullet",1,"Bodyguard");
+      api.damageEnemy(target("cavalry",50),1000,"bullet",1,"Riflemen");
+      api.damageEnemy(target("boss",80),1000,"bullet",1,hero);
+      api.damageEnemy(target("champion",90,.65),1000,"bullet",1,"Bodyguard");
+      api.clearWave();
+      const saved=JSON.parse(win.localStorage.getItem("last-stand-reports")).at(-1), report=saved.summary, raw=saved.detail[0];
+      for(const [name,damage] of [["infantry",100],["lightInfantry",42],["cavalry",50],["commander",80],["finalBoss",90]]) {
+        check(report.enemyClasses[name].damageTaken===damage,`${name} received damage is wrong.`);
+      }
+      check(report.damageTotal===362&&Object.values(report.enemyClasses).reduce((t,c)=>t+c.damageTaken,0)===362,"Received damage was omitted or counted twice.");
+      check(report.enemyClasses.commander.damage===35&&report.enemyClasses.commander.damageDealtSharePct===100&&report.enemyClasses.finalBoss.fortDamage===7&&report.enemyClasses.finalBoss.fortDamageSharePct===100,"Commander damage or separate fort denominator is wrong.");
+      check(report.defenderRoles.hero.damage===140&&report.defenderRoles.bodyguard.damage===122&&report.defenderRoles.riflemen.damage===100,"Defender role damage is wrong.");
+      const targets=report.defenderRoles.hero.targets;
+      check(targets.infantry.damage===30&&targets.infantry.classSharePct===30&&targets.infantry.sourceSharePct===21.4,"Hero source/class percentages use the wrong denominator.");
+      check(report.defenderRoles.bodyguard.targets.lightInfantry.classSharePct===28.6,"Bodyguard class damage share is wrong.");
+      check(report.units.find(u=>u.name===hero).targets.commander.classSharePct===100&&report.waves[0].damageBySource[hero].targets.commander.damage===80,"Source or per-wave target matrices are missing.");
+      check(raw.dealt[hero].targets.commander.damage===80&&!Object.hasOwn(raw.dealt[hero].targets.commander,"classSharePct"),"Raw damage was replaced with summary percentages.");
+      check(raw.enemyClasses.infantry.deaths===1&&raw.enemyClasses.infantry.hitsTaken===4,"Received hit/death counts are wrong.");
+    });
+    test("All special modes reset after 20 seconds and track direct or assisted damage without double counting", () => {
+      const random=win.Math.random; win.Math.random=()=>.5;
+      try { for(const id of ["hometree","alamo","morhange"]) {
+        api.load(id); const s=api.state, special=api.scenarios.find(c=>c.id===id).special;
+        s.gold=2000; api.deployHero(); api.callGuard(); api.update(10); api.startWave(); s.enemies=[]; s.officer=null;
+        api.addEnemy(1,"infantry",1,false,special.kind==="charge"?750:980,lanes[1]);
+        const e=s.enemies[0]; e.hp=e.maxHp=10000; e.armor=1;
+        const soldier=s.soldiers[0]; soldier.hp=23;
+        const hit=()=>{
+          api.useSpecial();
+          if(special.kind==="rapid") {
+            api.updateSoldiers(3);
+            check(s.projectiles.some(p=>p.source==="Bodyguard"&&p.specialAttack?.assisted)&&s.projectiles.some(p=>p.source==="Riflemen"&&p.specialAttack?.assisted),"Rapid-fire projectile attribution is missing.");
+            check(s.projectiles.filter(p=>p.source!== "Bodyguard"&&p.source!=="Riflemen").every(p=>!p.specialAttack),"Rapid fire incorrectly credited the hero.");
+            for(let i=0;i<40;i++)api.updateProjectiles(.05);
+          } else if(special.kind==="barrage") {
+            for(const shell of s.barrage) Object.assign(shell,{x:e.x,y:e.y-20,t:0});
+          }
+        };
+        hit(); api.useSpecial(); check(s.special===20,"Special cooldown is not exactly 20 seconds.");
+        check(soldier.hp===23,"The special order healed a defender.");
+        api.updateSupport(10); check(s.special===10,"Special cooldown did not advance.");
+        api.updateSupport(10); check(s.special===0,"Special is not ready after 20 seconds.");
+        hit(); api.updateSupport(.01); api.clearWave();
+        const saved=JSON.parse(win.localStorage.getItem("last-stand-reports")).at(-1), entry=saved.summary.specialAttacks[special.name], raw=saved.detail[0];
+        check(entry?.uses===2&&entry.damage>0&&entry.targets.infantry.damage===entry.damage,"Special uses, damage or target classes were not saved.");
+        check(saved.balance.special.cooldown===20,"Cooldown is missing from the balance snapshot.");
+        check(saved.summary.damageTotal===Math.round(Object.values(raw.dealt).reduce((t,c)=>t+c.damage,0)),"Special damage was added to player total twice.");
+        if(special.kind==="rapid") {
+          check(entry.directDamage===0&&Math.abs(raw.specialAttacks[special.name].assistedDamage-raw.dealt.Riflemen.damage-raw.dealt.Bodyguard.damage)<.001&&Math.abs(entry.assistedDamage-raw.specialAttacks[special.name].assistedDamage)<.11,"Rapid fire damage is not labeled as assisted.");
+        } else check(entry.assistedDamage===0&&entry.directDamage===entry.damage,"Direct special damage was mislabeled.");
+      } } finally { win.Math.random=random; }
+    });
+    test("Personnel, guns and fort retain their wounds across waves without automatic recovery", () => {
+      for(const id of ["hometree","morhange","miyako"]) {
+        api.load(id); const s=api.state; s.gold=2000; api.deployHero(); api.callGuard(); api.update(10);
+        const wounded=[s.soldiers[0],s.officer,s.hero,s.guard[0],s.branches.find(b=>b.weapon!==null&&b.hp>0)].filter(Boolean);
+        for(const d of wounded)d.hp=23;
+        s.health=37; api.startWave(); api.clearWave(); api.startWave();
+        check(wounded.every(d=>d.hp===23)&&s.health===37,`${id} healed units or repaired the fort between waves.`);
+        s.band.tune="anthem"; api.update(.1);
+        check(wounded.every(d=>d.hp===23)&&s.health===37,`${id} healed without musicians.`);
+      }
+    });
+    test("Only a live deployed healing band restores living personnel, guns and fort, including preparation", () => {
+      const s=api.state; s.gold=2000; api.deployHero(); api.callGuard(); api.hireBand(); api.update(10);
+      const gun=s.branches.find(b=>b.weapon!==null&&b.hp>0), man=s.soldiers[0], hero=s.hero, guard=s.guard[0], dead=s.guard[1];
+      check(gun&&dead,"Healing test needs a gun and bodyguards.");
+      man.hp=23; hero.hp=41; guard.hp=27; dead.hp=0; gun.hp=gun.maxHp-.5; s.health=99.5;
+      const wounded=[man,hero,guard,dead,gun], before=wounded.map(d=>d.hp);
+      for(const tune of ["rest","march"]) { s.band.tune=tune; api.update(1); check(wounded.every((d,i)=>d.hp===before[i])&&s.health===99.5,"A non-healing song restored HP."); }
+      s.band.tune="anthem"; api.togglePause(); api.update(1);
+      check(wounded.every((d,i)=>d.hp===before[i])&&s.health===99.5,"Band healed during pause.");
+      api.togglePause(); api.update(1);
+      check(Math.abs(man.hp-24.2)<.001&&Math.abs(hero.hp-42.2)<.001&&Math.abs(guard.hp-28.2)<.001,"Healing band did not restore personnel in preparation.");
+      check(dead.hp===0&&gun.hp===gun.maxHp&&s.health===100,"Healing revived the dead or exceeded maximum HP.");
+      api.startWave(); api.update(.5); check(Math.abs(man.hp-24.8)<.001,"Battle healing is missing or applied twice.");
+      for(const m of s.band.men)if(["drummer","bugler","piper"].includes(m.kind))m.hp=0;
+      const stopped=man.hp; api.update(.5); check(man.hp===stopped,"Dead musicians still heal the defenders.");
     });
     test("Obstacle rows follow every defense, with continuous contours around Miyako's guns", () => {
       for(const scenario of api.scenarios) {
@@ -619,6 +719,20 @@
       check(api.state.time>0 && win.document.getElementById("pause").getAttribute("aria-pressed")==="false","New battle remained manually paused.");
       win.HometreeGame.pause(true); api.load("morhange"); win.HometreeGame.pause(false);
       check(!win.document.getElementById("pause").disabled,"Pause button remained disabled after leaving the map.");
+    });
+    test("Touch-layout pause toggles Play and freezes combat without a middle-screen menu", () => {
+      const descriptor=Object.getOwnPropertyDescriptor(api.phone,"matches");
+      Object.defineProperty(api.phone,"matches",{value:true,configurable:true});
+      try {
+        const s=api.state; api.startWave(); win.document.getElementById("menu").classList.add("hidden");
+        const button=win.document.getElementById("pause"), before={time:s.time,clock:s.clock,special:s.special};
+        const tap=()=>button.dispatchEvent(new win.PointerEvent("click",{bubbles:true,pointerType:"touch"}));
+        tap(); api.update(1);
+        check(button.textContent==="▶"&&!button.disabled&&s.time===before.time&&s.clock===before.clock&&s.special===before.special,"Touch pause did not freeze the battle or switch to Play.");
+        check(!win.document.querySelector(".overlay:not(.hidden), .war-menu:not(.hidden), .branch-menu:not(.hidden)"),"Touch pause opened a menu in front of the battlefield.");
+        tap(); api.update(.01);
+        check(button.textContent==="Ⅱ"&&s.time>before.time&&button.getAttribute("aria-pressed")==="false","Touch Play did not resume the game.");
+      } finally { if(descriptor)Object.defineProperty(api.phone,"matches",descriptor);else delete api.phone.matches; }
     });
     return {passed:passed.length, tests:passed};
   } finally {

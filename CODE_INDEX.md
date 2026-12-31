@@ -25,7 +25,7 @@ there is no package manifest or bundled build.
 | [camp.js](src/camp.js) | Morhange hill/camp geometry, gun pits, nests, animated horses and balloon artwork. `NESTS` (~13), `PITS` (~14), `HORSES` (~17), `balloon`, `mark`, `STATION` (~226). |
 | [ship.js](src/ship.js) | Miyako Bay deck, raised foredeck/stern, water and ship scenery. `scenery` (~169), `HEIGHT`, `RAIL`. Boarding rules live in `game.js`. |
 | [audio.js](src/audio.js) | Playback, ambience, music, enabling sound and failure notification. `play`, `ambience`, `music`, `setEnabled`, `onFail`. |
-| [stats.js](src/stats.js) | Local-storage reports and JSON exports. `dealt` records defender roles; `taken`, `works`, `fort` record attacking classes. `classTotals` (~86), `summarise` (~97), `saveMatch`, `saveAll` preserve old source totals and reports. |
+| [stats.js](src/stats.js) | Local-storage reports and JSON exports. `dealt` records defender roles, received class damage and source/target matrices; `specialUsed` records activations. `taken`, `works`, `fort` record attacking classes. `classTotals`, `damageBreakdown`, `enemyBreakdown`, `summarise`, `saveMatch`, `saveAll` preserve raw counters and legacy reports. |
 | [menu.js](src/menu.js) | War map, battle selection, briefing and map pause. `select` (~95), `open` (~124), `close` (~135). |
 | [camera.js](src/camera.js) / [style.css](src/style.css) | Canvas sizing and responsive HUD, menus, dialogs, touch/portrait layout. |
 
@@ -47,7 +47,8 @@ All locations in this table refer to [game.js](src/game.js).
 | Bullets, shells, blasts, friendly firepower | `launch`, `damageEnemy` (876), `explode`, `updateProjectiles` (956), `updateSoldiers` (1023), `blastTargets`, `shellLands`. |
 | Enemy rifle fire, light infantry, lane rules | `SKIRMISH` (1204), `openFire` (1241), `enemyShot`, `storm`, `wander`, `hunt`, `raid`, `updateEnemies` (1413). |
 | Colonel vs final boss, summons, special attacks | `enemyKind`, `colonel`, `lead`, `bossSpecial` (1080), `specialLands` (1109), `SUMMONS`, `summon`, `gather`. Type `boss` is a wave-5/10/15 commander; `champion` is the wave-20 general. |
-| Player special order, bombardment, grenades | `useSpecial`, `updateSupport` (1634), `throwBombs`, `flyGrenade`. |
+| Player special order, bombardment, grenades | `useSpecial`, `SPECIAL_COOLDOWN` (20 seconds), `updateSupport`, projectile `specialAttack`, `directSpecial`, `throwBombs`, `flyGrenade`. Direct and rapid-fire-assisted damage are tracked without increasing total damage twice. |
+| Band-only recovery and persistent wounds | `healDefenders`, `hasMusicians`, `chooseTune`, `clearWave`. Only the anthem heals living personnel, guns and fort in prep/battle; waves and charges do not restore HP. Reserves replace losses rather than heal survivors. |
 | Scene composition, depth sorting, health bars | `draw` (1894), `drawUnit` (1835), `coverActors`, `drawEnemy` (2104), `drawChampionBar` (2141). Static scenery is cached; moving actors are sorted by ground Y. |
 
 ## Cross-module traces
@@ -77,9 +78,13 @@ All locations in this table refer to [game.js](src/game.js).
   the saved tune when `holdOn` resumes preparation.
 - **Extended sky:** `maps.sky` uses the same haze profile and sunset tint as
   `maps.haze` / `drawGlow`, then the night/rain veils; `turnWeather` updates the frame.
-- **Damage reports:** combat calls `stats.shot/dealt/taken/works/fort`; wave completion
-  saves source totals plus `enemyClasses` and `defenderRoles` in per-wave detail and
-  match summaries. Both exports retain these fields and legacy reports.
+- **Damage reports:** combat calls `stats.shot/dealt/taken/works/fort/specialUsed`;
+  `attackingClass` labels the victim in `damageEnemy` as well as enemy fire.
+  Projectiles retain rapid-fire `specialAttack` attribution until impact.
+  Wave completion saves raw source/target matrices, received and dealt class damage,
+  defender roles and direct/assisted special damage. Summary shares use explicit
+  source/class denominators; works and fort damage remain separate. Both exports
+  preserve these fields and legacy reports.
 
 ## Large payloads: skip by default
 

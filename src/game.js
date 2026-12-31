@@ -19,7 +19,7 @@
   const spread = distance => distance*GROUND.step/7;
   // Order in which the files of a company fill, from the centre outwards.
   const FILES = [5,6,4,7,3,8,2,9,1,10,0,11];
-  const STEP_UP = .4, SPECIAL_COOLDOWN = 45;
+  const STEP_UP = .4, SPECIAL_COOLDOWN = 20;
   // The "+" behind each company, and the one ahead of its works.
   const RECRUIT_SPOTS = LANES.map(y => ({x:496, y:y-8}));
   const WORKS_SPOTS = LANES.map(y => ({x:778, y:y-8}));
@@ -154,8 +154,8 @@
   const BARRAGE_WHISTLE = 1.2;
   // Blasts weaken towards their edge: full force within this share of the radius, this much at the rim.
   const FALLOFF = {core:.4, edge:.5};
-  // Guns standing on an open deck can be fought for: this much punishment each takes, and recovers between waves.
-  const DECK_GUN = {hp:320, great:460, repair:.3, lure:150, front:30};
+  // Guns standing on an open deck can be fought for: this much punishment each takes.
+  const DECK_GUN = {hp:320, great:460, lure:150, front:30};
   let state, last = 0, popup = null, menuTimer;
   // After the fort falls the victors celebrate for this long before the results appear.
   const CELEBRATION = {results:5, men:40};
@@ -230,6 +230,7 @@
   // The numbers a report was fought with, so reports from different versions can be told apart.
   const balanceSheet = () => ({hpGrowth:HP_GROWTH, hpPlateau:HP_PLATEAU, weary:WEARY, bountyFade:BOUNTY_FADE, crowd:CROWD, strength:scenario.strength, rifleDamage:RIFLE_DAMAGE, rifle:scenario.rifle.name,
     enemies:stats, grenades:{...GRENADE}, assaultArmor:{...ASSAULT_ARMOR}, protection:works.levels.map(level=>1-level.shelter),
+    special:{...scenario.special,cooldown:SPECIAL_COOLDOWN}, healing:{song:"anthem",hpPerSecondPerBandLevel:1.2,automaticRecovery:false},
     arms:weapons.map(({name,price,reload,damage,mechanic,splash,pellets,wave})=>({name,price,reload,damage,mechanic,splash,pellets,unlocks:wave}))});
   // How the field stands, for the report at the start and end of a wave.
   function muster() {
@@ -512,6 +513,8 @@
   const heroBonus = kind => state.hero?.hp>0 && scenario.hero.bonus===kind;
   const firepower = () => (bandAlive("officer")?1.2:1)*(heroBonus("power")?1.15:1);
   const harm = () => (bandAlive("flag")?.8:1)*(heroBonus("resilience")?.85:1);
+  const defenderRole = source => source===scenario.hero.name?"hero":source==="Bodyguard"?"bodyguard":source==="Riflemen"||source==="Riflemen bayonets"?"riflemen":null;
+  const directSpecial = source => source===scenario.special.name?{name:source,assisted:false}:null;
   const staff = () => [...state.band.men, ...[state.officer,state.hero].filter(Boolean), ...state.guard];
   const defendersOnField = () => [...state.soldiers, ...staff()];
   const staffWeapon = m => (m.kind==="hero"?scenario.hero.sidearm:m.kind==="guard"?scenario.hero.guardSidearm:null) || scenario.rifle.art;
@@ -622,9 +625,10 @@
     const tent=camp.nearestTent(to.x,to.y);
     if (tent>=0 && !(state.time-state.fires[tent]<14)) state.fires[tent]=state.time;
   }
-  function damageBalloon(amount,source) {
+  function damageBalloon(amount,source="Other") {
     const b=state.balloon;
     if (!b || b.dying) return;
+    report.dealt(source,Math.min(b.hp,amount),b.hp<=amount,false,defenderRole(source),"balloon",directSpecial(source));
     b.hp-=amount;
     if (b.hp>0) return;
     b.dying=.01; state.gold+=40; report.bounty(40); state.shake=6; sound("explosion",{x:b.x, rate:.8});
@@ -886,12 +890,11 @@
     else add(angle,w.mechanic==="round"?"round":"bullet",w.damage,w.speed,{pierce:w.pierce});
     return smokeAngle;
   }
-  function damageEnemy(enemy,amount,cause="bullet",direction=1,source="Other") {
+  function damageEnemy(enemy,amount,cause="bullet",direction=1,source="Other",special=null) {
     if (enemy.hp<=0) return;
     // Steel shields turn most bullets.
     if (enemy.type==="gun"&&cause==="bullet") amount*=.5;
-    const role=source===scenario.hero.name?"hero":source==="Bodyguard"?"bodyguard":source==="Riflemen"||source==="Riflemen bayonets"?"riflemen":null;
-    report.dealt(source,Math.min(enemy.hp,amount*enemy.armor),enemy.hp<=amount*enemy.armor,enemy.type==="gun",role);
+    report.dealt(source,Math.min(enemy.hp,amount*enemy.armor),enemy.hp<=amount*enemy.armor,enemy.type==="gun",defenderRole(source),attackingClass(enemy),special||directSpecial(source));
     enemy.hp-=amount*enemy.armor; enemy.hit=.12;
     if (enemy.hp<=0) {
       silenceBugle(enemy);
@@ -1025,7 +1028,7 @@
         if (Math.abs(e.x-hitX)<(gun?30*PIECES[e.kind].size*gunSize():15*big) && Math.abs((e.y-middle*big-(e.z||0))-hitY)<reachY*big) {
           e.volleyHits.add(p.volley);
           const falloff=p.kind==="pellet"?pelletForce(p):1;
-          damageEnemy(e,p.damage*falloff,p.kind==="rifle"?"bullet":p.kind,1,p.source); sound(gun&&p.kind!=="round"?"ricochet":"flesh",{x:e.x});
+          damageEnemy(e,p.damage*falloff,p.kind==="rifle"?"bullet":p.kind,1,p.source,p.specialAttack); sound(gun&&p.kind!=="round"?"ricochet":"flesh",{x:e.x});
           // Solid shot ploughs on through the ranks and machine-gun rounds pass into a second man; the rest stop in the man they hit.
           if ((p.pierced=(p.pierced||0)+1) >= (p.kind==="round"?6:p.pierce||1) || gun || general) { p.life=0; break; }
         }
@@ -1034,12 +1037,16 @@
     }
     state.projectiles=state.projectiles.filter(p=>p.life>0&&p.x>-50&&p.x<W+200&&p.y>-100&&p.y<H+100);
   }
+  function healDefenders(dt) {
+    if (!hasMusicians() || state.band.tune!=="anthem") return;
+    const healing=1.2*state.band.level*dt;
+    for (const d of [...defendersOnField(),...deckGuns()]) if (d.hp>0) d.hp=Math.min(d.maxHp,d.hp+healing);
+    if (state.health>0) state.health=Math.min(100,state.health+healing);
+  }
   function updateSoldiers(dt) {
     const {level,tune}=state.band;
     const music=hasMusicians(), power=firepower(), muzzleReach=scenario.rifle.art==="longrifle"?62:52;
     const drill=(state.rapid>0?3:state.plan.modifier==="rain"?.8:1)*(music&&tune==="march"?1+.1*level:1)*(heroBonus("drill")?1.15:1);
-    // The anthem steadies the men and binds their wounds.
-    if (music && tune==="anthem") for (const d of defendersOnField()) if (d.hp>0) d.hp=Math.min(d.maxHp,d.hp+1.2*level*dt);
     // The bandsmen and the officer only fight when an enemy is upon them.
     for (const m of staff()) {
       if (m.hp<=0) continue;
@@ -1057,7 +1064,8 @@
       const size=figureSize(), muzzle={x:man.x+(sidearm?35:muzzleReach)*size,y:man.y-(sidearm?36:37)*size};
       // Aimed from where the round starts, so a mark closer than the muzzle isn't shot at backwards.
       const angle=Math.atan2(target.y-21*size-muzzle.y,target.x-man.x-12)+rand(-.012,.012);
-      state.projectiles.push({x:man.x+12,y:muzzle.y,px:man.x,py:muzzle.y,vx:Math.cos(angle)*RIFLE_SPEED,vy:Math.sin(angle)*RIFLE_SPEED,kind:"rifle",damage,life:1.8,travel:0,source,volley:++state.volley,floor:target.y+rand(0,12)});
+      state.projectiles.push({x:man.x+12,y:muzzle.y,px:man.x,py:muzzle.y,vx:Math.cos(angle)*RIFLE_SPEED,vy:Math.sin(angle)*RIFLE_SPEED,kind:"rifle",damage,life:1.8,travel:0,source,volley:++state.volley,floor:target.y+rand(0,12),
+        specialAttack:state.rapid>0&&man.kind==="guard"?{name:scenario.special.name,assisted:true}:null});
       reactions.smoke(state.fx,muzzle.x,muzzle.y,angle,scenario.rifle.smoke);
       man.reload=rand(...scenario.rifle.reload); report.shot(source); man.since=0; sound("rifle",{x:man.x,rate:scenario.rifle.pitch});
     };
@@ -1081,7 +1089,8 @@
         const size=figureSize(), muzzle={x:pos.x+muzzleReach*side*size, y:pos.y-(s.row?37:24)*size};
         const angle=Math.atan2(nearest.y-21*size-muzzle.y,targetX-pos.x-12*side)+rand(-.012,.012);
         // Quick-firing rifles hit a little lighter (weight), so no nation's line is in a class of its own.
-        state.projectiles.push({x:pos.x+12*side,y:muzzle.y,px:pos.x,py:muzzle.y,vx:Math.cos(angle)*RIFLE_SPEED,vy:Math.sin(angle)*RIFLE_SPEED,kind:"rifle",damage:RIFLE_DAMAGE*weight*power,life:1.4,travel:0,source:"Riflemen",volley:++state.volley,floor:nearest.y+rand(0,12)});
+        state.projectiles.push({x:pos.x+12*side,y:muzzle.y,px:pos.x,py:muzzle.y,vx:Math.cos(angle)*RIFLE_SPEED,vy:Math.sin(angle)*RIFLE_SPEED,kind:"rifle",damage:RIFLE_DAMAGE*weight*power,life:1.4,travel:0,source:"Riflemen",volley:++state.volley,floor:nearest.y+rand(0,12),
+          specialAttack:state.rapid>0?{name:scenario.special.name,assisted:true}:null});
         reactions.smoke(state.fx,muzzle.x,muzzle.y,angle,scenario.rifle.smoke);
         s.reload=rand(...scenario.rifle.reload); report.shot("Riflemen"); s.since=0; sound("rifle",{x:pos.x,rate:scenario.rifle.pitch});
       }
@@ -1645,13 +1654,14 @@
       const front=line.length*4;
       // The line sweeps down the slope, bowling over everything close to it.
       for (const e of state.enemies) if (e.hp>0 && e.x<760+Math.min(260,front)) damageEnemy(e,110+10*state.wave,"round",1,scenario.special.name);
-      for (const s of state.soldiers) { if (!s.arrival) s.sortie=1.4; s.hp=Math.min(s.maxHp,s.hp+30); }
+      for (const s of state.soldiers) if (!s.arrival) s.sortie=1.4;
       sound("charge",{x:600}); state.shake=4;
     } else {
       const x=state.aim.active?Math.max(TREE+110,state.aim.x):1050;
       for (let i=0;i<14;i++) state.barrage.push({x:x+rand(-220,220), y:rand(LANES[0]-10,645), t:BARRAGE_WHISTLE+i*.2});
       sound("fieldgun",{x:200,rate:.6});
     }
+    report.specialUsed(scenario.special.name,scenario.special.kind);
     state.special=SPECIAL_COOLDOWN; message(`${scenario.special.name}!`); updateSpecial();
   }
   // Off-map fire: the player's barrage and grenades in flight.
@@ -1676,8 +1686,7 @@
       record(key,Math.max(state.wave,Number(localStorage.getItem(key))||0));
     } catch (_) {}
     const bonus=90+10*Math.min(state.wave,FINAL_WAVE), final=state.wave===FINAL_WAVE;
-    state.gold+=bonus; report.bonus(bonus); state.health=Math.min(100,state.health+10); report.waveEnd("cleared",muster());
-    for (const g of deckGuns()) g.hp=Math.min(g.maxHp,g.hp+g.maxHp*(scenario.camp?1:DECK_GUN.repair));
+    state.gold+=bonus; report.bonus(bonus); report.waveEnd("cleared",muster());
     const relief=scenario.camp ? relieve() : "";
     state.lost=[0,0,0];
     state.wave++; state.phase="prep"; state.projectiles=[]; state.grenades=[]; state.barrage=[]; state.counter=[]; state.rapid=0; state.cover=newCover(state.works); sound("clear");
@@ -1747,6 +1756,7 @@
     for (const t of state.tracers) t.life-=dt;
     state.tracers=state.tracers.filter(t=>t.life>0);
     if(state.party) celebrate(dt);
+    if(state.phase==="prep"||state.phase==="battle") healDefenders(dt);
     if(state.phase==="battle") {
       report.tick(dt);
       spawnAttackers(dt);

@@ -946,10 +946,9 @@ window.HometreeUniforms = (() => {
   }
   function regularSword(c, x, y, angle) {
     c.save(); c.translate(x, y); c.rotate(angle);
-    stroke(c, "#39271a", 3, -5, 0, 0, 0);
-    shape(c, "#cbd3d8", [1,-1.6, 20,-1.2, 24,0, 20,1.2, 1,1.6]);
-    stroke(c, "#f4f8fa", .8, 2, -.7, 20, -.7);
-    stroke(c, "#d4ad51", 2.2, 0, -3.5, 0, 3.5);
+    stroke(c, "#eef0e8", 2.2, 0, 0, 22, 0);
+    stroke(c, "#d4ad51", 2.8, -4, 0, 0, 0);
+    stroke(c, "#d4ad51", 2, 0, -3.5, 0, 3.5);
     c.restore();
   }
   function swordCut(c, a, stab, charging) {
@@ -1473,14 +1472,14 @@ window.HometreeUniforms = (() => {
     weapon = weapon || a.arm;
     if (weapon === "katana") return [{item:"sword"}];
     if (weapon === "c96") return [{item:"c96"}];
-    if (weapon === "revolver") return [{item:"revolver"}, ...(a.sabre && !a.katana ? [{item:"sword"}] : [])];
+    if (weapon === "revolver") return [{item:"revolver"}, ...(a.sabre && !a.katana ? [{item:"sword",weapon:"regularSword"}] : [])];
     const arm = {item:"longarm", weapon};
     const flag = a.flag ? [{item:"flag"}] : a.plains ? [{item:"featherlance"}] : [];
     if (mounted || kind === "cavalry") {
       if (kind === "flag") return flag;
       if (kind === "bugler") return [{item:"bugle"}];
       if (a.plains) return [arm];
-      return a.sabre || a.general || !a.pennon ? [{item:"sword",weapon:"cavalrySword"}] : [{item:"lance"}];
+      return a.sabre || a.general || !a.pennon ? [{item:"sword",weapon:"regularSword"}] : [{item:"lance"}];
     }
     if (a.zulu) {
       if (kind === "bugler") return [{item:"horn"}];
@@ -1503,7 +1502,7 @@ window.HometreeUniforms = (() => {
     if (kind === "drummer") return [{item:"drum"}];
     if (kind === "piper") return [{item:"pipes"}];
     if (kind === "bugler") return [{item:"bugle"}];
-    if (kind === "captain" || kind !== "friendly" && (a.general || kind === "officer")) return [{item:"sword"}];
+    if (kind === "captain" || kind !== "friendly" && (a.general || kind === "officer")) return [{item:"sword",weapon:a.katana?"katana":"regularSword"}];
     return [arm];
   }
 
@@ -1528,7 +1527,7 @@ window.HometreeUniforms = (() => {
       sixShooter(c, -5, 1, 0);
     } else if (item === "c96") {
       c96(c, -8, 1, 0);
-    } else if (item === "sword" && a.katana && weapon !== "cavalrySword") {
+    } else if (item === "sword" && a.katana && weapon !== "cavalrySword" && weapon !== "regularSword") {
       nihonto(c, -7, 1, .08, 28);
     } else if (item === "sword") {
       regularSword(c, -7, 0, .08);
