@@ -13,7 +13,7 @@
     load, mount, addEnemy, enemyKind, positionOf, staffWeapon, openFire, storm, wander, updateEnemies,
     updateSoldiers, rollInHowitzers, spawnEnemy, updateGun, enemyPark, armyOf, PIECES, COUNTER, lobCounter, counterLands, updateCounter,
     damageBalloon, updateBalloon, clearWave, deployHero, callGuard, draw,
-    championSpecial, damageEnemy, update, togglePause,
+    bossSpecial, damageEnemy, updateProjectiles, update, togglePause, scenarios,
     get state(){return state;}
   };`);
   const iframe = document.createElement("iframe");
@@ -162,22 +162,22 @@
       api.load("sevastopol"); api.addEnemy(1,"boss",0,false,1200,lanes[0]);
       check(api.enemyKind(api.state.enemies[0])==="flag","Other scenario's commander lost his standard.");
     });
-    test("Foch survives longer and calls a damaging three-lane special on cooldown", () => {
+    test("Foch retains his HP and protection and calls a damaging three-lane special", () => {
       const s=api.state; s.wave=20;
       api.addEnemy(1,"champion",1,true,1200,lanes[1]);
       const e=s.enemies[0], victim=s.soldiers[0];
       check(e.hp===24000 && e.speed>38,"Foch did not gain the promised strength.");
       api.damageEnemy(e,100);
       check(e.hp===23935,"Foch's stronger protection is missing.");
-      api.championSpecial(e,7);
+      api.bossSpecial(e,7);
       check(s.counter.length===3 && new Set(s.counter.map(p=>p.lane)).size===3,"Special must bombard every lane.");
       api.draw();
-      api.championSpecial(e,1); check(s.counter.length===3,"Special ignored its cooldown.");
+      api.bossSpecial(e,1); check(s.counter.length===3,"Special ignored its cooldown.");
       const pos=api.positionOf(victim);
       s.counter[0].to={x:pos.x,y:pos.y};
       api.updateCounter(4);
       check(victim.hp<victim.maxHp && !s.counter.length,"Special shells caused no damage or failed to expire.");
-      api.championSpecial(e,13); check(s.counter.length===3,"Special did not repeat.");
+      api.bossSpecial(e,13); check(s.counter.length===3,"Special did not repeat.");
       e.hp=0; const count=s.counter.length; api.updateEnemies(.1);
       check(s.counter.length===count,"Dead boss still launched a special.");
     });
@@ -188,10 +188,111 @@
       api.addEnemy(1,"champion",0,true,pos.x+64*win.HometreeGround.figure-4,pos.y);
       const e=s.enemies[0]; e.attack=0;
       api.updateEnemies(.01);
-      check(Math.abs(victim.hp-883)<.001 && e.attack===.85 && e.strike>0,"Foch did not use his stronger, faster sword attack.");
+      check(1000-victim.hp>170 && e.attack<=.8 && e.strike>0,"Foch did not use his stronger, faster sword attack.");
       e.hp=e.maxHp/2-1; e.specialWait=0;
       const speed=e.baseSpeed; api.updateEnemies(.01);
       check(e.baseSpeed>speed && Math.abs(e.specialWait-9.8)<.001,"Wounded Foch did not strengthen his special.");
+    });
+    test("Every scenario's commanders and final bosses retain HP and resolve signature attacks", () => {
+      const hp={gettysburg:8500,bighorn:8500,rorke:8000,pleven:9500,khartoum:9500,
+        paardenberg:9500,portarthur:9500,elherri:9500,mons:10000,liege:10000,
+        tsingtao:10000,tannenberg:10000,morhange:24000};
+      for (const scenario of api.scenarios) for (const type of ["boss","champion"]) {
+        api.load(scenario.id); const s=api.state;
+        s.sound=false; s.phase="battle"; s.wave=type==="boss"?5:20; s.plan.modifier=null;
+        const victim=s.soldiers[0], pos=api.positionOf(victim);
+        victim.hp=victim.maxHp=10000; s.soldiers=[victim];
+        api.addEnemy(1,type,0,false,pos.x+60*win.HometreeGround.figure-4,pos.y);
+        const e=s.enemies[0], label=`${scenario.id} ${type}`;
+        check(e.hp===(type==="boss"?2250:hp[scenario.id]||9000),`${label} gained HP.`);
+        const special=type==="boss"?scenario.commanderSpecial:scenario.champion.special;
+        if (special.kind==="charge") api.addEnemy(2,"infantry",0,false,e.x+30,e.y);
+        api.bossSpecial(e,special.first);
+        check(s.counter.length>0,`${label} did not telegraph its attack.`);
+        api.draw();
+        if (special.kind==="barrage") for (const shot of s.counter) shot.to={x:pos.x,y:pos.y};
+        api.updateCounter(4);
+        if (special.kind==="volley") {
+          check(s.projectiles.some(p=>p.source===special.name),`${label} fired no signature bullets.`);
+          for (let i=0;i<20;i++) api.updateProjectiles(.05);
+        } else if (special.kind==="charge") {
+          check(e.fury>0&&s.enemies[1].fury>0,`${label} did not rally its nearby troops.`);
+          e.attack=0; api.updateEnemies(.01);
+        }
+        check(victim.hp<10000,`${label} signature attack caused no damage.`);
+        api.bossSpecial(e,.1);
+        check(!s.counter.length,`${label} ignored its cooldown.`);
+        s.gold=1000; api.deployHero();
+        check(s.hero.hp===180&&s.hero.maxHp===180,`${scenario.id} hero HP changed.`);
+      }
+    });
+    test("Commanders and final bosses hit much harder without signature attacks", () => {
+      for (const type of ["boss","champion"]) {
+        api.load("gettysburg"); const s=api.state;
+        s.wave=type==="boss"?5:20;
+        const victim=s.soldiers[0], pos=api.positionOf(victim);
+        victim.hp=victim.maxHp=1000; s.soldiers=[victim];
+        api.addEnemy(1,type,0,false,pos.x+60*win.HometreeGround.figure-4,pos.y);
+        const e=s.enemies[0]; e.attack=0; e.specialWait=999;
+        api.updateEnemies(.01);
+        check(1000-victim.hp>(type==="boss"?70:130)&&e.attack<=.85,`${type} did not gain the required damage and faster attacks.`);
+      }
+    });
+    test("Boss blades batter the fort harder only after the last defender falls", () => {
+      for (const type of ["boss","champion"]) {
+        api.load("gettysburg"); const s=api.state;
+        s.wave=type==="boss"?5:20; s.officer=s.hero=null; s.band.men=[]; s.guard=[];
+        api.addEnemy(1,type,0,false,0,lanes[0]); const e=s.enemies[0];
+        e.attack=0; e.specialWait=999; api.updateEnemies(.01);
+        check(s.health===100,"Boss damaged the fort while defenders still stood.");
+        s.soldiers=[]; e.x=0; e.attack=0; api.updateEnemies(.01);
+        check(100-s.health>(type==="boss"?10:12),`${type} siege damage did not improve.`);
+      }
+    });
+    test("Non-artillery windups cancel when the commander dies; off-field bosses cannot cast", () => {
+      api.load("hometree"); const s=api.state;
+      api.addEnemy(1,"boss",0,false,1200,lanes[0]); const e=s.enemies[0];
+      api.bossSpecial(e,6); check(s.counter.length>0,"Commander did not start his volley.");
+      e.hp=0; api.updateCounter(2);
+      check(!s.projectiles.length&&!s.counter.length,"Dead commander completed his volley.");
+      api.addEnemy(2,"champion",0,false,1900,lanes[0]); const general=s.enemies[1];
+      api.bossSpecial(general,10); check(!s.counter.length,"Off-field boss launched an attack.");
+      general.x=1200; general.boarding=true;
+      api.bossSpecial(general,10); check(!s.counter.length,"Boss attacked before reaching the deck.");
+    });
+    test("Sword sweeps wait for close range and leave distant lanes untouched", () => {
+      api.load("miyako"); const s=api.state, victim=s.soldiers[0], distant=s.soldiers.find(d=>d.lane===2);
+      const pos=api.positionOf(victim);
+      victim.hp=victim.maxHp=1000; distant.hp=distant.maxHp=1000; s.soldiers=[victim,distant];
+      api.addEnemy(1,"boss",0,false,1600,pos.y); const e=s.enemies[0];
+      api.bossSpecial(e,6); check(!s.counter.length,"Swordsman attacked from across the deck.");
+      e.x=pos.x+40; api.bossSpecial(e,.01);
+      check(s.counter.length===1,"Swordsman did not attack when defenders came into reach.");
+      api.updateCounter(2);
+      check(victim.hp<1000&&distant.hp===1000,"Sword sweep damaged a distant lane or missed nearby defenders.");
+    });
+    test("Pausing freezes boss windups and assault rallies", () => {
+      api.load("gettysburg"); const s=api.state;
+      s.phase="battle"; s.wave=20; s.spawned=s.quota=0;
+      const pos=api.positionOf(s.soldiers[0]);
+      api.addEnemy(1,"champion",0,false,pos.x+60*win.HometreeGround.figure-4,pos.y);
+      const e=s.enemies[0]; e.specialWait=.1; e.fury=3;
+      api.togglePause(); api.update(3);
+      check(e.specialWait===.1&&e.fury===3&&!s.counter.length,"Paused boss abilities advanced.");
+      api.togglePause(); api.update(.1);
+      check(s.counter.length>0&&e.fury<3,"Resumed boss abilities remained frozen.");
+    });
+    test("Miyako's boarding commander and the legacy topknot have solid heads", () => {
+      api.load("miyako"); api.state.plan.roster=[{type:"boss",lane:0,mounted:false}]; api.state.spawned=0; api.spawnEnemy();
+      check(api.armyOf(api.state.enemies[0])==="ezo_officer"&&api.enemyKind(api.state.enemies[0])==="infantry","Kōga did not replace the fictional sword master.");
+      const canvas=win.document.createElement("canvas"); canvas.width=300; canvas.height=300;
+      const ctx=canvas.getContext("2d"), uniforms=win.HometreeUniforms, size=uniforms.SCALE*3;
+      for (const army of ["sword_master","ezo_officer"]) {
+        ctx.clearRect(0,0,300,300);
+        uniforms.drawSoldier(ctx,100,250,{army,kind:"infantry",scale:3,facing:1,moving:false,unarmed:true});
+        const alpha=ctx.getImageData(Math.round(100+3*size),Math.round(250-37*size),1,1).data[3];
+        check(alpha===255,`${army} has a transparent gap through his head.`);
+      }
     });
     test("Pause freezes the battle and countdown; P and Escape resume it", () => {
       const s=api.state; s.countdown=5;

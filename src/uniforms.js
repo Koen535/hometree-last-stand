@@ -46,6 +46,8 @@ window.HometreeUniforms = (() => {
       coat:"#5d86a3", trim:"#f1ede2", pants:"#3b3f55", boots:"#2a211b", strap:"#e8e2d0"},
     sword_master:{name:"Ezo", style:"samurai", hat:"topknot", flag:"Ezo", noSappers:true, master:true, hakama:true, katana:true, armour:"#8e2b22",
       coat:"#343042", trim:"#d9a93a", pants:"#2b2e42", boots:"#2a211b", strap:"#e0b84e", beard:"#eceae4"},
+    ezo_officer:{name:"Ezo", style:"officer69", hat:"kepi", capColor:"#202333", band:"#c9ccd4", flag:"Ezo", noSappers:true, master:true, katana:true, highBoots:true,
+      coat:"#202333", trim:"#c9ccd4", pants:"#262a38", boots:"#1d1a17", strap:"#a8402f"},
     japan14:{name:"Japanese", style:"plain", hat:"cap", capColor:"#9a8a57", band:"#b8382c", flag:"Japanese", officer:true,
       coat:"#a08f5c", trim:"#b8382c", pants:"#918052", boots:"#3a2d1f", strap:"#5d4528", pack:"#806a44", horse:"#4a372a", cavalry:"#a08f5c", sabre:true},
     zulu:{name:"Zulu", zulu:true, coat:"#70442b", pants:"#70442b", boots:"#5a3421", trim:"#e9e2cc"},
@@ -665,6 +667,7 @@ window.HometreeUniforms = (() => {
   }
 
   function head(c, a) {
+    if (a.hat === "topknot") oval(c, a.skin || "#dcb592", .25, -36, 4.5, 6);
     box(c, a.skin || "#dcb592", -4, -36, 8.5, 6.5); box(c, a.skin || "#dcb592", 4, -34, 1.5, 2);
     oval(c, "#2a241e", 2.3, -34, .8, .8); box(c, "#5a3f2a", 1.5, -32.3, 4, 1.4);
     if (a.beard) shape(c, a.beard, [-1,-32.5, 6,-32.5, 5,-26, 1,-25]);

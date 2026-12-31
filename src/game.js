@@ -587,9 +587,12 @@
       s.t+=dt;
       const p=clamp(s.t/s.flight,0,1), x=s.from.x+(s.to.x-s.from.x)*p, y=s.from.y+(s.to.y-s.from.y)*p-Math.sin(p*Math.PI)*270;
       s.vx=x-s.x; s.vy=y-s.y; s.x=x; s.y=y;
-      if (!s.heard && s.flight-s.t<=BARRAGE_WHISTLE) { s.heard=true; sound("incoming",{x:s.to.x}); }
+      if (!s.heard && s.flight-s.t<=BARRAGE_WHISTLE) {
+        s.heard=true;
+        if (!s.special||s.special.kind==="barrage") sound("incoming",{x:s.to.x});
+      }
       if (p>=1) {
-        if (s.special) shellLands({...s.special,source:s.special.name,lane:s.lane,works:s.works,atGuns:true,siege:SIEGE.tree},s.to);
+        if (s.special) specialLands(s);
         else counterLands(s);
       }
     }
@@ -899,7 +902,7 @@
   }
   // An enemy officer is drawn apart from the defenders' own.
   const drawnAs = type => type==="officer"?"captain":type==="sniper"?"infantry":type;
-  // The Morhange colonel and old sword masters fight without a standard.
+  // The Morhange colonel and Miyako's boarding commander fight without a standard.
   const enemyKind = e => e.type==="boss" ? (colonel(e)?"captain":armies[armyOf(e)].master?"infantry":"flag") : e.type==="champion" ? "infantry" : drawnAs(e.type);
   function explode(x,y,damage,radius,source) {
     for (const {unit:e,off} of blastTargets(state.enemies,{x,y},radius,e=>({x:e.x,y:e.y-20}))) {
@@ -1074,19 +1077,57 @@
   function lead(e) {
     if (e.hp<e.maxHp/2&&!e.enraged) { e.enraged=true; e.speed*=1.35; if (scenario.champion.special) e.baseSpeed*=1.35; message(`${scenario.champion.name} is wounded and throws in everything!`); enemyCall(); }
   }
-  function championSpecial(e,dt) {
-    const special=scenario.champion.special;
-    if (!special || e.x>W-40) return;
+  function bossSpecial(e,dt) {
+    const special=e.type==="boss"?scenario.commanderSpecial:scenario.champion.special;
+    if (!special || e.hp<=0 || e.x>W-40 || e.boarding || e.z>0) return;
     e.specialWait??=special.first;
     e.specialWait-=dt;
     if (e.specialWait>0) return;
+    if (special.kind==="sweep"&&!targetsOnDeck().some(d=>d.hp>0&&distance(e,positionOf(d))<special.range)) return;
+    const marks=special.kind==="volley"?screened(targetsOnDeck().filter(d=>d.hp>0).map(d=>({d,pos:positionOf(d)})))
+      .sort((a,b)=>distance(e,a.pos)-distance(e,b.pos)).slice(0,special.count||3):[];
+    if (special.kind==="volley"&&!marks.length) return;
     e.specialWait=special.cooldown*(e.enraged?.7:1);
-    for (let lane=0;lane<LANES.length;lane++) {
-      const mark=gunTarget(lane), to={x:mark.x+rand(-12,12),y:mark.y+rand(-6,6)}, from={x:W+100,y:LANES[lane]-180};
-      state.counter.push({from,to,x:from.x,y:from.y,vx:-1,vy:0,t:0,flight:2.6+lane*.3,lane,works:mark.works,special,heard:false});
+    const warn=(to,lane,flight,from=e) => {
+      from={x:from.x,y:from.y};
+      state.counter.push({from,to,x:from.x,y:from.y,vx:-1,vy:0,t:0,flight,lane,works:to.works,special,attacker:e,heard:false});
+    };
+    if (special.kind==="barrage") {
+      const lanes=e.type==="champion"?LANES.map((_,lane)=>lane):[e.lane];
+      for (let salvo=0;salvo<(special.salvos||1);salvo++) for (const lane of lanes) {
+        const mark=gunTarget(lane), to={x:mark.x+rand(-12,12),y:mark.y+rand(-6,6),works:mark.works};
+        warn(to,lane,2.6+lane*.3+salvo*.6,{x:W+100,y:LANES[lane]-180});
+      }
+    } else if (special.kind==="volley") {
+      for (const {pos} of marks) warn({x:pos.x,y:pos.y},nearestLane(pos.y),1.5);
+    } else {
+      warn({x:e.x,y:e.y},e.lane,1.5);
     }
-    message(`${scenario.champion.name} orders the ${special.name}! Watch the red impact marks!`);
-    sound("fieldgun",{x:e.x,rate:.65});
+    message(`${e.type==="champion"?scenario.champion.name:scenario.commander} prepares ${special.name}! Watch the red marks!`);
+    sound(special.kind==="barrage"?"fieldgun":"charge",{x:e.x,rate:.65});
+  }
+  function specialLands(s) {
+    const {special,attacker:e}=s;
+    if (special.kind==="barrage") {
+      shellLands({...special,source:special.name,lane:s.lane,works:s.works,atGuns:true,siege:SIEGE.tree},s.to);
+      return;
+    }
+    if (e.hp<=0) return;
+    if (special.kind==="volley") {
+      enemyShot(e,[{pos:s.to}],35,1,{damage:special.damage,source:special.name});
+    } else if (special.kind==="charge") {
+      for (const ally of state.enemies) if (ally.hp>0&&ally.type!=="gun"&&distance(e,ally)<special.range) {
+        ally.fury=Math.max(ally.fury||0,special.duration); ally.attack=0;
+      }
+      sound("charge",{x:e.x});
+    } else if (special.kind==="sweep") {
+      for (const {unit:d,off} of blastTargets(targetsOnDeck(),s.to,special.range,positionOf)) {
+        hurt(d,special.damage*blastForce(off)*soft()*harm(),special.name); d.lean=-.4;
+      }
+      e.strike=STRIKE;
+      state.tracers.push({x1:s.to.x-special.range,y1:s.to.y-25,x2:s.to.x+special.range,y2:s.to.y-25,life:.25});
+      reactions.impact(state.fx,s.to.x,s.to.y-25,3,-1); sound("melee",{x:e.x});
+    }
   }
   // Now and then a commander halts, raises his sword and more men gather round him.
   const SUMMONS = {
@@ -1383,7 +1424,9 @@
       if (e.type==="officer"&&!e.sounded&&e.x<W) { e.sounded=true; message("An enemy officer is urging his men on. Bring him down!"); sound("charge",{x:e.x}); }
       e.rallied=officers.some(o=>o!==e&&distance(o,e)<RALLY.radius);
       e.attack-=dt; e.hit=Math.max(0,e.hit-dt); e.strike=Math.max(0,(e.strike||0)-dt); e.flash=Math.max(0,(e.flash||0)-dt); reactions.step(e,dt);
-      if (e.type==="champion") { lead(e); championSpecial(e,dt); }
+      e.fury=Math.max(0,(e.fury||0)-dt);
+      if (e.type==="champion") lead(e);
+      if (e.type==="champion"||e.type==="boss") bossSpecial(e,dt);
       e.appear=Math.max(0,(e.appear||0)-dt);
       if (e.boarding) { board(e,dt); continue; }
       if (e.type==="sniper") { if (!(e.z>0)) updateSniper(e,dt,line); continue; }
@@ -1416,8 +1459,9 @@
             e.revolverFired=true; e.attack=1.15; continue;
           }
           const damage=colonel(e)&&soldier.weapon===undefined ? 180
-            : (e.type==="champion"?(scenario.champion.melee??110):e.type==="boss"?60:e.type==="armored"?22:e.mounted?18:14)*harshness*harm();
-          hurt(soldier,damage,"Enemy blades"); e.attack=e.type==="champion"?(scenario.champion.reload??1.15):1.15; e.strike=STRIKE;
+            : (e.type==="champion"?scenario.champion.melee:e.type==="boss"?scenario.commanderMelee:e.type==="armored"?22:e.mounted?18:14)*harshness*harm();
+          hurt(soldier,damage*(e.fury>0?1.5:1),"Enemy blades");
+          e.attack=e.type==="champion"?scenario.champion.reload:e.type==="boss"?scenario.commanderReload:1.15; e.strike=STRIKE;
           sound("melee",{x:e.x});
           if (soldier.weapon!==undefined) reactions.impact(state.fx,soldierX,soldier.y-18,2,-1);
           else { soldier.lean=-.25; soldier.cause=undefined; reactions.spray(state.fx,soldierX,positionOf(soldier).y,27,-1,7); if(Math.random()<.5) sound("pain",{x:soldierX,rate:1.05}); }
@@ -1445,6 +1489,7 @@
         let pace=(rushing?gait.rush:gait.base)*(e.rallied?1:boosted?BUGLE_PACE:1);
         if (e.storm) pace=Math.min(CHARGE.cap,Math.max(pace*1.25,CHARGE.pace));
         if (e.rallied) pace*=RALLY.pace;
+        if (e.fury>0) pace*=1.5;
         // No two skirmishers run alike, and they jink as they come.
         if (e.running) { pace*=.8+(e.seed%1)*.4; e.y=clamp(e.y+Math.sin(state.time*2.6+e.seed*3)*40*dt,Math.max(FIELD[0],LANES[e.lane]-LANE_GAP*.44)+(e.drop||0),Math.min(FIELD[1],LANES[e.lane]+LANE_GAP*.44)+(e.drop||0)); }
         if (scenario.camp && e.x>camp.CREST && e.x<camp.FOOT) pace*=UPHILL;
@@ -1456,13 +1501,13 @@
       }
       if (closePace(e)<1) {
         const dx=Math.min(0,goal.x-e.x), dy=e.x<walls.at(e.y)+170?goal.y-e.y:0, gap=Math.hypot(dx,dy);
-        const step=Math.min(gap,e.baseSpeed*CLOSE_PACE*dt);
+        const step=Math.min(gap,e.baseSpeed*CLOSE_PACE*(e.fury>0?1.5:1)*dt);
         if (gap>1) { e.x+=dx/gap*step; e.y+=dy/gap*step; e.moving=true; }
       } else if (Math.abs(goal.y-e.y)>1 && e.x<walls.at(e.y)+170) { e.y+=Math.sign(goal.y-e.y)*Math.min(Math.abs(goal.y-e.y),45*dt); e.moving=true; }
       e.atWall=goal.striking && e.x<=goal.x+1;
       if(e.atWall && e.attack<=0 && !standing()) {
         const at=walls.at(e.y);
-        damageFort((e.type==="champion"?(scenario.champion.siege??stats[e.type].damage):stats[e.type].damage)*harshness,"Enemy blades"); e.attack=1.5; e.strike=STRIKE;
+        damageFort((e.type==="champion"?scenario.champion.siege:e.type==="boss"?scenario.commanderSiege:stats[e.type].damage)*harshness*(e.fury>0?1.5:1),"Enemy blades"); e.attack=1.5; e.strike=STRIKE;
         state.shake=Math.max(state.shake,e.type==="boss"||e.type==="champion"?5:1.5); sound("tree",{x:at});
         addEffect(at+2,e.y-22,"rubble",4);
       }
@@ -1906,7 +1951,7 @@
     for(const t of state.tracers) line(ctx,t.x1,t.y1,t.x2,t.y2,"#f8e7aecc",1.5);
     if (state.phase==="battle") for (const s of state.counter) {
       if (s.flight-s.t<1.7) camp.mark(ctx,s.to.x,s.to.y,state.time);
-      drawShell(ctx,s);
+      if (!s.special||s.special.kind==="barrage") drawShell(ctx,s);
     }
     for(const g of state.grenades) {
       ellipse(ctx,g.x,g.y,6,2,"#2f3a2455");
@@ -2068,7 +2113,7 @@
     // A sapper raises his grenade just before he lets fly, and swings his shovel at close quarters.
     const sniping=!state.party&&hidden(e);
     const pose=state.party&&!e.moving?"cheer":e.type!=="sapper"?e.stance:e.strike||e.atWall||e.cutting?"dig":e.aim<.6&&e.bombs>0&&!e.moving?"throw":"carry";
-    if(e.type==="officer"&&!state.party) drawRally(e);
+    if((e.type==="officer"||e.fury>0)&&!state.party) drawRally(e);
     if(e.appear) ctx.globalAlpha=1-e.appear/APPEAR;
     drawUnit(e,e.x,e.y,{army:armyOf(e),kind,weapon:colonel(e)?scenario.commanderSidearm:isSwordsman(e)?"katana":undefined,pose,since:(colonel(e)||pose==="aim")&&e.shotAt!==undefined?state.time-e.shotAt:undefined,mounted:e.mounted,kneel:pose==="aim"&&(sniping||kneels(e)),rifle:!state.party&&!e.storm&&!e.atWall&&(e.type==="sniper"||isZuluGunner(e)),charging:pose===undefined&&((e.charging&&moving)||(e.atWall&&!e.mounted)),moving,running:e.running&&moving,facing,hit:e.hit,flash:e.flash>0?1:0,scale,stab:stabbing(e)});
     ctx.globalAlpha=1;
@@ -2079,6 +2124,7 @@
     if(e.cutting) { ctx.fillStyle="#2d2418"; ctx.fillRect(e.x-12,top-9,24,4); ctx.fillStyle="#ffd75e"; ctx.fillRect(e.x-11,top-8,22*state.cutting[nearestLane(e.y)]/SAPPER.cut,2); }
     if(e.rallied&&e.moving&&closePace(e)===1) for(const dx of [-5,2]) { line(ctx,e.x+dx+4,top-8,e.x+dx,top-5,"#ffd75e",2); line(ctx,e.x+dx,top-5,e.x+dx+4,top-2,"#ffd75e",2); }
     if(boss||champion) { const name=(champion?scenario.champion.name:scenario.commander).toUpperCase(); ctx.font="bold 13px Georgia";ctx.textAlign="center";ctx.lineWidth=3;ctx.strokeStyle="#2d2418";ctx.strokeText(name,e.x,top-6);ctx.fillStyle="#f6e4a8";ctx.fillText(name,e.x,top-6);ctx.textAlign="start"; }
+    if(boss) { const special=scenario.commanderSpecial; ctx.font="italic 11px Georgia";ctx.textAlign="center";ctx.fillStyle="#ffb66a";ctx.fillText(`${special.name} · ${Math.ceil(Math.max(0,e.specialWait??special.first))}s`,e.x,top+17);ctx.textAlign="start"; }
   }
   // A clump of brush in front of a sniper, and the glint off his sights as he takes aim.
   function drawHide(e) {

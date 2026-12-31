@@ -496,7 +496,7 @@ window.HometreeScenarios = (() => {
       spots:(window.HometreeGround.handset?[[681,356],[706,526],[320,250],[320,410],[320,568]]:[[683,396],[705,540],[320,268],[320,410],[320,540]]).map(([x,y])=>[x,y,"deck",60]),
       start:[[0,0]],
       special:{name:"Fire by ranks!", kind:"rapid"},
-      commander:"old sword master", commanderArmy:"sword_master", light:"ezo_rifles",
+      commander:"Captain Kōga Gengo", commanderArmy:"ezo_officer", light:"ezo_rifles",
       champion:{name:"Hijikata Toshizō", title:"Vice-commander of the Shinsengumi", army:"ezo", hp:9000, mounted:false,
         look:{coat:"#1f2330", trim:"#c9b97a", master:true}}
     }
@@ -537,8 +537,61 @@ window.HometreeScenarios = (() => {
     miyako:{name:"Lieutenant Tōgō Heihachirō", title:"Gunnery officer of the Kasuga, later admiral", army:"japan69_officer", sidearm:"revolver", bonus:"power", call:"Repel boarders"}
   };
   const heroBonuses = {power:"+15% riflemen damage", drill:"+15% riflemen firing speed", resilience:"−15% defender wounds"};
+  const bossAttacks = {
+    hometree:{commander:{name:"Marshal's firing squad", kind:"volley", damage:75, count:3},
+      champion:{name:"Forest-breaking grand battery", kind:"barrage", damage:150, splash:80}},
+    alamo:{commander:{name:"Storm the mission", kind:"sweep", damage:150, range:130},
+      champion:{name:"Presidential guard fusillade", kind:"volley", damage:120, count:5}},
+    sevastopol:{commander:{name:"Zouave covering volley", kind:"volley", damage:80, count:4},
+      champion:{name:"Malakoff siege bombardment", kind:"barrage", damage:170, splash:85}},
+    gettysburg:{commander:{name:"Alabama bayonet rush", kind:"charge", duration:5, range:230},
+      champion:{name:"15th Alabama flank sweep", kind:"sweep", damage:240, range:150}},
+    bighorn:{commander:{name:"War-chief's rally", kind:"charge", duration:5, range:260},
+      champion:{name:"Oglala riding sweep", kind:"sweep", damage:250, range:170}},
+    gravelotte:{commander:{name:"Prussian guard volley", kind:"volley", damage:85, count:4},
+      champion:{name:"Saint-Privat grand battery", kind:"barrage", damage:170, splash:80}},
+    pleven:{commander:{name:"Redoubt storming column", kind:"charge", duration:5, range:240},
+      champion:{name:"White General's siege salvo", kind:"barrage", damage:170, splash:85}},
+    rorke:{commander:{name:"Induna's assegai sweep", kind:"sweep", damage:160, range:130},
+      champion:{name:"Horns of the buffalo", kind:"charge", duration:7, range:320}},
+    khartoum:{commander:{name:"Ansar battle cry", kind:"charge", duration:5, range:260},
+      champion:{name:"Mahdi's blade circle", kind:"sweep", damage:250, range:170}},
+    saragarhi:{commander:{name:"Tirah ridge fusillade", kind:"volley", damage:90, count:3},
+      champion:{name:"Orakzai mass assault", kind:"charge", duration:7, range:300}},
+    baler:{commander:{name:"Besiegers' covering fire", kind:"volley", damage:85, count:4},
+      champion:{name:"Baler siege battery", kind:"barrage", damage:160, splash:75}},
+    paardenberg:{commander:{name:"British assault volley", kind:"volley", damage:90, count:4},
+      champion:{name:"Bloody Sunday bombardment", kind:"barrage", damage:175, splash:85}},
+    peking:{commander:{name:"Kansu sword sweep", kind:"sweep", damage:160, range:135},
+      champion:{name:"Kansu Braves crossfire", kind:"volley", damage:125, count:6}},
+    portarthur:{commander:{name:"Third Army storming rush", kind:"charge", duration:5, range:250},
+      champion:{name:"203-Metre Hill siege salvo", kind:"barrage", damage:190, splash:90, salvos:2}},
+    mons:{commander:{name:"First Army rifle volley", kind:"volley", damage:95, count:4},
+      champion:{name:"Mons canal bombardment", kind:"barrage", damage:180, splash:85}},
+    liege:{commander:{name:"Fort-breaching salvo", kind:"barrage", damage:105, splash:60},
+      champion:{name:"Heavy siege-gun hammer", kind:"barrage", damage:200, splash:95, salvos:2}},
+    tsingtao:{commander:{name:"Landing force gunfire", kind:"barrage", damage:100, splash:60},
+      champion:{name:"Shandong siege broadside", kind:"barrage", damage:185, splash:85, salvos:2}},
+    elherri:{commander:{name:"Zaian encirclement rally", kind:"charge", duration:5, range:270},
+      champion:{name:"Confederation cavalry sweep", kind:"sweep", damage:250, range:175}},
+    tannenberg:{commander:{name:"Second Army fusillade", kind:"volley", damage:100, count:4},
+      champion:{name:"Russian corps gunstorm", kind:"barrage", damage:185, splash:90, salvos:2}},
+    morhange:{commander:{name:"Colonel's sabre sweep", kind:"sweep", damage:200, range:145},
+      champion:{name:"XX Corps grand barrage", kind:"barrage", damage:150, splash:70}},
+    miyako:{commander:{name:"Kaiten boarding cut", kind:"sweep", damage:180, range:145},
+      champion:{name:"Shinsengumi whirlwind", kind:"sweep", damage:270, range:170, cooldown:11}}
+  };
   for (const scenario of list) {
     scenario.hero = {...heroes[scenario.id], detail:heroBonuses[heroes[scenario.id].bonus], cost:180};
+    const attacks = bossAttacks[scenario.id];
+    scenario.commanderMelee = 120;
+    scenario.commanderReload = .85;
+    scenario.commanderSiege = 20;
+    scenario.commanderSpecial = {first:6, cooldown:13, ...attacks.commander};
+    scenario.champion.melee = Math.max(220, (scenario.champion.melee || 110) * 1.5);
+    scenario.champion.reload = Math.min(.8, scenario.champion.reload || 1.15);
+    scenario.champion.siege = Math.max(24, (scenario.champion.siege || 14) * 1.5);
+    scenario.champion.special = {first:7, cooldown:14, ...scenario.champion.special, ...attacks.champion};
     // Over a twenty-wave battle the heavier pieces arrive as it goes on.
     scenario.arms = scenario.arms.map((w, i) => ({...w, wave:(scenario.unlocks || [1,3,6,9])[i], detail:mechanicText[w.mechanic](w)}));
     const {army, look} = scenario.champion;

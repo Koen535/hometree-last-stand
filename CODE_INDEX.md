@@ -13,10 +13,10 @@ there is no package manifest or bundled build.
 | Module | Concepts / API landmarks |
 | --- | --- |
 | [ground.js](src/ground.js) | Shared geometry: handset detection, lanes, figure/gun scale, wall height. |
-| [scenarios.js](src/scenarios.js) | Battle definitions, weapons, unlocks, starting forces, balance, heroes, final generals. `list` (~69), `heroes` (~516), `modifiers` (~549), `get`. |
+| [scenarios.js](src/scenarios.js) | Battle definitions, weapons, unlocks, starting forces, balance, heroes, final generals. `list` (~69), `heroes` (~516), `bossAttacks` (~540), `modifiers` (~602), `get`. |
 | [attacks.js](src/attacks.js) | Wave styles, surges, lane weighting, rosters, light-infantry waves, sniper/commander insertion. `plan` (~51). |
 | [game.js](src/game.js) | State, combat, recruiting, economy, input, timing and actor rendering. Use the detailed table below. Public API: `load`, `pause`, `weaponImage`, `current`. |
-| [uniforms.js](src/uniforms.js) | Army palettes, hats, flags, weapons and soldier poses. `armies` (~7), `figure` (~1168), `drawSoldier` (~1367), `carried` (~1474), `drawDropped` (~1514). |
+| [uniforms.js](src/uniforms.js) | Army palettes, hats, flags, weapons and soldier poses. `armies` (~7), `figure` (~1171), `drawSoldier` (~1370), `carried` (~1477), `drawDropped` (~1517). |
 | [artillery.js](src/artillery.js) | Gun artwork, muzzle positions, wrecks and historical enemy batteries. `draw` (~686), `muzzle`, `balance`, `park`, `battery`. Combat rules live in `game.js`. |
 | [reactions.js](src/reactions.js) | Blood, smoke, impacts, deaths, dropped equipment and horse falls. `hit`, `kill`, `wreck`, `update`, `drawStains`, `drawAirborne`. |
 | [maps.js](src/maps.js) | Terrain, sky, weather lighting and cached scenery. `paintSky` (~563), `scenery` (~618), `ambient` (~663), `hour`. |
@@ -36,29 +36,33 @@ All locations in this table refer to [game.js](src/game.js).
 | Topic / search terms | Symbols (approximate lines) |
 | --- | --- |
 | Reset, scenario switching, initial units | `reset` (186), `load` (231), `stats` (89). |
-| Pause, resume, wave countdown, weather freeze | `syncPause` (281), `togglePause` (296), `update` (1644), `frame` (2166); button/keyboard listeners near the end. |
-| Recruiting, hero, bodyguard, band, gun purchases | `enlist`, `deployHero`, `callGuard`, `recruit`, `mount`, `build`, `hireBand`, `staffWeapon` (505), `renderPopup` (2242). |
-| Wave start, spawning, victory, reserves, rewards | `startWave` (521), `addEnemy` (760), `spawnEnemy` (772), `clearWave` (1602), `relieve`, `win`. |
-| Enemy artillery, counter-battery, gun health | `COUNTER` (50), `rollInHowitzers` (557), `lobCounter` (573), `updateCounter` (584), `counterLands` (597), `updateGun` (632), `gunTarget`, `wound`, `loseGuns`. |
-| Balloon targeting, bounty, crash persistence | `onBalloon`, `damageBalloon`, `updateBalloon` (619), state `balloonWrecks`, `draw` (1848). |
-| Bullets, shells, blasts, friendly firepower | `launch`, `damageEnemy` (872), `explode`, `updateProjectiles` (952), `updateSoldiers` (1019), `blastTargets`, `shellLands`. |
-| Enemy rifle fire, light infantry, lane rules | `SKIRMISH` (1162), `openFire` (1199), `enemyShot`, `storm`, `wander`, `hunt`, `raid`, `updateEnemies` (1371). |
-| Colonel vs final boss, summons, special attacks | `enemyKind` (902), `colonel`, `lead`, `championSpecial` (1076), `SUMMONS` (1091), `summon`, `gather`. Type `boss` is a wave-5/10/15 commander; `champion` is the wave-20 general. |
-| Player special order, bombardment, grenades | `useSpecial`, `updateSupport` (1588), `throwBombs`, `flyGrenade`. |
-| Scene composition, depth sorting, health bars | `draw` (1848), `drawUnit` (1789), `coverActors`, `drawEnemy` (2058), `drawChampionBar` (2094). Static scenery is cached; moving actors are sorted by ground Y. |
+| Pause, resume, wave countdown, weather freeze | `syncPause` (281), `togglePause` (296), `update` (1690), `frame` (2213); button/keyboard listeners near the end. |
+| Recruiting, hero, bodyguard, band, gun purchases | `enlist`, `deployHero`, `callGuard`, `recruit`, `mount`, `build`, `hireBand`, `staffWeapon` (505), `renderPopup` (2289). |
+| Wave start, spawning, victory, reserves, rewards | `startWave` (522), `addEnemy` (764), `spawnEnemy` (776), `clearWave` (1648), `relieve`, `win`. |
+| Enemy artillery, counter-battery, gun health | `COUNTER` (50), `rollInHowitzers` (558), `lobCounter` (574), `updateCounter` (585), `counterLands` (601), `updateGun` (636), `gunTarget`, `wound`, `loseGuns`. |
+| Balloon targeting, bounty, crash persistence | `onBalloon`, `damageBalloon`, `updateBalloon` (623), state `balloonWrecks`, `draw` (1894). |
+| Bullets, shells, blasts, friendly firepower | `launch`, `damageEnemy` (876), `explode`, `updateProjectiles` (956), `updateSoldiers` (1023), `blastTargets`, `shellLands`. |
+| Enemy rifle fire, light infantry, lane rules | `SKIRMISH` (1204), `openFire` (1241), `enemyShot`, `storm`, `wander`, `hunt`, `raid`, `updateEnemies` (1413). |
+| Colonel vs final boss, summons, special attacks | `enemyKind`, `colonel`, `lead`, `bossSpecial` (1080), `specialLands` (1109), `SUMMONS`, `summon`, `gather`. Type `boss` is a wave-5/10/15 commander; `champion` is the wave-20 general. |
+| Player special order, bombardment, grenades | `useSpecial`, `updateSupport` (1634), `throwBombs`, `flyGrenade`. |
+| Scene composition, depth sorting, health bars | `draw` (1894), `drawUnit` (1835), `coverActors`, `drawEnemy` (2104), `drawChampionBar` (2141). Static scenery is cached; moving actors are sorted by ground Y. |
 
 ## Cross-module traces
 
 - **Morhange:** find `id:"morhange"` in `scenarios.js`; configuration selects `camp.js`
   geometry and `jager14` / `french14` uniforms. Rules are in `game.js`; `maps.scenery`
   paints the static camp, while `game.draw` paints horses and balloon wrecks as actors.
-- **Foch:** `scenarios.champion.special` -> `championSpecial` -> `state.counter` ->
-  `updateCounter` -> `shellLands`; the existing red impact marks warn of incoming shells.
+- **Enemy boss attacks:** `bossAttacks` in `scenarios.js` supplies `commanderSpecial` /
+  `champion.special` -> `bossSpecial` -> `state.counter` -> `updateCounter` ->
+  `specialLands`. Barrages use `shellLands`; volleys use `enemyShot`; sweeps hit
+  nearby defenders; rallies grant temporary `fury` movement/melee bonuses, never HP.
+  Non-artillery windups cancel if the caster dies. Foch retains his three-lane barrage.
 - **Soldier equipment:** scenario `defender` / hero `army`, `guardArmy`, `sidearm`,
   `guardSidearm` -> `staffWeapon` / `drawEnemy` -> `uniforms.drawSoldier`; `bandArmy`
   also gives Morhange's staff officers Pickelhauben. Deaths use
-  `uniforms.carried` and `drawDropped`. Sabres/C96 artwork: `frenchSabre` (~947),
-  `revolver` (~967), `c96` (~936) in `uniforms.js`.
+  `uniforms.carried` and `drawDropped`. Sabres/C96 artwork: `frenchSabre` (~950),
+  `revolver` (~970), `c96` (~939) in `uniforms.js`. Miyako's commander uses
+  `ezo_officer`; `head` fills the topknot skull before its hair is painted.
 - **Morhange gun endurance / marksmen:** `updateGun` retains ammunition here, but
   other scenarios' guns still exhaust supply and retire. `spawnEnemy` gives Morhange
   snipers Chasseur light-infantry dress while retaining `updateSniper`.
