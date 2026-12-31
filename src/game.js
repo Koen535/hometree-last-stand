@@ -55,7 +55,7 @@
     field:{hp:1, speed:70, stop:[1470,1520], supply:24, gold:40, size:1},
     mg:{hp:.7, speed:80, stop:[1455,1505], supply:18, gold:40, size:1},
     howitzer:{hp:1.3, speed:55, stop:[1510,1550], supply:36, gold:70, size:1.05},
-    bertha:{hp:1, speed:45, stop:[1040,1070], supply:Infinity, gold:150, size:1.25}
+    bertha:{hp:1, speed:45, stop:[1350,1380], supply:Infinity, gold:150, size:1.25}
   };
   // Where the defenders' guns stand in a camp, light howitzers are brought up to hunt them over the line.
   const COUNTER = {
@@ -234,7 +234,9 @@
   const balanceSheet = () => ({hpGrowth:HP_GROWTH, hpPlateau:HP_PLATEAU, weary:WEARY, bountyFade:BOUNTY_FADE, crowd:CROWD, strength:scenario.strength, rifleDamage:RIFLE_DAMAGE, rifle:scenario.rifle.name,
     enemies:stats, grenades:{...GRENADE}, assaultArmor:{...ASSAULT_ARMOR}, protection:works.levels.map(level=>1-level.shelter),
     special:{...scenario.special,cooldown:SPECIAL_COOLDOWN}, healing:{song:"anthem",hpPerSecondPerBandLevel:1.2,automaticRecovery:false},
-    fort:scenario.fort?{cupola:{...fortress.CUPOLA},bertha:{hp:fortress.BERTHA.hp,hpPerWave:fortress.BERTHA.perWave,damage:fortress.BERTHA.damage,reload:fortress.BERTHA.spec.reload,escort:fortress.BERTHA.escort},rangedProtection:1-fortress.SHELTER,coreFireProtection:1-fortress.CORE_FIRE,companyCap:scenario.companyCap}:undefined,
+    fort:scenario.fort?{cupola:{...fortress.CUPOLA},bertha:{hp:fortress.BERTHA.hp,hpPerWave:fortress.BERTHA.perWave,damage:fortress.BERTHA.damage,reload:fortress.BERTHA.spec.reload,escort:fortress.BERTHA.escort,stop:PIECES.bertha.stop},
+      enemyFieldGun:{...enemyPark().field,damageMultiplier:SIEGE.damage}, machineGunsPersistent:true,
+      rangedProtection:1-fortress.SHELTER,coreFireProtection:1-fortress.CORE_FIRE,companyCap:scenario.companyCap}:undefined,
     finalBoss:{hp:scenario.champion.hp, armor:scenario.champion.armor??.9, commandPost:scenario.champion.commandPost,
       brigadeInterval:scenario.champion.reinforcements?.interval, brigadeSize:scenario.champion.reinforcements?.men,
       armoredBrigades:!!scenario.champion.reinforcements?.armored, brigadeArmor:scenario.champion.reinforcements?.armor},
@@ -676,6 +678,7 @@
   }
   function updateGun(e,dt) {
     e.since+=dt; e.hit=Math.max(0,e.hit-dt); e.moving=false;
+    const persistent=scenario.camp || scenario.fort&&e.kind==="mg";
     const move = x => {
       e.wheelTurn=(e.wheelTurn||0)+(e.x-x)/(13*PIECES[e.kind].size*gunSize()*1.1);
       e.x=x; e.moving=true;
@@ -684,7 +687,7 @@
       e.escortWait-=dt;
       if (e.escortWait<=0) { gather(e,fortress.BERTHA.escort); e.escortWait+=fortress.BERTHA.escort.interval; }
     }
-    if (!scenario.camp&&e.supply<=0&&e.since>2) { // out of ammunition: limber up and go
+    if (!persistent&&e.supply<=0&&e.since>2) { // out of ammunition: limber up and go
       move(e.x+e.speed*1.5*dt);
       if (e.x>W+60) { e.gone=true; e.hp=0; }
       return;
@@ -695,13 +698,13 @@
     e.opened||=!state.enemies.some(o=>o.type==="gun"&&!o.spec.bertha&&o.hp>0&&o.supply>0&&o.x>o.stop);
     if (!e.opened) return;
     e.reload-=dt;
-    if (e.reload>0 || !scenario.camp&&e.supply<=0) return;
-    if (e.spec.counter) { lobCounter(e); if (!scenario.camp) e.supply-=e.spec.reload; e.reload=e.spec.reload+rand(-.6,.6); return; }
+    if (e.reload>0 || !persistent&&e.supply<=0) return;
+    if (e.spec.counter) { lobCounter(e); if (!persistent) e.supply-=e.spec.reload; e.reload=e.spec.reload+rand(-.6,.6); return; }
     // The layer shifts to another man every second or two.
     if (e.aimed<=0) { e.target=gunTarget(e.lane); e.aimed=1.5; }
     fireGun(e);
     const {reload}=e.spec;
-    e.aimed-=reload; if (!scenario.camp) e.supply-=reload; e.reload=Math.max(0,e.reload+reload);
+    e.aimed-=reload; if (!persistent) e.supply-=reload; e.reload=Math.max(0,e.reload+reload);
   }
   const muzzleOf = e => {
     const offset=artillery.muzzle(e.spec.art,-.04), size=PIECES[e.kind].size*gunSize();
@@ -1291,16 +1294,17 @@
     return true;
   }
   function gather(e,call) {
-    const champion=e.type==="champion", brigade=champion&&scenario.champion.commandPost!==undefined;
+    const champion=e.type==="champion", brigade=champion&&scenario.champion.commandPost!==undefined, advancing=champion&&call.advancing;
     const count=Math.round(rand(...call.men))+(e.enraged?brigade?1:2:0), turn=rand(0,Math.PI*2);
     e.calls=(e.calls||0)+1;
     for (let i=0;i<count;i++) {
       const angle=turn+i/count*Math.PI*2, id=10000+state.summoned++;
-      const x=clamp(e.x+(brigade?rand(60,130):Math.cos(angle)*rand(38,75)), BELT_FROM, W+80);
-      const y=brigade?clamp(e.y-(e.drop||0)+rand(-45,45), ...FIELD)+(scenario.camp?camp.drop(x):0):clamp(e.y+Math.sin(angle)*rand(22,48), ...FIELD);
+      const x=clamp(e.x+(brigade?rand(60,130):Math.cos(angle)*rand(advancing?55:38,advancing?130:75)), BELT_FROM, W+80);
+      const y=brigade?clamp(e.y-(e.drop||0)+rand(-45,45), ...FIELD)+(scenario.camp?camp.drop(x):0):clamp(e.y+Math.sin(angle)*rand(advancing?40:22,advancing?80:48), ...FIELD);
       // Every other brigade brings a standard, a bugle or an officer in turn.
-      const leader=brigade&&i===0&&e.calls%2===1 ? ["flag","bugler","officer"][(e.calls>>1)%3] : null;
-      let type=brigade ? leader||(call.armored?"armored":"infantry") : champion&&!call.advancing?i===0?"flag":i===1?"bugler":call.armored?"armored":"infantry":"infantry";
+      const leader=brigade&&i===0&&e.calls%2===1 ? ["flag","bugler","officer"][(e.calls>>1)%3]
+        : advancing&&i===0&&e.calls%4===1 ? ["flag","bugler","officer"][Math.floor(e.calls/4)%3] : null;
+      let type=brigade ? leader||(call.armored?"armored":"infantry") : advancing?leader||"infantry" : champion?i===0?"flag":i===1?"bugler":call.armored?"armored":"infantry":"infantry";
       if (type==="flag" && armies[armyOf({id,type})].noStandards) type="infantry";
       addEnemy(id,type,nearestLane(y-(scenario.camp?camp.drop(x):0)),false,x,y);
       const man=state.enemies[state.enemies.length-1];
@@ -1308,6 +1312,7 @@
       if (scenario.camp) man.drop=camp.drop(x);
       // The brigade comes in at the run behind steel breastplates, and pays little for its dead.
       if (brigade) Object.assign(man,{brigade:true,storm:true,armor:Math.min(man.armor,call.armor??1)});
+      else if (advancing) man.brigade=true;
       addEffect(x,y-4,"dust",7);
     }
     if (e.type!=="officer"&&(!(brigade||call.advancing)||e.calls%8===1)) { message(`${champion?scenario.champion.name:`The ${scenario.commander}`} calls up more men!`); enemyCall(); }

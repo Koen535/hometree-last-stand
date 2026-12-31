@@ -59,13 +59,15 @@ All locations in this table refer to [game.js](src/game.js).
   eight-man `companyCap`, keys 4-6 and `rampartSpot`. `fireCupolas` fires at the aim;
   destroying all three cupolas or the separate main fortress causes defeat. `damageFort`
   protects the main building until all defending personnel fall; `wallGoal` sends attackers
-  to its rear position. `inFort` / `shelter` reduce ranged damage to occupants by 80%,
-  including sniper hits; `CORE_FIRE` reduces ordinary ranged damage to the core by 80%,
+  to its rear position. `inFort` / `shelter` reduce ranged damage to occupants by 50%,
+  including sniper hits; `CORE_FIRE` reduces ordinary ranged damage to the core by 50%,
   without affecting melee or Bertha's cupola shells. Neither objective heals. On boss waves,
   `attacks.plan` places Bertha in the first surge, then `spawnEnemy` calls `rollInBertha`.
-  `updateGun` / `gather` handle escorts and rolling wheels;
-  field riflemen can target her. `lobBertha` -> `updateCounter` -> `berthaLands` fire
-  successive shots at the same cupola until it is destroyed.
+  `updateGun` / `gather` handle escorts and rolling wheels. Bertha stops at x=1350-1380,
+  beyond field-rifle range; cupolas and the fortress salvo can reach her. `lobBertha` ->
+  `updateCounter` -> `berthaLands` fire successive 240-damage shots at the same cupola
+  until it is destroyed. `artillery.park` gives Liège field guns high-explosive shells,
+  while `updateGun` keeps its machine guns firing until destroyed.
 - **Morhange:** find `id:"morhange"` in `scenarios.js`; configuration selects `camp.js`
   geometry and `jager14` / `french14` uniforms. Rules are in `game.js`; `maps.scenery`
   paints the static camp, while `game.draw` paints horses and balloon wrecks as actors.
@@ -78,16 +80,20 @@ All locations in this table refer to [game.js](src/game.js).
   `gather` every `reinforcements.interval` second. Brigade men (`brigade` flag) charge,
   are armored and pay a quarter bounty; every third rifleman targets him.
   `balanceSheet.finalBoss` records the post and brigade tuning. Miyako's two leaders
-  use lethal two-target melee and normal summons, not signature specials.
+  use lethal two-target melee and normal summons, not signature specials. Ludendorff's
+  `advancing` calls bring 12-16 troops every second (two more when wounded), with an
+  occasional leader and reduced brigade bounties, throughout movement and melee. His
+  2,000 HP gives focused fire a chance to stop the much larger brigades.
 - **Soldier equipment:** scenario `defender` / hero `army`, `guardArmy`, `sidearm`,
   `guardSidearm` -> `staffWeapon` / `drawEnemy` -> `uniforms.drawSoldier`; `bandArmy`
   also gives Morhange's staff officers Pickelhauben. Deaths use
   `uniforms.carried` and `drawDropped`. Regular sword/C96 artwork: `regularSword` (~947),
   `revolver` (~970), `c96` (~939) in `uniforms.js`. Miyako's commander uses
   `ezo_officer`; `head` fills the topknot skull before its hair is painted.
-- **Morhange gun endurance / marksmen:** `updateGun` retains ammunition here, but
-  other scenarios' guns still exhaust supply and retire. `spawnEnemy` gives Morhange
-  snipers Chasseur light-infantry dress while retaining `updateSniper`.
+- **Enemy gun endurance / Morhange marksmen:** `updateGun` retains ammunition for all
+  Morhange guns and Liège machine guns; other guns still exhaust supply and retire.
+  `spawnEnemy` gives Morhange snipers Chasseur light-infantry dress while retaining
+  `updateSniper`.
 - **Pause:** manual `togglePause` and `menu.open/close` map pause combine in `syncPause`;
   `frame` freezes simulation/rendering, with `update` also guarding paused calls.
   Player victory uses a separate five-second `state.victory` celebration and restores

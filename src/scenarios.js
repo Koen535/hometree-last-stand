@@ -390,8 +390,8 @@ window.HometreeScenarios = (() => {
       spots:[],
       special:{name:"Fortress salvo", kind:"barrage"},
       commander:"Big Bertha howitzer",
-      champion:{name:"Erich Ludendorff", title:"He took command when the brigadier fell", army:"german_liege", hp:10000, mounted:true,
-        reinforcements:{name:"Assault soldier", men:[2,3], interval:1, advancing:true},
+      champion:{name:"Erich Ludendorff", title:"He took command when the brigadier fell", army:"german_liege", hp:2000, mounted:true,
+        reinforcements:{name:"Assault brigade", men:[12,16], interval:1, advancing:true},
         look:{coat:"#55604f", trim:"#e2c064", horse:"#2b2522", cavalry:"#55604f", mounted:"covered"}}
     },
     {

@@ -100,6 +100,37 @@
       for (let i=0;i<600&&e.hp>0;i++) api.updateGun(e,.1);
       check(e.supply<=0&&e.gone&&e.hp===0,"Non-Morhange artillery no longer retires.");
     });
+    test("Liège machine guns keep firing until destroyed, without changing other battles", () => {
+      for (const id of ["liege","mons"]) {
+        api.load(id); const s=api.state, spec=api.enemyPark().mg, role=api.PIECES.mg;
+        const e={x:1500,y:lanes[1],lane:1,hp:100,maxHp:100,type:"gun",kind:"mg",spec,
+          stop:1500,opened:true,supply:role.supply,reload:0,aimed:0,since:0,seed:1,speed:role.speed,armor:1,volleyHits:new Set()};
+        s.enemies=[e];
+        for (let i=0;i<600&&e.hp>0;i++) api.updateGun(e,.1);
+        if (id==="liege") {
+          check(e.hp>0&&!e.gone&&e.x===1500&&e.supply===role.supply&&s.projectiles.length>100,"Liège's machine gun retired or stopped firing.");
+          s.projectiles=[]; s.aim={x:e.x,y:e.y-20,active:true};
+          for (const cupola of s.cupolas) cupola.reload=0;
+          s.phase="battle"; api.fireCupolas(.1);
+          for (let i=0;i<60;i++) api.updateProjectiles(.05);
+          check(e.hp<=0,"The cupolas could not destroy a persistent machine gun.");
+        } else check(e.gone&&e.hp===0,"A machine gun in another scenario stopped retiring.");
+      }
+    });
+    test("Liège field guns fire stronger high-explosive shells at their targets", () => {
+      api.load("liege"); const s=api.state; s.wave=1; s.plan.modifier=null; api.startWave();
+      const victim=s.soldiers[0], pos=api.positionOf(victim);
+      victim.hp=victim.maxHp=1000; s.soldiers=[victim]; s.enemies=[]; s.projectiles=[];
+      const spec=api.enemyPark().field, gun={x:1300,y:pos.y,lane:victim.lane,kind:"field",
+        spec:{...spec,scatter:0},target:pos};
+      check(spec.mechanic==="shell"&&spec.damage>60,"Liège did not receive stronger high-explosive ammunition.");
+      api.fireGun(gun);
+      check(s.projectiles.length===1&&s.projectiles[0].kind==="field"&&s.projectiles[0].damage===144,"The field gun did not launch its stronger explosive shell.");
+      for(let i=0;i<40;i++) api.updateProjectiles(.05);
+      check(victim.hp<900,"The high-explosive shell did not damage its target.");
+      api.load("mons");
+      check(api.enemyPark().field.mechanic==="shrapnel"&&api.enemyPark().field.damage===60,"Liège's ammunition changed Mons.");
+    });
     test("Morhange marksmen use light-infantry dress and retain sniper attacks", () => {
       const s=api.state;
       s.plan.roster=[{type:"sniper",lane:1,light:false,mounted:false}]; s.spawned=0; s.quota=1;
@@ -265,7 +296,7 @@
     });
     test("Every scenario's commanders and final bosses retain HP and resolve signature attacks", () => {
       const hp={gettysburg:8500,bighorn:8500,rorke:8000,pleven:9500,khartoum:9500,
-        paardenberg:9500,portarthur:9500,elherri:9500,mons:10000,liege:10000,
+        paardenberg:9500,portarthur:9500,elherri:9500,mons:10000,liege:2000,
         tsingtao:10000,tannenberg:10000,morhange:24000};
       for (const scenario of api.scenarios) for (const type of ["boss","champion"]) {
         api.load(scenario.id); const s=api.state;
@@ -762,7 +793,7 @@
       const other=api.scenarios.find(s=>s.id==="mons"), roster=win.HometreeAttacks.plan(5,null,other).roster;
       check(roster[Math.floor(roster.length/2)].type==="boss","Another scenario's commander moved to the first surge.");
     });
-    test("Field riflemen can aim at and damage Big Bertha in her firing position", () => {
+    test("Big Bertha stays behind rifle range but can be hit by the fort's howitzers", () => {
       api.load("liege"); const s=api.state; s.wave=5; s.phase="battle"; s.plan.modifier=null;
       s.plan.roster=[{type:"boss",lane:1}]; s.spawned=0; s.quota=1; api.spawnEnemy();
       const bertha=s.enemies[0]; bertha.x=bertha.stop; bertha.y=lanes[1]; bertha.moving=false;
@@ -770,10 +801,14 @@
       for (const man of men) {
         man.arrival=null; man.reload=0; s.soldiers=[man]; s.projectiles=[]; bertha.hp=bertha.maxHp;
         api.updateSoldiers(.01);
-        check(s.projectiles.some(p=>p.source==="Riflemen"),`Field rank ${man.row}, file ${man.file} could not aim at Bertha.`);
-        for(let i=0;i<30;i++) api.updateProjectiles(.05);
-        check(bertha.hp<bertha.maxHp,`Field rank ${man.row}, file ${man.file} could not hit Bertha.`);
+        check(!s.projectiles.some(p=>p.source==="Riflemen"),`Field rank ${man.row}, file ${man.file} could reach Bertha.`);
       }
+      check(bertha.x>=1350&&bertha.x<=1380,"Bertha did not stay at the back.");
+      s.aim={x:bertha.x,y:bertha.y,active:true};
+      for (const c of s.cupolas) c.reload=0;
+      api.fireCupolas(.1);
+      for(let i=0;i<60;i++) api.updateProjectiles(.05);
+      check(bertha.hp<bertha.maxHp,"The player could not hit Bertha with the cupola howitzers.");
     });
     test("Liège attackers regain speed after the field line, without changing other maps", () => {
       api.load("liege"); const s=api.state; api.addEnemy(1,"infantry",1,false,670,lanes[1]);
@@ -793,14 +828,29 @@
       api.addEnemy(1,"champion",1,true,pos.x+180,pos.y); const boss=s.enemies[0]; boss.muster=0; boss.attack=0;
       const start=boss.x; let callsAtMelee=0;
       for(let i=0;i<120;i++) {
-        s.enemies=[boss]; const calls=boss.calls||0;
+        s.enemies=[boss]; const calls=boss.calls||0, summoned=s.summoned;
         api.updateEnemies(.1);
+        if (boss.calls>calls) {
+          const brigade=s.enemies.filter(e=>e!==boss);
+          check(s.summoned-summoned>=12&&s.summoned-summoned<=16,"Ludendorff did not summon a full brigade.");
+          check(brigade.every(e=>e.brigade&&Math.abs(e.x-boss.x)<=145&&Math.abs(e.y-boss.y)<=90),"Brigade did not arrive around Ludendorff with reduced bounties.");
+        }
         if (victim.hp<100000&&boss.calls>calls) callsAtMelee++;
       }
       check(boss.x<start-20&&victim.hp<100000,"Ludendorff did not advance into melee.");
       check(boss.calls>=12&&callsAtMelee>0&&!s.counter.length,"Ludendorff stopped calling infantry or fired his old barrage.");
+      boss.hp=boss.maxHp/2-1; boss.muster=0; s.enemies=[boss];
+      const before=s.summoned; api.updateEnemies(.1);
+      check(s.summoned-before>=14&&s.summoned-before<=18,"Wounded Ludendorff did not summon a larger brigade.");
       const summoned=s.summoned; boss.hp=0; s.enemies=[boss]; api.updateEnemies(2);
       check(s.summoned===summoned,"Ludendorff summoned infantry after death.");
+    });
+    test("Liège reports include the revised fort and brigade balance", () => {
+      api.load("liege"); const s=api.state; s.wave=20; s.plan.modifier=null; api.startWave(); api.clearWave();
+      const saved=JSON.parse(win.localStorage.getItem("last-stand-reports")).at(-1), fort=saved.balance.fort, boss=saved.balance.finalBoss;
+      check(fort.rangedProtection===.5&&fort.coreFireProtection===.5&&fort.bertha.damage===240&&fort.bertha.stop.join()==="1350,1380","Fort protection or Bertha settings are missing from the report.");
+      check(fort.enemyFieldGun.mechanic==="shell"&&fort.enemyFieldGun.damage===90&&fort.enemyFieldGun.damageMultiplier===1.6&&fort.machineGunsPersistent,"Enemy gun settings are missing from the report.");
+      check(boss.brigadeInterval===1&&boss.brigadeSize.join()==="12,16","Ludendorff's brigade settings are missing from the report.");
     });
     test("Wheeled artillery turns while moving and retains its angle at rest", () => {
       api.load("liege"); const s=api.state; s.wave=5;
@@ -837,14 +887,14 @@
       api.enlist(0,true,true); const rampart=s.soldiers.at(-1), field=s.soldiers[0];
       s.gold=5000; api.deployHero(); api.callGuard(); api.hireBand(); api.mount(s.branches[2],0);
       for (const d of [rampart,s.hero,...s.guard,...s.band.men,s.branches[2]]) {
-        check(Math.abs(api.shelter(d)-.2)<1e-9,"A defender inside the fort did not receive 80% protection.");
+        check(Math.abs(api.shelter(d)-.5)<1e-9,"A defender inside the fort did not receive 50% protection.");
       }
       check(api.shelter(field)===1&&api.shelter(s.branches[0])===1,"The open field line inherited the fort's protection.");
       rampart.sortie=1; check(api.shelter(rampart)===1,"A soldier charging out kept concrete cover.");
       rampart.sortie=0; rampart.arrival={x:800,y:lanes[0]};
       check(api.shelter(rampart)===1,"An exposed recruit kept concrete cover.");
     });
-    test("Liège's rampart takes 20% of rifle, artillery and sniper hits without protecting exposed soldiers", () => {
+    test("Liège's rampart takes 50% of rifle, artillery and sniper hits without protecting exposed soldiers", () => {
       api.load("liege"); const s=api.state; api.enlist(1,false,true);
       const rampart=s.soldiers.at(-1), field=s.soldiers.find(d=>d.lane===1&&!d.rampart);
       s.soldiers=[rampart,field]; s.officer=null;
@@ -853,19 +903,19 @@
         s.projectiles=[{x:p.x+25,y:p.y-22*size,px:p.x+25,py:p.y-22*size,vx:-1000,vy:0,kind:"rifle",hostile:true,mark:d,damage:100,kill,ground:p.y,life:1,travel:0,source:"test",enemyClass:"infantry",volley:Math.random(),floor:p.y+50}];
         api.updateProjectiles(.05);
       };
-      shoot(rampart); check(Math.abs(rampart.hp-74)<1e-6,"A rifle hit did not apply 80% concrete protection.");
+      shoot(rampart); check(Math.abs(rampart.hp-50)<1e-6,"A rifle hit did not apply 50% concrete protection.");
       rampart.hp=90; const at=api.positionOf(rampart);
       api.shellLands({damage:100,splash:20,works:false,source:"test",enemyClass:"fieldArtillery"},at);
-      check(Math.abs(rampart.hp-74)<1e-6,"An artillery hit did not apply 80% concrete protection.");
-      rampart.hp=90; shoot(rampart,true); check(Math.abs(rampart.hp-72)<1e-6,"A sniper bypassed the fort's protection.");
+      check(Math.abs(rampart.hp-50)<1e-6,"An artillery hit did not apply 50% concrete protection.");
+      rampart.hp=90; shoot(rampart,true); check(Math.abs(rampart.hp-45)<1e-6,"A sniper bypassed the fort's protection.");
       shoot(field,true); check(field.hp===0,"An exposed soldier was protected from a sniper.");
     });
     test("Liège's concrete core resists enemy fire but remains vulnerable to melee", () => {
       api.load("liege"); const s=api.state; s.soldiers=[]; s.officer=null;
       api.shellLands({damage:100,splash:20,works:true,lane:1,siege:1,source:"test",enemyClass:"fieldArtillery"},{x:125,y:lanes[1]});
-      check(Math.abs(s.health-84)<1e-6,"Ranged fire did not meet 80% concrete resistance.");
+      check(Math.abs(s.health-60)<1e-6,"Ranged fire did not meet 50% concrete resistance.");
       api.damageFort(10,"test","infantry");
-      check(Math.abs(s.health-74)<1e-6,"Concrete resistance incorrectly reduced melee damage.");
+      check(Math.abs(s.health-50)<1e-6,"Concrete resistance incorrectly reduced melee damage.");
       api.load("hometree"); const other=api.state; other.soldiers=[]; other.officer=null;
       api.shellLands({damage:100,splash:20,works:true,lane:1,siege:1,source:"test",enemyClass:"fieldArtillery"},{x:125,y:lanes[1]});
       check(Math.abs(other.health-20)<1e-6,"Liège's core resistance affected another scenario.");
@@ -894,9 +944,9 @@
       check(s.enemies.length>=4,"Bertha did not keep summoning infantry.");
       s.counter=[];
       api.lobBertha(bertha); api.updateCounter(4); api.lobBertha(bertha); api.updateCounter(4);
-      check(s.cupolas[0].hp===760&&s.cupolas[1].hp===1000&&s.health===100,"Bertha spread her shots or damaged the main building.");
-      s.cupolas[0].hp=120; api.lobBertha(bertha); api.updateCounter(4); api.lobBertha(bertha); api.updateCounter(4);
-      check(s.cupolas[0].hp===0&&s.cupolas[1].hp===880,"Bertha did not switch targets after destroying her cupola.");
+      check(s.cupolas[0].hp===520&&s.cupolas[1].hp===1000&&s.health===100,"Bertha did not deal 240 damage per shot to the same cupola.");
+      s.cupolas[0].hp=240; api.lobBertha(bertha); api.updateCounter(4); api.lobBertha(bertha); api.updateCounter(4);
+      check(s.cupolas[0].hp===0&&s.cupolas[1].hp===760,"Bertha did not switch targets after destroying her cupola.");
       const summoned=s.summoned; bertha.hp=0; api.updateEnemies(.1);
       check(s.summoned===summoned,"Destroyed Bertha continued summoning soldiers.");
     });
@@ -904,7 +954,7 @@
       api.load("liege"); const s=api.state; s.phase="battle"; s.wave=5;
       s.plan.roster=[{...s.plan.roster[0],type:"boss",lane:1}]; s.spawned=0; s.quota=1;
       api.spawnEnemy(); const bertha=s.enemies[0];
-      s.cupolas[0].hp=0; s.cupolas[1].hp=0; s.cupolas[2].hp=120;
+      s.cupolas[0].hp=0; s.cupolas[1].hp=0; s.cupolas[2].hp=240;
       api.lobBertha(bertha); s.counter[0].t=3.35; s.enemies=[];
       api.update(.1);
       check(s.phase==="defeat"&&s.health===100&&s.cupolas.every(c=>c.hp===0),"The last cupola did not end the battle independently of the building.");
