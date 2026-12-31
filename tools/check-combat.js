@@ -14,7 +14,7 @@
     window.HometreeUniforms.drawSoldier=(c,x,y,options)=>{
       window.soldierDraws.push(options); return paintSoldier(c,x,y,options);
     };` + source.replace(end, `reset();window.combatCheck={
-    load, mount, enlist, addEnemy, enemyKind, positionOf, staffWeapon, openFire, storm, wander, updateEnemies,
+    load, mount, enlist, addEnemy, enemyKind, positionOf, staffWeapon, openFire, storm, wander, updateEnemies, spawnAttackers, closePace,
     updateSoldiers, rollInHowitzers, spawnEnemy, updateGun, gunTarget, enemyPark, armyOf, PIECES, COUNTER, lobCounter, counterLands, updateCounter,
     damageBalloon, updateBalloon, clearWave, deployHero, callGuard, draw, paintBody,
     bossSpecial, damageEnemy, updateProjectiles, update, togglePause, scenarios,
@@ -277,7 +277,7 @@
         check(e.hp===(type==="boss"?2250:hp[scenario.id]||9000),`${label} gained HP.`);
         const special=type==="boss"?scenario.commanderSpecial:scenario.champion.special;
         if (!special) {
-          check(scenario.id==="morhange"&&scenario.champion.reinforcements||scenario.id==="miyako"&&(type==="boss"?scenario.commanderCleave:scenario.champion.cleave)||scenario.id==="liege"&&type==="boss","Boss lost its attack without a replacement.");
+          check(scenario.id==="morhange"&&scenario.champion.reinforcements||scenario.id==="miyako"&&(type==="boss"?scenario.commanderCleave:scenario.champion.cleave)||scenario.id==="liege"&&(type==="boss"||scenario.champion.reinforcements),"Boss lost its attack without a replacement.");
           s.gold=1000; api.deployHero(); check(s.hero.hp===180,`${scenario.id} hero HP changed.`);
           continue;
         }
@@ -736,16 +736,94 @@
         }
       }
     });
-    test("Liège mans ten riflemen per company on both the field line and the rampart", () => {
+    test("Liège mans eight riflemen per company on both the field line and the rampart", () => {
       api.load("liege"); const s=api.state; s.gold=5000;
       for(let lane=0;lane<3;lane++){api.recruit(lane); api.recruit(lane,true); api.recruit(lane,true);}
       for(let lane=0;lane<3;lane++) {
         const men=s.soldiers.filter(d=>d.lane===lane), field=men.filter(d=>!d.rampart), rampart=men.filter(d=>d.rampart);
-        check(field.length===10&&rampart.length===10,"Liège company caps are not ten.");
+        check(field.length===8&&rampart.length===8,"Liège company caps are not eight.");
         const x=d=>api.positionOf({...d,arrival:null}).x;
         check(Math.max(...rampart.map(x))<Math.min(...field.map(x)),"Rampart is not behind the field line.");
+        check(rampart.every(d=>{const y=api.positionOf({...d,arrival:null}).y; return y>=win.HometreeGround.wallTop+9&&y<=658;}),"A rampart soldier stands outside the fort.");
       }
       check(s.branches.length===5&&s.cupolas.length===3,"Liège lacks its two Maxim nests, three fortress guns or cupolas.");
+      api.deployHero(); for(let i=0;i<4;i++) api.callGuard();
+      check([s.hero,...s.guard].every(d=>d.y>=win.HometreeGround.wallTop+10),"The hero or a bodyguard stands above the concrete.");
+    });
+    test("Big Bertha enters with the first surge on each commander wave", () => {
+      api.load("liege"); const s=api.state, scenario=api.scenarios.find(s=>s.id==="liege");
+      for (const wave of [5,10,15]) {
+        s.wave=wave; s.plan=win.HometreeAttacks.plan(wave,null,scenario); s.quota=s.plan.roster.length;
+        s.spawned=0; s.spawnClock=0; s.enemies=[];
+        check(s.plan.roster[0].type==="boss"&&s.plan.roster.filter(e=>e.type==="boss").length===1,`Wave ${wave} misplaced Bertha.`);
+        api.spawnAttackers(.01);
+        check(s.enemies.some(e=>e.kind==="bertha")&&s.spawned<=20,`Wave ${wave} did not release Bertha with its first surge.`);
+      }
+      const other=api.scenarios.find(s=>s.id==="mons"), roster=win.HometreeAttacks.plan(5,null,other).roster;
+      check(roster[Math.floor(roster.length/2)].type==="boss","Another scenario's commander moved to the first surge.");
+    });
+    test("Field riflemen can aim at and damage Big Bertha in her firing position", () => {
+      api.load("liege"); const s=api.state; s.wave=5; s.phase="battle"; s.plan.modifier=null;
+      s.plan.roster=[{type:"boss",lane:1}]; s.spawned=0; s.quota=1; api.spawnEnemy();
+      const bertha=s.enemies[0]; bertha.x=bertha.stop; bertha.y=lanes[1]; bertha.moving=false;
+      s.gold=5000; api.recruit(1); const men=s.soldiers.filter(d=>d.lane===1&&!d.rampart);
+      for (const man of men) {
+        man.arrival=null; man.reload=0; s.soldiers=[man]; s.projectiles=[]; bertha.hp=bertha.maxHp;
+        api.updateSoldiers(.01);
+        check(s.projectiles.some(p=>p.source==="Riflemen"),`Field rank ${man.row}, file ${man.file} could not aim at Bertha.`);
+        for(let i=0;i<30;i++) api.updateProjectiles(.05);
+        check(bertha.hp<bertha.maxHp,`Field rank ${man.row}, file ${man.file} could not hit Bertha.`);
+      }
+    });
+    test("Liège attackers regain speed after the field line, without changing other maps", () => {
+      api.load("liege"); const s=api.state; api.addEnemy(1,"infantry",1,false,670,lanes[1]);
+      const e=s.enemies[0]; e.slowed=true;
+      check(api.closePace(e)===.4,"Obstacle slowdown ended before the field line.");
+      e.x=win.HometreeLiege.FIELD_LINE-1;
+      check(api.closePace(e)===1,"Attackers remained slowed between the two lines.");
+      s.soldiers=[]; s.officer=null; e.x=600; const before=e.x;
+      api.updateEnemies(.1); check(e.x<before,"A released attacker jumped back to the obstacle line.");
+      api.load("mons"); api.addEnemy(1,"infantry",1,false,600,lanes[1]); api.state.enemies[0].slowed=true;
+      check(api.closePace(api.state.enemies[0])===.4,"The Liège breakthrough changed another scenario.");
+    });
+    test("Ludendorff calls infantry every second while advancing and fighting", () => {
+      api.load("liege"); const s=api.state; s.wave=20; s.phase="battle"; s.plan.modifier=null;
+      const victim=s.soldiers.find(d=>d.lane===1), pos=api.positionOf(victim);
+      victim.hp=victim.maxHp=100000; s.soldiers=[victim]; s.officer=null; s.enemies=[];
+      api.addEnemy(1,"champion",1,true,pos.x+180,pos.y); const boss=s.enemies[0]; boss.muster=0; boss.attack=0;
+      const start=boss.x; let callsAtMelee=0;
+      for(let i=0;i<120;i++) {
+        s.enemies=[boss]; const calls=boss.calls||0;
+        api.updateEnemies(.1);
+        if (victim.hp<100000&&boss.calls>calls) callsAtMelee++;
+      }
+      check(boss.x<start-20&&victim.hp<100000,"Ludendorff did not advance into melee.");
+      check(boss.calls>=12&&callsAtMelee>0&&!s.counter.length,"Ludendorff stopped calling infantry or fired his old barrage.");
+      const summoned=s.summoned; boss.hp=0; s.enemies=[boss]; api.updateEnemies(2);
+      check(s.summoned===summoned,"Ludendorff summoned infantry after death.");
+    });
+    test("Wheeled artillery turns while moving and retains its angle at rest", () => {
+      api.load("liege"); const s=api.state; s.wave=5;
+      s.plan.roster=[{type:"boss",lane:1}]; s.spawned=0; s.quota=1; api.spawnEnemy();
+      const gun=s.enemies[0]; api.updateGun(gun,.5); const moving=gun.wheelTurn;
+      check(gun.moving&&moving>0,"Moving Bertha's wheel did not turn.");
+      gun.x=gun.stop; api.updateGun(gun,.5);
+      check(!gun.moving&&gun.wheelTurn===moving,"Bertha's wheel moved or reset when stationary.");
+      const art=win.HometreeArtillery, make=turn=>{
+        const c=win.document.createElement("canvas"); c.width=300; c.height=200;
+        art.draw(c.getContext("2d"),"bertha",{x:150,y:170,angle:0,since:10,period:7,progress:1,time:0,army:"german_liege",wheelTurn:turn});
+        return c.toDataURL();
+      };
+      check(make(0)!==make(.3),"Wheel movement did not reach the artillery renderer.");
+      api.load("mons"); const other=api.state, spec=api.enemyPark().field, role=api.PIECES.field;
+      const field={x:1600,y:lanes[1],lane:1,hp:100,type:"gun",kind:"field",spec,stop:1500,
+        supply:role.supply,reload:0,aimed:0,since:0,speed:role.speed};
+      other.enemies=[field]; api.updateGun(field,.5); const forward=field.wheelTurn;
+      check(forward>0,"A field gun's wheels did not turn on approach.");
+      field.x=field.stop; api.updateGun(field,.1);
+      check(field.wheelTurn===forward,"A stationary field gun's wheels kept turning.");
+      field.supply=0; field.since=3; api.updateGun(field,.5);
+      check(field.wheelTurn<forward,"A retreating gun's wheels did not reverse.");
     });
     test("Liège's mid-game assaults are smaller than in the reported battle", () => {
       const scenario=api.scenarios.find(s=>s.id==="liege"), plan=win.HometreeAttacks.plan;

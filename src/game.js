@@ -36,7 +36,8 @@
     const reach=rows ? beltX(y,lane,rows)+20-BELT_FROM : 0;
     return BELT_FROM+reach*(heavy?.5:1);
   };
-  const closePace = e => (e.slowed ||= e.x <= slowFrom(e)) ? CLOSE_PACE : 1;
+  const pastFieldLine = e => scenario.fort && (e.pastFieldLine ||= e.x <= fortress.FIELD_LINE);
+  const closePace = e => pastFieldLine(e) ? 1 : (e.slowed ||= e.x <= slowFrom(e)) ? CLOSE_PACE : 1;
   // Obstacle rows bow out in an arc round the front of a machine-gun nest, so the wire never runs through it.
   const roundNests = (x,y) => {
     const nests=scenario.camp||scenario.fort?camp.NESTS:scenario.ship?state.branches.filter(g=>g.x>walls.at(g.y)).map(g=>[g.x,g.y]):[];
@@ -54,7 +55,7 @@
     field:{hp:1, speed:70, stop:[1470,1520], supply:24, gold:40, size:1},
     mg:{hp:.7, speed:80, stop:[1455,1505], supply:18, gold:40, size:1},
     howitzer:{hp:1.3, speed:55, stop:[1510,1550], supply:36, gold:70, size:1.05},
-    bertha:{hp:1, speed:45, stop:[1350,1380], supply:Infinity, gold:150, size:1.25}
+    bertha:{hp:1, speed:45, stop:[1040,1070], supply:Infinity, gold:150, size:1.25}
   };
   // Where the defenders' guns stand in a camp, light howitzers are brought up to hunt them over the line.
   const COUNTER = {
@@ -69,7 +70,8 @@
   // The drum band stands right behind the centre company. Larger bands fill more of these places.
   const BAND_PLACES = [["officer",582,3],["flag",556,-13],["drummer",558,21],["drummer",546,-35],["bugler",546,43],["drummer",522,-23],["bugler",522,31]].map(([kind,x,offset])=>[kind,x,LANES[1]+spread(offset)]);
   const BAND_SIZE = [0,3,5,7], BAND_HP = {officer:130, flag:110, drummer:90, bugler:90, piper:90};
-  const heroPosition = () => ({x:scenario.fort?304:520, y:LANES[1]-spread(75)});
+  const heroPosition = () => ({x:scenario.fort?304:520, y:scenario.fort
+    ? Math.max(LANES[1]-spread(75),GROUND.wallTop+18+spread(44)) : LANES[1]-spread(75)});
   // The hero's bodyguard: picked men, twice a rifleman's match, posted round him.
   const GUARD_POSTS = [[22,-24],[22,24],[-20,-44],[-20,44]], GUARD_COST = 90, GUARD_HP = 180;
   // On top of each scenario's own gold, so the first wave meets a gun and a firm line.
@@ -492,8 +494,8 @@
     let file, row=0;
     if (rampart) file=fortress.ORDER.find(file=>!men.some(s=>s.file===file));
     else {
-      // Liège's short companies stand in two ranks of five.
-      const files=scenario.fort?[5,4,6,3,7]:FILES.slice(0,cap/2);
+      // Liège's short companies stand in two ranks of four.
+      const files=scenario.fort?[4,5,3,6]:FILES.slice(0,cap/2);
       const open=row=>files.filter(file=>!men.some(s=>s.row===row&&s.file===file));
       row=open(0).length?0:1;
       const taken=men.filter(s=>s.row===row).map(s=>s.file);
@@ -674,16 +676,20 @@
   }
   function updateGun(e,dt) {
     e.since+=dt; e.hit=Math.max(0,e.hit-dt); e.moving=false;
+    const move = x => {
+      e.wheelTurn=(e.wheelTurn||0)+(e.x-x)/(13*PIECES[e.kind].size*gunSize()*1.1);
+      e.x=x; e.moving=true;
+    };
     if (e.spec.bertha && e.x<W) {
       e.escortWait-=dt;
       if (e.escortWait<=0) { gather(e,fortress.BERTHA.escort); e.escortWait+=fortress.BERTHA.escort.interval; }
     }
     if (!scenario.camp&&e.supply<=0&&e.since>2) { // out of ammunition: limber up and go
-      e.x+=e.speed*1.5*dt; e.moving=true;
+      move(e.x+e.speed*1.5*dt);
       if (e.x>W+60) { e.gone=true; e.hp=0; }
       return;
     }
-    if (e.x>e.stop) { e.x=Math.max(e.stop,e.x-e.speed*dt); e.moving=true; return; }
+    if (e.x>e.stop) { move(Math.max(e.stop,e.x-e.speed*dt)); return; }
     if (e.spec.bertha) { e.reload-=dt; if (e.reload<=0) lobBertha(e); return; }
     // The battery holds its fire until every piece is unlimbered, then fires in salvoes.
     e.opened||=!state.enemies.some(o=>o.type==="gun"&&!o.spec.bertha&&o.hp>0&&o.supply>0&&o.x>o.stop);
@@ -865,6 +871,7 @@
     if (type==="champion" && scenario.champion.commandPost!==undefined) {
       Object.assign(state.enemies.at(-1),{x:scenario.champion.commandPost,y:LANES[lane],muster:0,appear:APPEAR});
     }
+    if (type==="champion" && scenario.champion.reinforcements?.advancing) state.enemies.at(-1).muster=0;
     state.spawned++;
     if (type==="champion") { message(`${scenario.champion.name}, ${scenario.champion.title.toLowerCase()}, takes the field!`); enemyCall(); }
   }  // Releases up to 20 attackers at a time, pausing between surges.
@@ -929,15 +936,15 @@
   // Two ranks in each lane: the front one kneels, the second stands and fires over it.
   function soldierSlot(s) {
     if (s.rampart) return fortress.slot(s);
-    const across=s.file-(scenario.fort?5:5.5);
+    const across=s.file-(scenario.fort?4.5:5.5);
     if (scenario.ship) {
       const y=LANES[s.lane]+across*(LANES[1]-LANES[0]-SHIP_GAP)/11-s.row*3;
       return {x:shipLine(y)-s.row*22, y};
     }
     // The Jäger close up to leave room for the machine-gun nests between their companies.
-    const spacing=scenario.camp?(LANE_GAP-NEST_GAP)/8:scenario.fort?(LANE_GAP-NEST_GAP)/5:GROUND.step, y=LANES[s.lane]+across*spacing-s.row*3;
+    const spacing=scenario.camp?(LANE_GAP-NEST_GAP)/8:scenario.fort?(LANE_GAP-NEST_GAP)/4:GROUND.step, y=LANES[s.lane]+across*spacing-s.row*3;
     // The ranks follow the slant of their breastwork, each man a little out of true.
-    return {x:640+lineLean(y,s.lane)+(s.file*7+s.row*3)%5-2-s.row*22, y};
+    return {x:(scenario.fort?fortress.FIELD_LINE:640)+lineLean(y,s.lane)+(s.file*7+s.row*3)%5-2-s.row*22, y};
   }
   // How far the line in front of a company has swung back or forward at this height.
   const lineLean = (y,lane) => (y-LANES[lane])*3.4/GROUND.step;
@@ -1123,8 +1130,8 @@
         const gun=e.type==="gun", general=e.type==="champion";
         // His whole figure catches bullets, from boots to hat.
         const middle=general?28:20, reachY=general?28:e.mounted?27:20;
-        // Rifle fire can't touch a gun behind its shield; only artillery and machine guns reach it.
-        if (gun && (p.kind==="rifle" || p.smallArm)) continue;
+        // Rifles can engage Bertha, but other shielded guns require heavier weapons.
+        if (gun && e.kind!=="bertha" && (p.kind==="rifle" || p.smallArm)) continue;
         if (Math.abs(e.x-hitX)<(gun?30*PIECES[e.kind].size*gunSize():15*big) && Math.abs((e.y-middle*big-(e.z||0))-hitY)<reachY*big) {
           e.volleyHits.add(p.volley);
           const falloff=p.kind==="pellet"?pelletForce(p):1;
@@ -1181,7 +1188,7 @@
       // Men turn about to fire on attackers who have got past them to the wall.
       // The rampart fires from a height and reaches farther.
       const reach=RIFLE_RANGE+(s.rampart?170:0);
-      const targets=state.enemies.filter(e=>e.hp>0 && e.type!=="gun" && (e.x>pos.x-15 || e.hunting || e.x<walls.at(e.y)+100) && e.x-pos.x<reach && Math.abs(e.y-pos.y)<LANE_GAP*.45+GROUND.step);
+      const targets=state.enemies.filter(e=>e.hp>0 && (e.type!=="gun"||e.kind==="bertha") && (e.x>pos.x-15 || e.hunting || e.x<walls.at(e.y)+100) && e.x-pos.x<reach && Math.abs(e.y-pos.y)<LANE_GAP*.45+GROUND.step);
       let nearest=targets.reduce((best,e)=>!best||e.x<best.x?e:best,null);
       // Every third man keeps his sights on a general commanding from behind his men.
       if (s.file%3===0 && !(nearest && Math.abs(nearest.x-pos.x)<meleeGap(nearest)+3)) {
@@ -1270,6 +1277,7 @@
   const SUMMON_TIME=1.2;
   function summon(e,dt) {
     const call=e.type==="champion"&&scenario.champion.reinforcements||SUMMONS[e.type];
+    if (call?.advancing) return false;
     if (!call || e.x>W-60 || e.x<BELT_FROM) { e.summon=0; return false; }
     if (!e.summon) {
       e.muster-=dt;
@@ -1292,7 +1300,7 @@
       const y=brigade?clamp(e.y-(e.drop||0)+rand(-45,45), ...FIELD)+(scenario.camp?camp.drop(x):0):clamp(e.y+Math.sin(angle)*rand(22,48), ...FIELD);
       // Every other brigade brings a standard, a bugle or an officer in turn.
       const leader=brigade&&i===0&&e.calls%2===1 ? ["flag","bugler","officer"][(e.calls>>1)%3] : null;
-      let type=brigade ? leader||(call.armored?"armored":"infantry") : champion?i===0?"flag":i===1?"bugler":call.armored?"armored":"infantry":"infantry";
+      let type=brigade ? leader||(call.armored?"armored":"infantry") : champion&&!call.advancing?i===0?"flag":i===1?"bugler":call.armored?"armored":"infantry":"infantry";
       if (type==="flag" && armies[armyOf({id,type})].noStandards) type="infantry";
       addEnemy(id,type,nearestLane(y-(scenario.camp?camp.drop(x):0)),false,x,y);
       const man=state.enemies[state.enemies.length-1];
@@ -1302,7 +1310,7 @@
       if (brigade) Object.assign(man,{brigade:true,storm:true,armor:Math.min(man.armor,call.armor??1)});
       addEffect(x,y-4,"dust",7);
     }
-    if (e.type!=="officer"&&(!brigade||e.calls%8===1)) { message(`${champion?scenario.champion.name:`The ${scenario.commander}`} calls up more men!`); enemyCall(); }
+    if (e.type!=="officer"&&(!(brigade||call.advancing)||e.calls%8===1)) { message(`${champion?scenario.champion.name:`The ${scenario.commander}`} calls up more men!`); enemyCall(); }
   }
   // Behind his attack the general rides up and down the line, sending men forward all the while.
   const PACING=45;
@@ -1518,7 +1526,7 @@
     e.hunting=true; e.slot=undefined; e.face=prey.x>e.x?1:-1;
     const dx=prey.x-e.face*(meleeGap(e)-4)-e.x, dy=prey.y-e.y, gap=Math.hypot(dx,dy);
     const step=Math.min(gap,e.baseSpeed*closePace(e)*dt);
-    if (gap) { e.x+=dx/gap*step; e.y+=dy/gap*step; e.moving=true; }
+    if (gap) { e.x+=dx/gap*step; e.y+=dy/gap*step; e.moving=true; if (pastFieldLine(e)) e.charging=true; }
     return true;
   }
   // Boarders run along the raised foredeck and leap down onto the main deck.
@@ -1563,6 +1571,11 @@
       e.fury=Math.max(0,(e.fury||0)-dt);
       if (e.type==="champion") lead(e);
       if (e.type==="champion"||e.type==="boss") bossSpecial(e,dt);
+      const reinforcements=e.type==="champion"&&scenario.champion.reinforcements;
+      if (reinforcements?.advancing && e.x<W) {
+        e.muster-=dt;
+        while (e.muster<=0) { e.muster+=reinforcements.interval; gather(e,reinforcements); }
+      }
       e.appear=Math.max(0,(e.appear||0)-dt);
       if (e.boarding) { board(e,dt); continue; }
       if (e.type==="sniper") { if (!(e.z>0)) updateSniper(e,dt,line); continue; }
@@ -1653,7 +1666,7 @@
         if (scenario.camp && e.x>camp.CREST && e.x<camp.FOOT) pace*=UPHILL;
         if (e.charging && e.storm && Math.random()<dt*3) addEffect(e.x+10,e.y-2,"dust");
         if (closePace(e)===1) {
-          e.x=Math.max(goal.x,slowFrom(e),e.x-e.speed*pace*dt); e.moving=true;
+          e.x=Math.max(goal.x,pastFieldLine(e)?goal.x:slowFrom(e),e.x-e.speed*pace*dt); e.moving=true;
           if (closePace(e)===1) wander(e,dt); else e.charging=false;
         }
       }
@@ -2260,7 +2273,7 @@
     const size=PIECES[e.kind].size*gunSize();
     ellipse(ctx,e.x,e.y+2,36*size,6*size,"#2f3a2444");
     ctx.save();ctx.translate(e.x,e.y);ctx.scale(-size,size);
-    artillery.draw(ctx,e.spec.art,{x:0,y:0,angle:-.04,since:e.since,period:e.spec.reload,progress:clamp(e.since/e.spec.reload,0,1),time:state.time,army:e.crew,figure:figureSize()/size,paint:e.spec.paint});
+    artillery.draw(ctx,e.spec.art,{x:0,y:0,angle:-.04,since:e.since,period:e.spec.reload,progress:clamp(e.since/e.spec.reload,0,1),time:state.time,army:e.crew,figure:figureSize()/size,paint:e.spec.paint,wheelTurn:e.wheelTurn||0});
     ctx.restore();
     drawHealthBar(e.x,e.y-62*size,e.hp,e.maxHp,44*size);
   }

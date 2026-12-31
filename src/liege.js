@@ -14,16 +14,19 @@ window.HometreeLiege = (() => {
   const BERTHA = {hp:1800, perWave:120, damage:120, flight:3.4, escort:{men:[3,4], interval:9},
     spec:{name:"42 cm Big Bertha", art:"bertha", reload:7, sound:["fieldgun",.45], smoke:2.4, paint:{}, bertha:true}};
   const CUPOLAS = [[215, lanes[0] + 16], [178, lanes[1] + 10], [215, lanes[2] + 6]];
-  const CORE_EDGE = 125;
+  const CORE_EDGE = 125, FIELD_LINE = 660;
   // Two Maxim nests between the field companies, then a fortress gun on the rampart before each lane.
   const nests = [[706, (lanes[0] + lanes[1]) / 2], [706, (lanes[1] + lanes[2]) / 2]];
   const gunSpots = lanes.map(y => [walls.at(y) + 8, y]);
   const spots = [...nests, ...gunSpots];
-  // Ten riflemen a company on the rampart, five either side of its fortress gun.
-  const ORDER = [4,5,3,6,2,7,1,8,0,9];
+  // Eight riflemen a company, four either side of its fortress gun.
+  const ORDER = [3,4,2,5,1,6,0,7];
   function slot(s) {
-    const across = s.file < 5 ? -(30 + 10 * (4 - s.file)) : 30 + 10 * (s.file - 5);
-    const y = lanes[s.lane] + across * GAP / 143;
+    const across = s.file < 4 ? -(18 + 10 * (3 - s.file)) : 18 + 10 * (s.file - 4);
+    const half = 48 * GAP / 143;
+    const centre = s.lane === 0 ? Math.max(lanes[0], wallTop + 10 + half)
+      : s.lane === 2 ? Math.min(lanes[2], BOTTOM - 10 - half) : lanes[1];
+    const y = centre + across * GAP / 143;
     // Two staggered ranks keep the garrison readable and clear of the gun.
     return {x:walls.at(y) - 18 - (s.file % 2) * 30, y};
   }
@@ -196,5 +199,5 @@ window.HometreeLiege = (() => {
   const muzzle = unit => ({x:unit.x + (16 + Math.cos(CUPOLA.angle) * 45) * size, y:unit.y + (-26 + Math.sin(CUPOLA.angle) * 45) * size});
   const heart = unit => ({x:unit.x, y:unit.y - 16 * size});
 
-  return {CUPOLA, BERTHA, SHELTER, CORE_FIRE, CUPOLAS, CORE_EDGE, spots, ORDER, slot, paint, core, parapet, cupola, muzzle, heart};
+  return {CUPOLA, BERTHA, SHELTER, CORE_FIRE, CUPOLAS, CORE_EDGE, FIELD_LINE, spots, ORDER, slot, paint, core, parapet, cupola, muzzle, heart};
 })();

@@ -86,7 +86,7 @@ window.HometreeAttacks = (() => {
     const champion = wave === 20;
     const boss = !champion && wave % 5 === 0;
     const middle = Math.floor(roster.length / 2);
-    if (boss) Object.assign(roster[middle], {type:"boss", mounted:false, light:false, swords:false});
+    if (boss) Object.assign(roster[scenario.fort ? 0 : middle], {type:"boss", mounted:false, light:false, swords:false});
     if (champion) Object.assign(roster[middle], {type:"champion", lane:front === 1 ? 0 : front === 2 ? 2 : 1, mounted:!!scenario.champion.mounted, light:false, swords:false});
     // Night comes with the time of day rather than by chance.
     const modifier = scenario.modifiers && wave >= 3 && Math.random() < .6 ? pick(scenario.modifiers.filter(m => m !== "night" && m !== previous?.modifier)) : null;

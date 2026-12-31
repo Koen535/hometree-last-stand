@@ -379,7 +379,7 @@ window.HometreeScenarios = (() => {
       hold:"Fort Loncin", fallen:"Fort Loncin has fallen and the road to France is open.", spot:"EMPLACEMENT", troops:"Fortress infantry",
       theme:"liege", defender:"belgian", enemy:"german_liege", light:"jager14", cavalry:true, gold:420, rifle:rifles.mauser, tunes:tunes.belgium, flagAt:[76,215],
       // The layered fort in liege.js supplies the positions: two Maxim nests in the field line, three fortress guns on the rampart.
-      fort:true, companyCap:10, unlocks:[1,1],
+      fort:true, companyCap:8, unlocks:[1,1],
       deck:["line", "grenadier", "bayonet", "combined", "cavalry"],
       names:{line:"Field-grey lines", grenadier:"Assault columns", bayonet:"Night storm", combined:"Brigade attack", cavalry:"Uhlan charge", great:"Massed assault"},
       modifiers:["night", "rain", "bombardment", "march", "veterans"],
@@ -391,6 +391,7 @@ window.HometreeScenarios = (() => {
       special:{name:"Fortress salvo", kind:"barrage"},
       commander:"Big Bertha howitzer",
       champion:{name:"Erich Ludendorff", title:"He took command when the brigadier fell", army:"german_liege", hp:10000, mounted:true,
+        reinforcements:{name:"Assault soldier", men:[2,3], interval:1, advancing:true},
         look:{coat:"#55604f", trim:"#e2c064", horse:"#2b2522", cavalry:"#55604f", mounted:"covered"}}
     },
     {
@@ -568,8 +569,7 @@ window.HometreeScenarios = (() => {
       champion:{name:"203-Metre Hill siege salvo", kind:"barrage", damage:190, splash:90, salvos:2}},
     mons:{commander:{name:"First Army rifle volley", kind:"volley", damage:95, count:4},
       champion:{name:"Mons canal bombardment", kind:"barrage", damage:180, splash:85}},
-    liege:{commander:null,
-      champion:{name:"Heavy siege-gun hammer", kind:"barrage", damage:200, splash:95, salvos:2}},
+    liege:{commander:null, champion:null},
     tsingtao:{commander:{name:"Landing force gunfire", kind:"barrage", damage:100, splash:60},
       champion:{name:"Shandong siege broadside", kind:"barrage", damage:185, splash:85, salvos:2}},
     elherri:{commander:{name:"Zaian encirclement rally", kind:"charge", duration:5, range:270},
