@@ -400,6 +400,54 @@
         check(report.detail[0].enemyClasses[name].damage===200&&report.detail[0].enemyClasses[name].kills===2,"Lethal sword damage or kills were not reported by class.");
       }
     });
+    test("Miyako brings the requested commanders together across the boarding lanes", () => {
+      const scenario=api.scenarios.find(s=>s.id==="miyako");
+      for (const [wave,count] of [[5,1],[10,2],[15,3],[20,2]]) for (let attempt=0;attempt<12;attempt++) {
+        const plan=win.HometreeAttacks.plan(wave,null,scenario), commanders=plan.roster.filter(e=>e.type==="boss");
+        const leaders=plan.roster.filter(e=>e.type==="boss"||e.type==="champion");
+        check(commanders.length===count&&leaders.length===count+(wave===20?1:0),`Wave ${wave} brought the wrong leaders.`);
+        check(new Set(leaders.map(e=>e.surge)).size===1,`Wave ${wave} split its leaders between surges.`);
+        check(new Set(leaders.map(e=>e.lane)).size===leaders.length,`Wave ${wave} stacked leaders in the same lane.`);
+        check(leaders.every(e=>!e.mounted&&!e.light&&!e.swords),"A Miyako leader inherited assault equipment or armor.");
+      }
+      const other=api.scenarios.find(s=>s.id==="mons");
+      for(const wave of [5,10,15,20]) {
+        const roster=win.HometreeAttacks.plan(wave,null,other).roster;
+        check(roster.filter(e=>e.type==="boss").length===(wave===20?0:1),"Miyako's commanders changed another scenario.");
+      }
+    });
+    test("Ezo foredeck marksmen fire and can be shot without leaving the raised deck", () => {
+      const scenario=api.scenarios.find(s=>s.id==="miyako"), ship=win.HometreeShip, random=win.Math.random;
+      try {
+        for(const [wave,count] of [[5,0],[7,1],[10,1],[12,2],[17,3],[20,3]]) {
+          const roster=win.HometreeAttacks.plan(wave,null,scenario).roster;
+          check(roster.filter(e=>e.type==="sniper").length===count,`Wave ${wave} brought the wrong number of foredeck marksmen.`);
+          check(roster.filter(e=>e.type==="sniper").every(e=>!e.swords&&!e.light&&!e.mounted),"A foredeck marksman inherited assault equipment.");
+        }
+        api.load("miyako"); const s=api.state; s.wave=7; api.startWave();
+        s.enemies=[]; s.projectiles=[]; s.soldiers=[s.soldiers[0]]; s.officer=null;
+        s.plan.roster=[{type:"sniper",lane:1,mounted:false}]; s.spawned=0; s.quota=1;
+        api.spawnEnemy(); const e=s.enemies[0], victim=s.soldiers[0];
+        check(e.foredeck&&!e.boarding&&!e.z&&e.crew==="ezo_rifles"&&e.y>=ship.DECK-ship.HEIGHT&&e.y<=668-ship.HEIGHT,"Marksman did not spawn on the raised deck in Ezo rifle uniform.");
+        e.x=e.spot; e.aim=0; win.Math.random=()=>0;
+        api.updateEnemies(.01);
+        check(e.x>=ship.RAIL+55&&e.rounds===23&&s.projectiles.some(p=>p.source==="Snipers"&&p.kill),"Foredeck marksman failed to fire from the raised deck.");
+        for(let i=0;i<100&&victim.hp>0;i++)api.updateProjectiles(.02);
+        check(victim.hp<=0,"Aimed foredeck sniper shot could not hit its defender.");
+        s.projectiles=[]; e.hp=e.maxHp=10000; e.volleyHits.clear(); win.Math.random=()=>.5;
+        const gun=s.branches[0]; gun.weapon=0; gun.reload=0;
+        s.aim={x:e.x,y:e.y-20*win.HometreeGround.figure,active:true}; api.shoot(gun);
+        for(let i=0;i<100&&e.hp===e.maxHp;i++)api.updateProjectiles(.02);
+        check(e.hp<e.maxHp,"The player's Gatling could not hit a foredeck marksman.");
+        e.rounds=0; e.aim=0;
+        for(let i=0;i<100&&!e.gone;i++)api.updateEnemies(.1);
+        check(e.gone,"An out-of-ammunition foredeck marksman prevented the wave from ending.");
+        api.clearWave();
+        const saved=JSON.parse(win.localStorage.getItem("last-stand-reports")).at(-1);
+        check(saved.detail[0].enemyClasses.sniper.kills===1&&saved.detail[0].enemyClasses.sniper.damageTaken>0,"Foredeck marksman damage was not attributed in the report.");
+        check(saved.balance.commandersPerWave["15"]===3&&saved.balance.foredeckSnipers.waves.join()==="7,12,17"&&saved.balance.foredeckSnipers.rounds===24,"Miyako leader or marksman settings were omitted from the report.");
+      } finally { win.Math.random=random; }
+    });
     test("Miyako restricts the forward guns and limits each company to ten", () => {
       api.load("miyako"); const s=api.state; s.wave=10; s.gold=10000; s.branches.forEach(b=>b.weapon=null);
       for (let i=0;i<5;i++) for (let choice=0;choice<3;choice++) {
@@ -482,9 +530,9 @@
       const scenario=api.scenarios.find(s=>s.id==="miyako");
       for(const wave of [10,20]) {
         const plan=win.HometreeAttacks.plan(wave,null,{...scenario,deck:["shogitai"]});
-        const type=wave===20?"champion":"boss", leader=plan.roster.find(e=>e.type===type);
-        check(leader&&!leader.light&&!leader.swords,"Assault commander inherited infantry traits.");
-        check(plan.roster.filter(e=>e!==leader).every(e=>e.swords&&!e.light),"Removing leader armor also removed the swordsmen's assault traits.");
+        const leaders=plan.roster.filter(e=>e.type==="boss"||e.type==="champion");
+        check(leaders.length&&leaders.every(e=>!e.light&&!e.swords),"Assault commander inherited infantry traits.");
+        check(plan.roster.filter(e=>!leaders.includes(e)&&e.type!=="sniper").every(e=>e.swords&&!e.light),"Removing leader armor also removed the swordsmen's assault traits.");
       }
     });
     test("Assault flags cannot disguise leaders or multiply their effective HP", () => {

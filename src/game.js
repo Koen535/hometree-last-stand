@@ -234,6 +234,8 @@
   const balanceSheet = () => ({hpGrowth:HP_GROWTH, hpPlateau:HP_PLATEAU, weary:WEARY, bountyFade:BOUNTY_FADE, crowd:CROWD, strength:scenario.strength, rifleDamage:RIFLE_DAMAGE, rifle:scenario.rifle.name,
     enemies:stats, grenades:{...GRENADE}, assaultArmor:{...ASSAULT_ARMOR}, protection:works.levels.map(level=>1-level.shelter),
     companyCap:scenario.companyCap||RECRUIT_CAP, commanderReload:scenario.commanderReload,
+    commandersPerWave:scenario.commandersPerWave,
+    foredeckSnipers:scenario.foredeckSnipers?{waves:scenario.foredeckSnipers,rounds:SNIPER.rounds,hitChance:SNIPER.odds,reload:SNIPER.wait}:undefined,
     special:{...scenario.special,cooldown:SPECIAL_COOLDOWN}, healing:{song:"anthem",hpPerSecondPerBandLevel:1.2,automaticRecovery:false},
     fort:scenario.fort?{cupola:{...fortress.CUPOLA},bertha:{hp:fortress.BERTHA.hp,hpPerWave:fortress.BERTHA.perWave,damage:fortress.BERTHA.damage,reload:fortress.BERTHA.spec.reload,escort:fortress.BERTHA.escort,stop:PIECES.bertha.stop},
       enemyFieldGun:{...enemyPark().field,damageMultiplier:SIEGE.damage}, machineGunsPersistent:true,
@@ -846,7 +848,7 @@
       attack:rand(.2,1.5),heal:rand(0,1), muster:rand(2,7), hit:0, seed:rand(0,10), armor:type==="champion"?(scenario.champion.armor??.9):type==="armored"?.75:type==="sniper"?.7:1, volleyHits:new Set()});
   }
   function spawnEnemy() {
-    let {type,lane,mounted,light,swords}=state.plan.roster[state.spawned];
+    let {type,lane,mounted,light,swords,commanderName}=state.plan.roster[state.spawned];
     if (type==="boss"&&scenario.fort) { rollInBertha(lane); return; }
     // Leaders keep their own armor and equipment, not the surrounding assault's.
     if (type==="boss"||type==="champion") { light=false; swords=false; }
@@ -865,7 +867,14 @@
     const y=clamp(LANES[lane]+rand(light ? -.4 : -.6, light ? .4 : .6)*LANE_GAP, FIELD[0], floor);
     addEnemy(state.spawned,type,lane,type==="champion"?scenario.champion.mounted:mounted,W+rand(20,light?480:state.plan.dense?150:260),y);
     if (marksman) state.enemies.at(-1).crew=marksman;
-    if (scenario.ship) Object.assign(state.enemies.at(-1), {x:W+rand(10,120), z:ship.HEIGHT, boarding:true});
+    if (scenario.ship) {
+      const enemy=state.enemies.at(-1);
+      if (scenario.foredeckSnipers && type==="sniper") Object.assign(enemy, {
+        x:W+rand(10,120), y:clamp(y-ship.HEIGHT,ship.DECK-ship.HEIGHT+10,668-ship.HEIGHT-10),
+        spot:rand(ship.RAIL+55,ship.RAIL+120), crew:scenario.light, foredeck:true
+      });
+      else Object.assign(enemy, {x:W+rand(10,120), z:ship.HEIGHT, boarding:true});
+    }
     if (light || type==="sniper"&&scenario.camp) {
       const army=typeof scenario.light==="string" ? scenario.light : scenario.light[enemyArmy()];
       Object.assign(state.enemies.at(-1), {light:true, crew:army});
@@ -873,6 +882,7 @@
     }
     if (swords) Object.assign(state.enemies.at(-1),{crew:"shogitai",armor:Math.min(state.enemies.at(-1).armor,ASSAULT_ARMOR.shogitai)});
     if (type==="boss" && scenario.commanderArmy) state.enemies.at(-1).crew=scenario.commanderArmy;
+    if (type==="boss" && commanderName) state.enemies.at(-1).commanderName=commanderName;
     if (type==="champion" && scenario.champion.commandPost!==undefined) {
       Object.assign(state.enemies.at(-1),{x:scenario.champion.commandPost,y:LANES[lane],muster:0,appear:APPEAR});
     }
@@ -1014,7 +1024,7 @@
       const fade=boss||champion?1:(1+BOUNTY_FADE*(state.wave-1))*(type==="gun"||type==="sniper"?1:CROWD);
       const gold=Math.max(1,Math.round((PIECES[enemy.kind]?.gold??stats[type].gold)*(BOUNTY_BONUS[state.plan.modifier]||1)*(enemy.brigade?.25:1)/fade));
       state.gold+=gold; state.defeated++; state.waveDefeated++; report.bounty(gold);
-      if (boss) message(`The ${scenario.commander} has fallen! +${gold} gold.`);
+      if (boss) message(`The ${enemy.commanderName||scenario.commander} has fallen! +${gold} gold.`);
       if (champion) { message(`${scenario.champion.name} has fallen! +${gold} gold. Clear the field!`); state.shake=8; sound("clear"); }
       // Blasts throw the dead away from the burst; survivors are never shoved towards the tree.
       if (type==="gun") {
@@ -1317,7 +1327,7 @@
       else if (advancing) man.brigade=true;
       addEffect(x,y-4,"dust",7);
     }
-    if (e.type!=="officer"&&(!(brigade||call.advancing)||e.calls%8===1)) { message(`${champion?scenario.champion.name:`The ${scenario.commander}`} calls up more men!`); enemyCall(); }
+    if (e.type!=="officer"&&(!(brigade||call.advancing)||e.calls%8===1)) { message(`${champion?scenario.champion.name:`The ${e.commanderName||scenario.commander}`} calls up more men!`); enemyCall(); }
   }
   // Behind his attack the general rides up and down the line, sending men forward all the while.
   const PACING=45;
@@ -1386,7 +1396,7 @@
     }
     e.spot??=rand(...SNIPER.spot); e.face=-1;
     if (e.x>e.spot) { e.x=Math.max(e.spot,e.x-e.baseSpeed*dt); e.moving=true; e.stance="march"; return; }
-    if (!state.warned) { state.warned=true; message("Enemy snipers are taking cover far back! Turn your guns on them."); }
+    if (!state.warned) { state.warned=true; message(e.foredeck?"Enemy marksmen are firing from the raised foredeck! Turn your guns on them.":"Enemy snipers are taking cover far back! Turn your guns on them."); }
     e.rounds??=SNIPER.rounds; e.aim??=rand(...SNIPER.first); e.aim-=dt;
     if (e.aim>0 || spent) return;
     const men=screened(line.filter(({d})=>d.hp>0&&d.weapon===undefined));
@@ -2308,10 +2318,10 @@
     drawUnit(e,e.x,e.y,{army:armyOf(e),kind,weapon:colonel(e)?scenario.commanderSidearm:isSwordsman(e)?"katana":undefined,pose,since:(colonel(e)||pose==="aim")&&e.shotAt!==undefined?state.time-e.shotAt:undefined,mounted:e.mounted,kneel:pose==="aim"&&(sniping||kneels(e)),rifle:!state.party&&!e.storm&&!e.atWall&&(e.type==="sniper"||isZuluGunner(e)),charging:pose===undefined&&((e.charging&&moving)||(e.atWall&&!e.mounted)),moving,running:e.running&&moving,facing,hit:e.hit,flash:e.flash>0?1:0,scale,stab:stabbing(e)});
     ctx.globalAlpha=1;
     if(state.party) return;
-    if(sniping) drawHide(e);
+    if(sniping&&!e.foredeck) drawHide(e);
     drawHealthBar(e.x,top,e.hp,e.maxHp,champion?110:boss?70:22);
     if(e.rallied&&e.moving&&closePace(e)===1) for(const dx of [-5,2]) { line(ctx,e.x+dx+4,top-8,e.x+dx,top-5,"#ffd75e",2); line(ctx,e.x+dx,top-5,e.x+dx+4,top-2,"#ffd75e",2); }
-    if(boss||champion) { const name=(champion?scenario.champion.name:scenario.commander).toUpperCase(); ctx.font="bold 13px Georgia";ctx.textAlign="center";ctx.lineWidth=3;ctx.strokeStyle="#2d2418";ctx.strokeText(name,e.x,top-6);ctx.fillStyle="#f6e4a8";ctx.fillText(name,e.x,top-6);ctx.textAlign="start"; }
+    if(boss||champion) { const name=(champion?scenario.champion.name:e.commanderName||scenario.commander).toUpperCase(); ctx.font="bold 13px Georgia";ctx.textAlign="center";ctx.lineWidth=3;ctx.strokeStyle="#2d2418";ctx.strokeText(name,e.x,top-6);ctx.fillStyle="#f6e4a8";ctx.fillText(name,e.x,top-6);ctx.textAlign="start"; }
     if(boss) { const special=scenario.commanderSpecial; ctx.font="italic 11px Georgia";ctx.textAlign="center";ctx.fillStyle="#ffb66a";ctx.fillText(special?`${special.name} · ${Math.ceil(Math.max(0,e.specialWait??special.first))}s`:`Reinforcements · ${Math.ceil(Math.max(0,e.muster))}s`,e.x,top+17);ctx.textAlign="start"; }
   }
   // A clump of brush in front of a sniper, and the glint off his sights as he takes aim.

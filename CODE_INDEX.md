@@ -75,8 +75,11 @@ All locations in this table refer to [game.js](src/game.js).
 - **Miyako:** `scenario.ship` uses `ship.js` and ten-man companies. `frontGun` / `fits`
   allow Gatlings only on the two forward mounts and artillery on the three stern mounts;
   `popupContent` uses the same restriction. `armstrong` and `armstrongNaval` in `artillery.js`
-  animate the breech-loading 12- and 300-pounders. The two cleaving leaders use their
-  configured 2.2-second melee reload. `balanceSheet` records company and leader timing.
+  animate the breech-loading 12- and 300-pounders. `attacks.plan` uses `commandersPerWave`
+  for multiple simultaneous boarding leaders, and `foredeckSnipers` for Ezo riflemen who
+  stop and fire from the raised bow instead of leaping down. `spawnEnemy` positions them
+  on the deck; `updateSniper` handles their fire and retreat. The cleaving leaders use their
+  configured 2.2-second melee reload. `balanceSheet` records the leader and marksman tuning.
 - **Enemy boss attacks:** `bossAttacks` in `scenarios.js` supplies `commanderSpecial` /
   `champion.special` -> `bossSpecial` -> `state.counter` -> `updateCounter` ->
   `specialLands`. Barrages use `shellLands`; volleys use `enemyShot`; sweeps hit

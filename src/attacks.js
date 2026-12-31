@@ -86,17 +86,23 @@ window.HometreeAttacks = (() => {
     const champion = wave === 20;
     const boss = !champion && wave % 5 === 0;
     const middle = Math.floor(roster.length / 2);
-    if (boss) Object.assign(roster[scenario.fort ? 0 : middle], {type:"boss", mounted:false, light:false, swords:false});
-    if (champion) Object.assign(roster[middle], {type:"champion", lane:front === 1 ? 0 : front === 2 ? 2 : 1, mounted:!!scenario.champion.mounted, light:false, swords:false});
+    if (boss && !scenario.commandersPerWave) Object.assign(roster[scenario.fort ? 0 : middle], {type:"boss", mounted:false, light:false, swords:false});
+    if (champion) Object.assign(roster[middle], {type:"champion", lane:scenario.commandersPerWave?1:front === 1 ? 0 : front === 2 ? 2 : 1, mounted:!!scenario.champion.mounted, light:false, swords:false});
+    const commanders=scenario.commandersPerWave?.[wave] || 0;
+    for (let i=0;i<commanders;i++) {
+      const index=middle+i+(champion?1:0);
+      Object.assign(roster[index], {type:"boss", lane:commanders===1?roster[index].lane:commanders===2?i*2:i,
+        mounted:false, light:false, swords:false, commanderName:i?scenario.supportCommander:scenario.commander});
+    }
     // Night comes with the time of day rather than by chance.
     const modifier = scenario.modifiers && wave >= 3 && Math.random() < .6 ? pick(scenario.modifiers.filter(m => m !== "night" && m !== previous?.modifier)) : null;
-    // Snipers come up early to find their places: one from wave 3, up to four later, two more with the marksmen.
-    // A ship's deck offers them no cover to lie up in.
-    let snipers = scenario.ship ? 0 : (wave >= 3) + (wave >= 7) + (wave >= 12) + (wave >= 17) + (modifier === "marksmen" ? 2 : 0);
+    // Snipers come up early to find their places; foredeck marksmen join later and in smaller numbers.
+    let snipers = scenario.foredeckSnipers ? scenario.foredeckSnipers.filter(firstWave=>wave>=firstWave).length
+      : scenario.ship ? 0 : (wave >= 3) + (wave >= 7) + (wave >= 12) + (wave >= 17) + (modifier === "marksmen" ? 2 : 0);
     const first = Math.floor(rand(0, 3));
     for (const man of roster) {
       if (!snipers) break;
-      if (man.type === "infantry" || man.type === "cavalry") Object.assign(man, {type:"sniper", mounted:false, light:false, lane:(first + snipers--) % 3});
+      if (man.type === "infantry" || man.type === "cavalry") Object.assign(man, {type:"sniper", mounted:false, light:false, swords:false, lane:(first + snipers--) % 3});
     }
     const share = [0, 1, 2].map(l => roster.filter(e => e.lane === l).length / roster.length);
     return {key, ...style, name:scenario.names?.[key] || style.name, front, frontName:fronts[front].name, roster, share, boss, champion, modifier};

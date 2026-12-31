@@ -484,7 +484,7 @@ window.HometreeScenarios = (() => {
       id:"miyako", title:"Miyako Bay", place:"Iwate, Japan", year:"May 1869", at:[140,36],
       blurb:"At dawn the Ezo Republic's paddle steamer Kaiten has driven her bow hard against the ironclad Kōtetsu. Shinsengumi swordsmen come running over your raised foredeck and leap down among you. Hold the ship with your riflemen in one firing line, Gatling guns set into it and Armstrong guns up on the high stern behind.",
       hold:"The Kōtetsu", fallen:"The Kōtetsu is taken and the Republic of Ezo rules the northern seas.", spot:"DECK GUN", troops:"Imperial infantry",
-      theme:"kotetsu", ship:true, companyCap:10, defender:"japan69", enemy:"ezo", cavalry:false, gold:340, rifle:rifles.snider, tunes:tunes.japan, flagAt:[232,44],
+      theme:"kotetsu", ship:true, foredeckSnipers:[7,12,17], companyCap:10, defender:"japan69", enemy:"ezo", cavalry:false, gold:340, rifle:rifles.snider, tunes:tunes.japan, flagAt:[232,44],
       deck:["line", "shogitai", "bayonet", "banzai", "grenadier", "combined"],
       names:{line:"Boarding parties", bayonet:"Sword charge", banzai:"Shinsengumi death charge", grenadier:"Massed boarders", combined:"All hands boarding", skirmish:"Boarding riflemen fire fight", great:"The great boarding"},
       modifiers:["night", "fog", "rain", "march", "veterans"],
@@ -498,7 +498,8 @@ window.HometreeScenarios = (() => {
       spots:(window.HometreeGround.handset?[[681,356],[706,526],[320,250],[320,410],[320,568]]:[[683,396],[705,540],[320,268],[320,410],[320,540]]).map(([x,y])=>[x,y,"deck",60]),
       start:[[0,0]],
       special:{name:"Fire by ranks!", kind:"rapid"},
-      commander:"Captain Kōga Gengo", commanderArmy:"ezo_officer", commanderCleave:2, commanderReload:2.2, light:"ezo_rifles",
+      commander:"Captain Kōga Gengo", supportCommander:"Ezo boarding commander", commandersPerWave:{5:1,10:2,15:3,20:2},
+      commanderArmy:"ezo_officer", commanderCleave:2, commanderReload:2.2, light:"ezo_rifles",
       champion:{name:"Hijikata Toshizō", title:"Vice-commander of the Shinsengumi", army:"ezo", hp:9000, mounted:false,
         cleave:2, reload:2.2, look:{coat:"#1f2330", trim:"#c9b97a", master:true}}
     }

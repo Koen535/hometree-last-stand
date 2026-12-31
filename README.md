@@ -58,6 +58,8 @@ Instead of German commanders, **Big Bertha** arrives with the first surge on wav
 
 Each of the three companies holds up to 10 riflemen. The two forward positions accept only Gatling guns; the three raised stern positions accept only Armstrong artillery. The breech-loading 12-pounder fires powerful canister against groups, while the 300-pounder fires explosive shells. Both Armstrongs show their breeches opening and closing while reloading.
 
+Ezo sends one boarding commander on wave 5, two on wave 10 and three on wave 15; Hijikata attacks with two commanders on wave 20. From wave 7, a small number of Ezo marksmen fire from the raised foredeck: aim your deck guns at them. Their numbers rise on waves 12 and 17, and their ammunition is limited.
+
 Historical references for context:
 - [Battle of Miyako Bay](https://en.wikipedia.org/wiki/Battle_of_Miyako_Bay)
 - [El Herri](https://en.wikipedia.org/wiki/Battle_of_El_Herri)
