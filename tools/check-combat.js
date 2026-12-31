@@ -416,6 +416,28 @@
         check(roster.filter(e=>e.type==="boss").length===(wave===20?0:1),"Miyako's commanders changed another scenario.");
       }
     });
+    test("Miyako eases only the final boarding assault without removing its leaders", () => {
+      const original=api.scenarios.find(s=>s.id==="miyako"), random=win.Math.random;
+      const scenario={...original,deck:["grenadier"],light:null,foredeckSnipers:null};
+      const standard={...scenario,finalAssault:null};
+      try {
+        win.Math.random=()=>.2;
+        const early=win.HometreeAttacks.plan(19,null,scenario), normalEarly=win.HometreeAttacks.plan(19,null,standard);
+        const finale=win.HometreeAttacks.plan(20,null,scenario), normalFinale=win.HometreeAttacks.plan(20,null,standard);
+        check(early.roster.length===normalEarly.roster.length&&early.gap===normalEarly.gap
+          &&early.roster.filter(e=>e.type==="armored").length===normalEarly.roster.filter(e=>e.type==="armored").length,
+          "Miyako's finale tuning changed an earlier wave.");
+        check(finale.roster.length===Math.round(normalFinale.roster.length*.8)&&finale.gap===normalFinale.gap+3,
+          "The final assault did not reduce the planned boarders or space its surges.");
+        check(!finale.roster.some(e=>e.type==="armored")&&normalFinale.roster.some(e=>e.type==="armored"),
+          "The final assault did not reduce armored boarders.");
+        win.Math.random=()=>.11;
+        check(win.HometreeAttacks.plan(20,null,scenario).roster.some(e=>e.type==="armored"),
+          "The final assault eliminated armored boarders instead of reducing their chance.");
+        check(finale.roster.filter(e=>e.type==="boss").length===2&&finale.roster.filter(e=>e.type==="champion").length===1,
+          "The final assault lost its commanders or Hijikata.");
+      } finally { win.Math.random=random; }
+    });
     test("Ezo foredeck marksmen fire and can be shot without leaving the raised deck", () => {
       const scenario=api.scenarios.find(s=>s.id==="miyako"), ship=win.HometreeShip, random=win.Math.random;
       try {
@@ -465,10 +487,23 @@
         api.recruit(lane);
         const men=s.soldiers.filter(d=>d.lane===lane);
         check(men.length===10&&new Set(men.map(d=>`${d.row}:${d.file}`)).size===10,"Miyako's ten-man company has missing or overlapping slots.");
+        for(const row of [0,1]) {
+          const positions=men.filter(d=>d.row===row).map(d=>api.positionOf({...d,arrival:null}).y).sort((a,b)=>a-b);
+          const frontage=lanes[1]-lanes[0]-64;
+          check(positions.length===5&&positions[4]-positions[0]>=frontage-.01,"Miyako's rank does not use its full deck frontage.");
+          check(positions.slice(1).every((y,i)=>y-positions[i]>=frontage*2/11-.01),"Miyako's riflemen are still crowded together.");
+        }
+        for(const front of men.filter(d=>d.row===0)) {
+          const rear=men.find(d=>d.row===1&&d.file===front.file);
+          const a=api.positionOf({...front,arrival:null}), b=api.positionOf({...rear,arrival:null});
+          check(a.x-b.x>=38,"Miyako's front and rear ranks overlap.");
+        }
       }
       api.startWave(); api.clearWave();
       const saved=JSON.parse(win.localStorage.getItem("last-stand-reports")).at(-1);
-      check(saved.balance.companyCap===10&&saved.balance.commanderReload===2.2&&saved.balance.finalBoss.meleeReload===2.2,"Miyako's revised company or leader settings are missing from the report.");
+      check(saved.balance.companyCap===10&&saved.balance.commanderReload===2.2&&saved.balance.finalBoss.meleeReload===2.2
+        &&saved.balance.finalAssault.strength===.8&&saved.balance.finalAssault.armoredChance===.12&&saved.balance.finalAssault.extraSurgeDelay===3,
+        "Miyako's revised company, finale or leader settings are missing from the report.");
       api.load("hometree"); api.state.gold=10000; api.recruit(0);
       check(api.state.soldiers.filter(d=>d.lane===0).length===16&&api.fits(0,0)&&api.fits(0,1),"Miyako's restrictions changed another scenario.");
     });

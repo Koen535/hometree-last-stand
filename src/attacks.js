@@ -54,7 +54,8 @@ window.HometreeAttacks = (() => {
       : scenario.deck ? deckStyle(wave, scenario.deck, previous?.key, skirmishes) : styleFor(wave);
     // A mounted wave is smaller: each rider is faster and hits harder. Early waves come in numbers, later ones grow gently.
     // Over the first eight waves each battle is weighted to what its own arsenal can stop.
-    const weight = 1 + ((scenario.strength ?? 1) - 1) * Math.min(1, wave / 8);
+    const finalAssault = wave === 20 ? scenario.finalAssault : null;
+    const weight = (1 + ((scenario.strength ?? 1) - 1) * Math.min(1, wave / 8)) * (finalAssault?.strength ?? 1);
     const style = styles[key], quota = Math.round((30 + 9 * wave + .45 * wave * wave) * weight * (style.mounted ? .65 : style.light ? .55 : 1));
     // The opening wave covers every lane; later ones never repeat the previous front.
     const front = style.front ?? (wave === 1 ? 0 : pick(fronts.map((_, i) => i).filter(i => i !== previous?.front)));
@@ -68,8 +69,8 @@ window.HometreeAttacks = (() => {
         sent[lane]++;
         let type = "infantry", mounted = !!style.mounted;
         if (mounted) type = "cavalry";
-        else if (key === "grenadier" && wave >= 3 && Math.random() < .3) type = "armored";
-        else if ((key === "line" || key === "combined") && wave >= 3 && Math.random() < .16) type = "armored";
+        else if (key === "grenadier" && wave >= 3 && Math.random() < (finalAssault?.armoredChance ?? .3)) type = "armored";
+        else if ((key === "line" || key === "combined") && wave >= 3 && Math.random() < (finalAssault?.armoredChance ?? .16)) type = "armored";
         if (scenario.cavalry && key === "combined" && lane !== 1 && Math.random() < .5) { type = "cavalry"; mounted = true; }
         else if (scenario.cavalry && key === "line" && wave >= 2 && Math.random() < .1) { type = "cavalry"; mounted = true; }
         // Sappers come on foot with shovels and grenades.
@@ -105,7 +106,7 @@ window.HometreeAttacks = (() => {
       if (man.type === "infantry" || man.type === "cavalry") Object.assign(man, {type:"sniper", mounted:false, light:false, swords:false, lane:(first + snipers--) % 3});
     }
     const share = [0, 1, 2].map(l => roster.filter(e => e.lane === l).length / roster.length);
-    return {key, ...style, name:scenario.names?.[key] || style.name, front, frontName:fronts[front].name, roster, share, boss, champion, modifier};
+    return {key, ...style, gap:style.gap+(finalAssault?.extraSurgeDelay ?? 0), name:scenario.names?.[key] || style.name, front, frontName:fronts[front].name, roster, share, boss, champion, modifier};
   }
 
   return {plan, lanes, laneNames};

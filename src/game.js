@@ -235,7 +235,7 @@
   const balanceSheet = () => ({hpGrowth:HP_GROWTH, hpPlateau:HP_PLATEAU, weary:WEARY, bountyFade:BOUNTY_FADE, crowd:CROWD, strength:scenario.strength, rifleDamage:RIFLE_DAMAGE, rifle:scenario.rifle.name,
     enemies:stats, grenades:{...GRENADE}, assaultArmor:{...ASSAULT_ARMOR}, protection:works.levels.map(level=>1-level.shelter),
     companyCap:scenario.companyCap||RECRUIT_CAP, commanderReload:scenario.commanderReload,
-    commandersPerWave:scenario.commandersPerWave,
+    commandersPerWave:scenario.commandersPerWave, finalAssault:scenario.finalAssault,
     foredeckSnipers:scenario.foredeckSnipers?{waves:scenario.foredeckSnipers,rounds:SNIPER.rounds,hitChance:SNIPER.odds,reload:SNIPER.wait}:undefined,
     special:{...scenario.special,cooldown:SPECIAL_COOLDOWN}, healing:{song:"anthem",hpPerSecondPerBandLevel:1.2,automaticRecovery:false},
     fort:scenario.fort?{cupola:{...fortress.CUPOLA},bertha:{hp:fortress.BERTHA.hp,hpPerWave:fortress.BERTHA.perWave,damage:fortress.BERTHA.damage,reload:fortress.BERTHA.spec.reload,escort:fortress.BERTHA.escort,stop:PIECES.bertha.stop},
@@ -503,8 +503,8 @@
     let file, row=0;
     if (rampart) file=fortress.ORDER.find(file=>!men.some(s=>s.file===file));
     else {
-      // Liège's short companies stand in two ranks of four.
-      const files=scenario.fort?[4,5,3,6]:FILES.slice(0,cap/2);
+      // Liège has four files; Miyako spreads five across the ship's available frontage.
+      const files=scenario.fort?[4,5,3,6]:scenario.ship?[0,3,5,8,11]:FILES.slice(0,cap/2);
       const open=row=>files.filter(file=>!men.some(s=>s.row===row&&s.file===file));
       row=open(0).length?0:1;
       const taken=men.filter(s=>s.row===row).map(s=>s.file);
@@ -958,7 +958,7 @@
     const across=s.file-(scenario.fort?4.5:5.5);
     if (scenario.ship) {
       const y=LANES[s.lane]+across*(LANES[1]-LANES[0]-SHIP_GAP)/11-s.row*3;
-      return {x:shipLine(y)-s.row*22, y};
+      return {x:shipLine(y)-s.row*38, y};
     }
     // The Jäger close up to leave room for the machine-gun nests between their companies.
     const spacing=scenario.camp?(LANE_GAP-NEST_GAP)/8:scenario.fort?(LANE_GAP-NEST_GAP)/4:GROUND.step, y=LANES[s.lane]+across*spacing-s.row*3;

@@ -499,6 +499,7 @@ window.HometreeScenarios = (() => {
       start:[[0,0]],
       special:{name:"Fire by ranks!", kind:"rapid"},
       commander:"Captain Kōga Gengo", supportCommander:"Ezo boarding commander", commandersPerWave:{5:1,10:2,15:3,20:2},
+      finalAssault:{strength:.8, armoredChance:.12, extraSurgeDelay:3},
       commanderArmy:"ezo_officer", commanderCleave:2, commanderReload:2.2, light:"ezo_rifles",
       champion:{name:"Hijikata Toshizō", title:"Vice-commander of the Shinsengumi", army:"ezo", hp:9000, mounted:false,
         cleave:2, reload:2.2, look:{coat:"#1f2330", trim:"#c9b97a", master:true}}

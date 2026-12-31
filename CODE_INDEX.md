@@ -73,11 +73,13 @@ All locations in this table refer to [game.js](src/game.js).
 - **Morhange:** find `id:"morhange"` in `scenarios.js`; configuration selects `camp.js`
   geometry and `jager14` / `french14` uniforms. Rules are in `game.js`; `maps.scenery`
   paints the static camp, while `game.draw` paints horses and balloon wrecks as actors.
-- **Miyako:** `scenario.ship` uses `ship.js` and ten-man companies. `frontGun` / `fits`
+- **Miyako:** `scenario.ship` uses `ship.js` and ten-man companies spread across each lane by
+  `enlist` / `soldierSlot`. `frontGun` / `fits`
   allow Gatlings only on the two forward mounts and artillery on the three stern mounts;
   `popupContent` uses the same restriction. `armstrong` and `armstrongNaval` in `artillery.js`
   animate the breech-loading 12- and 300-pounders. `attacks.plan` uses `commandersPerWave`
-  for multiple simultaneous boarding leaders, and `foredeckSnipers` for Ezo riflemen who
+  for multiple simultaneous boarding leaders, `finalAssault` for wave-20 boarder count,
+  armor chance and surge spacing, and `foredeckSnipers` for Ezo riflemen who
   stop and fire from the raised bow instead of leaping down. `spawnEnemy` positions them
   on the deck; `updateSniper` handles their fire and retreat. The cleaving leaders use their
   configured 2.2-second melee reload. `balanceSheet` records the leader and marksman tuning.
