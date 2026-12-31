@@ -14,14 +14,14 @@
     window.HometreeUniforms.drawSoldier=(c,x,y,options)=>{
       window.soldierDraws.push(options); return paintSoldier(c,x,y,options);
     };` + source.replace(end, `reset();window.combatCheck={
-    load, mount, enlist, addEnemy, enemyKind, positionOf, staffWeapon, openFire, storm, wander, updateEnemies, spawnAttackers, closePace,
+    load, mount, build, fits, openPopup, popupContent, enlist, addEnemy, enemyKind, positionOf, staffWeapon, openFire, storm, wander, updateEnemies, spawnAttackers, closePace,
     updateSoldiers, rollInHowitzers, spawnEnemy, updateGun, gunTarget, enemyPark, armyOf, PIECES, COUNTER, lobCounter, counterLands, updateCounter,
     damageBalloon, updateBalloon, clearWave, deployHero, callGuard, draw, paintBody,
     bossSpecial, damageEnemy, updateProjectiles, update, togglePause, scenarios,
     throwBombs, flyGrenade, rowsIn, slowFrom, beltX, coverActors, soft, harm, shelter,
     recruit, lobBertha, fireCupolas,
     win, holdOn, hireBand, updateMusic, setIn, summon, startWave,
-    enemyShot, fireGun, shellLands, hurt, batter, damageFort, useSpecial, updateSupport, phone,
+    enemyShot, fireGun, shoot, shellLands, hurt, batter, damageFort, useSpecial, updateSupport, phone,
     get state(){return state;}
   };`);
   const iframe = document.createElement("iframe");
@@ -399,6 +399,84 @@
         const report=JSON.parse(win.localStorage.getItem("last-stand-reports")).at(-1), name=type==="boss"?"commander":"finalBoss";
         check(report.detail[0].enemyClasses[name].damage===200&&report.detail[0].enemyClasses[name].kills===2,"Lethal sword damage or kills were not reported by class.");
       }
+    });
+    test("Miyako restricts the forward guns and limits each company to ten", () => {
+      api.load("miyako"); const s=api.state; s.wave=10; s.gold=10000; s.branches.forEach(b=>b.weapon=null);
+      for (let i=0;i<5;i++) for (let choice=0;choice<3;choice++) {
+        const valid=i<2?choice===0:choice!==0, before=s.branches[i].weapon, gold=s.gold;
+        check(api.fits(i,choice)===valid,"A Miyako position offered the wrong weapon.");
+        api.build(i,choice);
+        if (valid) check(s.branches[i].weapon===choice&&s.gold<gold,"A valid Miyako gun could not be bought.");
+        else check(s.branches[i].weapon===before&&s.gold===gold,"An invalid Miyako gun was installed or charged.");
+      }
+      api.openPopup({kind:"branch",index:0}); const front=api.popupContent().join(" ");
+      api.openPopup({kind:"branch",index:2}); const rear=api.popupContent().join(" ");
+      check(front.includes("GATLING POSITION")&&front.includes("Gatling gun")&&!front.includes("Armstrong 12-pounder"),"The front purchase menu offers the wrong guns.");
+      check(rear.includes("STERN ARTILLERY")&&!rear.includes("Gatling gun")&&rear.includes("Armstrong 12-pounder")&&rear.includes("Armstrong 300-pounder"),"The stern purchase menu offers the wrong guns.");
+      for (let lane=0;lane<3;lane++) {
+        api.recruit(lane);
+        const men=s.soldiers.filter(d=>d.lane===lane);
+        check(men.length===10&&new Set(men.map(d=>`${d.row}:${d.file}`)).size===10,"Miyako's ten-man company has missing or overlapping slots.");
+      }
+      api.startWave(); api.clearWave();
+      const saved=JSON.parse(win.localStorage.getItem("last-stand-reports")).at(-1);
+      check(saved.balance.companyCap===10&&saved.balance.commanderReload===2.2&&saved.balance.finalBoss.meleeReload===2.2,"Miyako's revised company or leader settings are missing from the report.");
+      api.load("hometree"); api.state.gold=10000; api.recruit(0);
+      check(api.state.soldiers.filter(d=>d.lane===0).length===16&&api.fits(0,0)&&api.fits(0,1),"Miyako's restrictions changed another scenario.");
+    });
+    test("Miyako's leaders pause between lethal sword swings", () => {
+      for (const type of ["boss","champion"]) {
+        api.load("miyako"); const s=api.state, victim=s.soldiers[0], pos=api.positionOf(victim);
+        s.soldiers=[victim]; victim.hp=victim.maxHp=10000; victim.reload=999;
+        api.addEnemy(1,type,victim.lane,false,pos.x+60*win.HometreeGround.figure-4,pos.y);
+        const e=s.enemies[0]; e.attack=0; e.muster=999;
+        api.updateEnemies(.01); const after=victim.hp;
+        check(after<10000&&Math.abs(e.attack-2.2)<.001,"Leader did not begin the slower attack cooldown.");
+        api.updateEnemies(1); check(victim.hp===after,"Leader struck again before the cooldown.");
+        api.updateEnemies(1.3); check(victim.hp<after,"Leader failed to strike after the cooldown.");
+      }
+    });
+    test("Miyako's stronger Armstrong guns load from the breech", () => {
+      const scenario=api.scenarios.find(s=>s.id==="miyako"), [gatling,light,heavy]=scenario.arms;
+      check(light.art==="armstrong"&&light.damage>=90&&light.reload<=2.6,"The 12-pounder did not receive its faster, harder-hitting load.");
+      check(heavy.damage>=190&&heavy.reload<=3.2&&heavy.splash>=80,"The heavy Armstrong did not retain a powerful explosive shell.");
+      check(light.damage/light.reload>58/3.2*1.8&&gatling.damage===13,"The Armstrong improvement or Gatling isolation is incorrect.");
+      const art=win.HometreeArtillery, uniform=win.HometreeUniforms, original=uniform.drawCrewman;
+      let crew=0;
+      const pose=(type,progress)=>{
+        const c=win.document.createElement("canvas"); c.width=240; c.height=160;
+        art.draw(c.getContext("2d"),type,{x:115,y:120,angle:0,since:2,period:3,progress,time:0,army:"japan69"});
+        return c.toDataURL();
+      };
+      try {
+        uniform.drawCrewman=(...args)=>{crew++; return original(...args);};
+        const loading=pose("armstrong",.45); check(crew===1,"The Armstrong still has a muzzle-loading rammer.");
+        check(loading!==pose("armstrong",.95),"The 12-pounder's breech does not animate.");
+        check(pose("armstrongNaval",.45)!==pose("armstrongNaval",.95),"The heavy Armstrong's breech does not animate.");
+        art.wreck(win.document.createElement("canvas").getContext("2d"),"armstrong");
+      } finally { uniform.drawCrewman=original; }
+    });
+    test("The Armstrong canister beats a Gatling against massed boarders", () => {
+      const random=win.Math.random;
+      try {
+        const damage=choice=>{
+          let seed=123; win.Math.random=()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296);
+          api.load("miyako"); const s=api.state; s.wave=10; api.startWave(); s.enemies=[]; s.projectiles=[];
+          const b=s.branches[choice===0?0:3]; b.weapon=choice; b.reload=0;
+          s.aim={x:1050,y:400,active:true};
+          for(let i=0;i<36;i++) {
+            api.addEnemy(i,"infantry",1,false,1020+Math.floor(i/9)*24,336+(i%9)*16);
+            Object.assign(s.enemies.at(-1),{hp:100000,maxHp:100000,armor:1});
+          }
+          for(let t=0;t<480;t++) {
+            b.reload-=.025; if(b.reload<=0) api.shoot(b);
+            api.updateProjectiles(.025);
+          }
+          return s.enemies.reduce((total,e)=>total+100000-e.hp,0);
+        };
+        const gatling=damage(0), armstrong=damage(1);
+        check(armstrong>gatling*1.2,`Canister did not outperform the Gatling against massed boarders: ${armstrong} vs ${gatling}.`);
+      } finally { win.Math.random=random; }
     });
     test("Assault plans preserve swordsmen but do not give their armor to leaders", () => {
       const scenario=api.scenarios.find(s=>s.id==="miyako");

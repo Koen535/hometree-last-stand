@@ -483,23 +483,23 @@ window.HometreeScenarios = (() => {
       id:"miyako", title:"Miyako Bay", place:"Iwate, Japan", year:"May 1869", at:[140,36],
       blurb:"At dawn the Ezo Republic's paddle steamer Kaiten has driven her bow hard against the ironclad Kōtetsu. Shinsengumi swordsmen come running over your raised foredeck and leap down among you. Hold the ship with your riflemen in one firing line, Gatling guns set into it and Armstrong guns up on the high stern behind.",
       hold:"The Kōtetsu", fallen:"The Kōtetsu is taken and the Republic of Ezo rules the northern seas.", spot:"DECK GUN", troops:"Imperial infantry",
-      theme:"kotetsu", ship:true, defender:"japan69", enemy:"ezo", cavalry:false, gold:340, rifle:rifles.snider, tunes:tunes.japan, flagAt:[232,44],
+      theme:"kotetsu", ship:true, companyCap:10, defender:"japan69", enemy:"ezo", cavalry:false, gold:340, rifle:rifles.snider, tunes:tunes.japan, flagAt:[232,44],
       deck:["line", "shogitai", "bayonet", "banzai", "grenadier", "combined"],
       names:{line:"Boarding parties", bayonet:"Sword charge", banzai:"Shinsengumi death charge", grenadier:"Massed boarders", combined:"All hands boarding", skirmish:"Boarding riflemen fire fight", great:"The great boarding"},
       modifiers:["night", "fog", "rain", "march", "veterans"],
       arms:[
         gatling("1861 PATTERN · SIX BARRELS"),
-        arm("canister", "cannon", 300, 3.2, 58, 800, {name:"Armstrong 12-pounder", sub:"DECK GUN · CANISTER", scatter:60, pellets:13, sound:["canister"], smoke:1.4}),
-        arm("shell", "naval", 450, 3.6, 130, 900, {name:"Armstrong 300-pounder", sub:"THE KŌTETSU'S GREAT GUN", scatter:30, splash:80, sound:["fieldgun",.75], smoke:1.6})
+        arm("canister", "armstrong", 300, 2.6, 90, 800, {name:"Armstrong 12-pounder", sub:"BREECH-LOADER · CANISTER", scatter:60, pellets:13, sound:["canister"], smoke:1.4}),
+        arm("shell", "armstrongNaval", 450, 3.2, 190, 900, {name:"Armstrong 300-pounder", sub:"THE KŌTETSU'S GREAT GUN", scatter:30, splash:80, sound:["fieldgun",.75], smoke:1.6})
       ],
       // Deck guns stand in the gaps between the companies, part of the one firing line, which lies
       // differently on phones. Three more can go up on the raised stern, out of reach of the swords.
       spots:(window.HometreeGround.handset?[[681,356],[706,526],[320,250],[320,410],[320,568]]:[[683,396],[705,540],[320,268],[320,410],[320,540]]).map(([x,y])=>[x,y,"deck",60]),
       start:[[0,0]],
       special:{name:"Fire by ranks!", kind:"rapid"},
-      commander:"Captain Kōga Gengo", commanderArmy:"ezo_officer", commanderCleave:2, light:"ezo_rifles",
+      commander:"Captain Kōga Gengo", commanderArmy:"ezo_officer", commanderCleave:2, commanderReload:2.2, light:"ezo_rifles",
       champion:{name:"Hijikata Toshizō", title:"Vice-commander of the Shinsengumi", army:"ezo", hp:9000, mounted:false,
-        cleave:2, look:{coat:"#1f2330", trim:"#c9b97a", master:true}}
+        cleave:2, reload:2.2, look:{coat:"#1f2330", trim:"#c9b97a", master:true}}
     }
   ];
 
@@ -584,11 +584,11 @@ window.HometreeScenarios = (() => {
     scenario.hero = {...heroes[scenario.id], detail:heroBonuses[heroes[scenario.id].bonus], cost:180};
     const attacks = bossAttacks[scenario.id];
     scenario.commanderMelee = scenario.commanderCleave ? 240 : 120;
-    scenario.commanderReload = .85;
+    scenario.commanderReload = scenario.commanderReload ?? .85;
     scenario.commanderSiege = 20;
     scenario.commanderSpecial = attacks.commander ? {first:6, cooldown:13, ...attacks.commander} : null;
     scenario.champion.melee = Math.max(scenario.champion.cleave?360:220, (scenario.champion.melee || 110) * 1.5);
-    scenario.champion.reload = Math.min(.8, scenario.champion.reload || 1.15);
+    scenario.champion.reload = scenario.champion.cleave ? (scenario.champion.reload ?? .8) : Math.min(.8, scenario.champion.reload || 1.15);
     scenario.champion.siege = Math.max(24, (scenario.champion.siege || 14) * 1.5);
     scenario.champion.special = attacks.champion ? {first:7, cooldown:14, ...scenario.champion.special, ...attacks.champion} : null;
     // Over a twenty-wave battle the heavier pieces arrive as it goes on.

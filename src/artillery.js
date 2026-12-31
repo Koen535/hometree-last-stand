@@ -8,6 +8,7 @@ window.HometreeArtillery = (() => {
   const guns = {
     bombard:{x:2, y:-12, length:30, flash:1.5},
     cannon:{x:0, y:-16, length:35, flash:1.25},
+    armstrong:{x:0, y:-16, length:35, flash:1.25},
     gatling:{x:2, y:-17, length:33, flash:.55},
     krupp:{x:0, y:-16, length:39, flash:1.15},
     maxim:{x:2, y:-15, length:34, flash:.6},
@@ -34,6 +35,7 @@ window.HometreeArtillery = (() => {
     howitzer:{x:-2, y:-17, length:30, flash:1.3, elevation:-.8},
     sfh02:{x:-3, y:-19, length:42, flash:1.6, elevation:-.62},
     naval:{x:0, y:-21, length:50, flash:1.4},
+    armstrongNaval:{x:0, y:-21, length:50, flash:1.4, base:"naval"},
     dogcart:{x:2, y:-17, length:30, flash:.6},
     cupola:{x:2, y:-19, length:32, flash:1.3, elevation:-.75},
     bertha:{x:-4, y:-32, length:72, flash:2.6, elevation:-.95},
@@ -273,6 +275,30 @@ window.HometreeArtillery = (() => {
       wheel(c, 1 - slide, -12, 12, wood, "#2f2b26", slide / 12 + wheelTurn);
       if (ramming > 0 && ramming < .5) box(c, "#e8e0c6", muzzleX - 1, muzzleY - 3, 7, 6);
       rammer?.();
+    },
+
+    armstrong(c, g, {angle, p, kick, crew, wheelTurn}) {
+      const slide=kick*8, open=span(p,.12,.25)-span(p,.72,.86), bring=span(p,.3,.67);
+      gunner(c,-34-slide*.4,crew,bring>0&&bring<1?-27+bring*16:-24,-17);
+      c.save(); c.translate(-slide,0);
+      shape(c,"#655c48",[-4,-17,7,-15,-24,-1,-34,0,-33,-4]);
+      stroke(c,"#34302a",2,-34,-1,-38,-3);
+      box(c,"#655c48",-8,-18,18,6); c.restore();
+      barrelFrame(c,g,angle,slide,()=>{
+        shape(c,"#4c4039",[-16,-7,1,-7,30,-4,35,-5,35,5,30,4,1,7,-16,7]);
+        stroke(c,"#9c8875",1.5,-14,-4,31,-2);
+        for(const [x,h] of [[-16,15],[-3,14],[12,11],[32,11]]) box(c,"#302b28",x,-h/2,2,h);
+        box(c,"#241f1d",-19-open*4,-4,5,8);
+        box(c,"#aaa095",-11,-8-open*10,5,15);
+        stroke(c,"#c6b8a5",1.5,-8,-8-open*10,-12,-12-open*10);
+        oval(c,"#171513",35,0,1.5,4);
+        if(bring>0&&bring<1) {
+          const x=-31+bring*15;
+          box(c,"#c6a05a",x,-3,8,6);
+          shape(c,"#73716b",[x+8,-3,x+12,0,x+8,3]);
+        }
+      });
+      wheel(c,1-slide,-12,12,"#80765e","#302c28",slide/12+wheelTurn);
     },
 
     gatling(c, g, {angle, firing, time, kick, crew, wheelTurn}) {
@@ -699,8 +725,8 @@ window.HometreeArtillery = (() => {
     },
 
     // Ship's gun on a fixed pedestal with a curved shield.
-    naval(c, g, {angle, p, kick, crew}) {
-      const slide = kick * 12, bring = span(p, .25, .66);
+    naval(c, g, {angle, p, kick, crew, type}) {
+      const slide = kick * 12, bring = span(p, .25, .66), open=span(p,.12,.25)-span(p,.72,.86);
       gunner(c, -34, crew, bring > 0 && bring < 1 ? -26 + bring * 18 : -22, -20);
       shape(c, "#56605f", [-11, 0, -6, -17, 7, -17, 12, 0]);
       for (const x of [-8, 0, 8]) oval(c, "#2f3636", x, -2, 1.3);
@@ -709,6 +735,11 @@ window.HometreeArtillery = (() => {
         shape(c, "#69777a", [2, -5.5, 50, -3.4, 50, 3.4, 2, 5.5]);
         stroke(c, "#b3c0c2", 1.4, 3, -3.4, 48, -1.8);
         box(c, "#3b4446", 46, -4.5, 4, 9); box(c, "#c99d45", -18, -4, 4, 8);
+        if (type==="armstrongNaval") {
+          box(c,"#292e30",-23-open*5,-4,5,8);
+          box(c,"#b2b8b6",-13,-8-open*10,5,16);
+          stroke(c,"#d2d7d2",1.5,-10,-8-open*10,-14,-12-open*10);
+        }
       });
       shape(c, "#7a8684", [1, -38, 13, -35, 19, -24, 17, -8, 8, -5, 6, -18]);
       stroke(c, "#aab6b4", 1.6, 3, -36, 13, -33);

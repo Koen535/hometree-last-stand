@@ -17,7 +17,7 @@ there is no package manifest or bundled build.
 | [attacks.js](src/attacks.js) | Wave styles, surges, lane weighting, rosters, light-infantry waves, sniper/commander insertion. `plan` (~51). |
 | [game.js](src/game.js) | State, combat, recruiting, economy, input, timing and actor rendering. Use the detailed table below. Public API: `load`, `pause`, `weaponImage`, `current`. |
 | [uniforms.js](src/uniforms.js) | Army palettes, hats, flags, weapons and soldier poses. `armies` (~7), `figure`, `drawSoldier`, `carried`, `drawDropped`; `regularSword` (~947) shares the normal blade across officers, cavalry and fallen equipment. |
-| [artillery.js](src/artillery.js) | Gun artwork, muzzle positions, wrecks and historical enemy batteries. `draw` passes distance-based `wheelTurn` to wheeled painters; `bertha` draws the side-view carriage and loading gear. `muzzle`, `balance`, `park`, `battery`. Combat rules live in `game.js`. |
+| [artillery.js](src/artillery.js) | Gun artwork, muzzle positions, wrecks and historical enemy batteries. `draw` passes distance-based `wheelTurn` to wheeled painters; `bertha` draws the side-view carriage and loading gear, and `armstrong` / `armstrongNaval` animate breech loading. `muzzle`, `balance`, `park`, `battery`. Combat rules live in `game.js`. |
 | [reactions.js](src/reactions.js) | Blood, smoke, impacts, deaths, dropped equipment and horse falls. `hit`, `kill`, `wreck`, `update`, `drawStains`, `drawAirborne`. |
 | [maps.js](src/maps.js) | Terrain, sky, weather lighting and cached scenery. `liegeField` adds small decorative vegetation; `paintSky`, `scenery`, `ambient`, `hour`. |
 | [walls.js](src/walls.js) | Fort wall shape, collision boundary and ruin slices. `at`, `slices`. |
@@ -38,7 +38,7 @@ All locations in this table refer to [game.js](src/game.js).
 | --- | --- |
 | Reset, scenario switching, initial units | `reset`, `load`, `stats`. |
 | Pause, resume, wave countdown, weather freeze | `syncPause`, `togglePause`, `update`, `frame`; button/keyboard listeners near the end. The HUD pause button stays usable; no pause overlay. |
-| Recruiting, hero, bodyguard, band, gun purchases | `enlist`, `deployHero`, `callGuard`, `recruit`, `mount`, `build`, `hireBand`, `staffWeapon` (505), `renderPopup` (2289). |
+| Recruiting, hero, bodyguard, band, gun purchases | `companyCap`, `enlist`, `deployHero`, `callGuard`, `recruit`, `frontGun`, `fits`, `mount`, `build`, `hireBand`, `staffWeapon`, `popupContent`. |
 | Wave start, spawning, victory, rewards | `startWave`, `addEnemy`, `spawnEnemy`, `clearWave`, `win`, `holdOn`. No free soldiers or gun crews arrive between waves. `state.victory` delays results five seconds while defenders cheer and the band plays the anthem. |
 | Obstacle contours and slowdown | `rowsIn`, `slowFrom`, `pastFieldLine`, `closePace`, `roundNests`, `beltX` (~31-48), `coverActors`. First row follows breastworks/gun works; second copies its contour farther forward. Miyako rows share the full continuous deck frontage; Liège attackers regain speed after the field line. |
 | Assault toughness and lethal sword knockback | `ASSAULT_ARMOR`, `spawnEnemy`, `updateEnemies`; light infantry and Miyako Shōgitai have 40% protection. `attacks.plan` clears leader assault traits and `spawnEnemy` prevents inherited armor/equipment. `commanderCleave` / `champion.cleave` configure Miyako's two-target melee. Death cause `cleave` uses airborne throws in `reactions.js`. |
@@ -71,6 +71,11 @@ All locations in this table refer to [game.js](src/game.js).
 - **Morhange:** find `id:"morhange"` in `scenarios.js`; configuration selects `camp.js`
   geometry and `jager14` / `french14` uniforms. Rules are in `game.js`; `maps.scenery`
   paints the static camp, while `game.draw` paints horses and balloon wrecks as actors.
+- **Miyako:** `scenario.ship` uses `ship.js` and ten-man companies. `frontGun` / `fits`
+  allow Gatlings only on the two forward mounts and artillery on the three stern mounts;
+  `popupContent` uses the same restriction. `armstrong` and `armstrongNaval` in `artillery.js`
+  animate the breech-loading 12- and 300-pounders. The two cleaving leaders use their
+  configured 2.2-second melee reload. `balanceSheet` records company and leader timing.
 - **Enemy boss attacks:** `bossAttacks` in `scenarios.js` supplies `commanderSpecial` /
   `champion.special` -> `bossSpecial` -> `state.counter` -> `updateCounter` ->
   `specialLands`. Barrages use `shellLands`; volleys use `enemyShot`; sweeps hit

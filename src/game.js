@@ -233,11 +233,12 @@
   // The numbers a report was fought with, so reports from different versions can be told apart.
   const balanceSheet = () => ({hpGrowth:HP_GROWTH, hpPlateau:HP_PLATEAU, weary:WEARY, bountyFade:BOUNTY_FADE, crowd:CROWD, strength:scenario.strength, rifleDamage:RIFLE_DAMAGE, rifle:scenario.rifle.name,
     enemies:stats, grenades:{...GRENADE}, assaultArmor:{...ASSAULT_ARMOR}, protection:works.levels.map(level=>1-level.shelter),
+    companyCap:scenario.companyCap||RECRUIT_CAP, commanderReload:scenario.commanderReload,
     special:{...scenario.special,cooldown:SPECIAL_COOLDOWN}, healing:{song:"anthem",hpPerSecondPerBandLevel:1.2,automaticRecovery:false},
     fort:scenario.fort?{cupola:{...fortress.CUPOLA},bertha:{hp:fortress.BERTHA.hp,hpPerWave:fortress.BERTHA.perWave,damage:fortress.BERTHA.damage,reload:fortress.BERTHA.spec.reload,escort:fortress.BERTHA.escort,stop:PIECES.bertha.stop},
       enemyFieldGun:{...enemyPark().field,damageMultiplier:SIEGE.damage}, machineGunsPersistent:true,
       rangedProtection:1-fortress.SHELTER,coreFireProtection:1-fortress.CORE_FIRE,companyCap:scenario.companyCap}:undefined,
-    finalBoss:{hp:scenario.champion.hp, armor:scenario.champion.armor??.9, commandPost:scenario.champion.commandPost,
+    finalBoss:{hp:scenario.champion.hp, armor:scenario.champion.armor??.9, meleeReload:scenario.champion.reload, commandPost:scenario.champion.commandPost,
       brigadeInterval:scenario.champion.reinforcements?.interval, brigadeSize:scenario.champion.reinforcements?.men,
       armoredBrigades:!!scenario.champion.reinforcements?.armored, brigadeArmor:scenario.champion.reinforcements?.armor},
     arms:weapons.map(({name,price,reload,damage,mechanic,splash,pellets,wave})=>({name,price,reload,damage,mechanic,splash,pellets,unlocks:wave}))});
@@ -410,11 +411,12 @@
     Object.assign(branch, {weapon:choice, reload:0, since:99});
     if (embedded()) { branch.hp=branch.maxHp=weapons[choice].splash ? DECK_GUN.great : DECK_GUN.hp; branch.seed=choice; }
   }
-  // At Morhange and Liège only machine guns go into the firing line, and only artillery behind it.
-  const fits=(index,choice)=>!(scenario.camp||scenario.fort) || (weapons[choice].mechanic==="bullets")===(index<camp.NESTS.length);
+  // The firing line takes machine guns; the rear positions take artillery.
+  const frontGun = index => scenario.ship ? state.branches[index].x>walls.at(state.branches[index].y) : index<camp.NESTS.length;
+  const fits=(index,choice)=>!(scenario.ship||scenario.camp||scenario.fort) || (weapons[choice].mechanic==="bullets")===frontGun(index);
   function build(index, choice) {
     const w=weapons[choice], branch=state.branches[index];
-    if (!fits(index,choice)) return;
+    if (!fits(index,choice)) { message("That weapon does not fit this position."); return; }
     if (state.wave<w.wave) { message(`${w.name} unlocks at wave ${w.wave}.`); return; }
     if (branch.weapon===choice && !damaged(branch)) { message(`${w.name} is already in this ${spotName()}.`); return; }
     if (!spend(w.price,w.name)) return;
@@ -2442,7 +2444,7 @@
   function popupContent() {
     if (popup.kind==="branch") {
       const b=state.branches[popup.index];
-      const heading=!(scenario.camp||scenario.fort)?"CHOOSE A WEAPON":popup.index<camp.NESTS.length?"MACHINE-GUN NEST":scenario.fort?"FORTRESS GUN":"ARTILLERY PIT";
+      const heading=!(scenario.ship||scenario.camp||scenario.fort)?"CHOOSE A WEAPON":frontGun(popup.index)?(scenario.ship?"GATLING POSITION":"MACHINE-GUN NEST"):scenario.ship?"STERN ARTILLERY":scenario.fort?"FORTRESS GUN":"ARTILLERY PIT";
       return [`${scenario.spot} ${String(popup.index+1).padStart(2,"0")}`, heading, weapons.map((w,i)=>{
         if (!fits(popup.index,i)) return "";
         const unlocked=state.wave>=w.wave, equipped=b.weapon===i, repair=equipped&&damaged(b);
