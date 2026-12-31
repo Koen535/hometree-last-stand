@@ -21,7 +21,7 @@ there is no package manifest or bundled build.
 | [reactions.js](src/reactions.js) | Blood, smoke, impacts, deaths, dropped equipment and horse falls. `hit`, `kill`, `wreck`, `update`, `drawStains`, `drawAirborne`. |
 | [maps.js](src/maps.js) | Terrain, sky, weather lighting and cached scenery. `liegeField` adds small decorative vegetation; `paintSky`, `scenery`, `ambient`, `hour`. |
 | [walls.js](src/walls.js) | Fort wall shape, collision boundary and ruin slices. `at`, `slices`. |
-| [liege.js](src/liege.js) | Liège layered fort: cupola/Bertha tuning (`CUPOLA`, `BERTHA`), concrete ranged-damage multipliers (`SHELTER`, `CORE_FIRE`), positions (`CUPOLAS`, `CORE_EDGE`, `FIELD_LINE`, `spots`, rampart `slot`), fort artwork (`paint`, `core`, `parapet`, `cupola`). |
+| [liege.js](src/liege.js) | Liège layered fort: cupola/Bertha tuning (`CUPOLA`, `BERTHA`), concrete resistance and empty-fort advance (`SHELTER`, `CORE_FIRE`, `CORE_ADVANCE`), positions (`CUPOLAS`, `CORE_EDGE`, `FIELD_LINE`, `spots`, rampart `slot`), fort artwork (`paint`, `core`, `parapet`, `cupola`). |
 | [works.js](src/works.js) | Upgrade prices, breastwork health/shelter and obstacle artwork. `levels` (~9), `upgrade`, `drawParapet`, `drawBelt`. |
 | [camp.js](src/camp.js) | Morhange hill/camp geometry, gun pits, nests, animated horses and balloon artwork. `NESTS` (~13), `PITS` (~14), `HORSES` (~17), `balloon`, `mark`, `STATION` (~226). |
 | [ship.js](src/ship.js) | Miyako Bay deck, raised foredeck/stern, water and ship scenery. `scenery` (~169), `HEIGHT`, `RAIL`. Boarding rules live in `game.js`. |
@@ -40,7 +40,7 @@ All locations in this table refer to [game.js](src/game.js).
 | Pause, resume, wave countdown, weather freeze | `syncPause`, `togglePause`, `update`, `frame`; button/keyboard listeners near the end. The HUD pause button stays usable; no pause overlay. |
 | Recruiting, hero, bodyguard, band, gun purchases | `companyCap`, `enlist`, `deployHero`, `callGuard`, `recruit`, `frontGun`, `fits`, `mount`, `build`, `hireBand`, `staffWeapon`, `popupContent`. |
 | Wave start, spawning, victory, rewards | `startWave`, `addEnemy`, `spawnEnemy`, `clearWave`, `win`, `holdOn`. No free soldiers or gun crews arrive between waves. `state.victory` delays results five seconds while defenders cheer and the band plays the anthem. |
-| Obstacle contours and slowdown | `rowsIn`, `slowFrom`, `pastFieldLine`, `closePace`, `roundNests`, `beltX` (~31-48), `coverActors`. First row follows breastworks/gun works; second copies its contour farther forward. Miyako rows share the full continuous deck frontage; Liège attackers regain speed after the field line. |
+| Obstacle contours and slowdown | `rowsIn`, `slowFrom`, `pastFieldLine`, `coreAssault`, `closePace`, `roundNests`, `beltX`, `coverActors`. First row follows breastworks/gun works; second copies its contour farther forward. Miyako rows share the full continuous deck frontage; Liège attackers regain speed after the field line while defenders remain, but slow when attacking the empty fort. |
 | Assault toughness and lethal sword knockback | `ASSAULT_ARMOR`, `spawnEnemy`, `updateEnemies`; light infantry and Miyako Shōgitai have 40% protection. `attacks.plan` clears leader assault traits and `spawnEnemy` prevents inherited armor/equipment. `commanderCleave` / `champion.cleave` configure Miyako's two-target melee. Death cause `cleave` uses airborne throws in `reactions.js`. |
 | Damage attribution and balance snapshots | `attackingClass`, projectile/grenade `enemyClass`, `hurt`, `wound`, `batter`, `damageFort`, `damageEnemy`, `balanceSheet`. Preserve class metadata through shrapnel and impact handlers. |
 | Enemy artillery, counter-battery, gun health | `COUNTER` (50), `rollInHowitzers` (558), `lobCounter` (574), `updateCounter` (585), `counterLands` (601), `updateGun` (636), `gunTarget`, `wound`, `loseGuns`. |
@@ -55,11 +55,12 @@ All locations in this table refer to [game.js](src/game.js).
 ## Cross-module traces
 
 - **Liège:** `scenario.fort` in `scenarios.js` switches `game.js` to the layered fort from
-  `liege.js`: two free starting Maxims and three rampart gun spots, `company(lane,rampart)` with an
+  `liege.js`: two destructible free starting Maxims and three buyable indestructible rampart gun spots, `company(lane,rampart)` with an
   eight-man `companyCap`, keys 4-6 and `rampartSpot`. `fireCupolas` fires at the aim;
   destroying all three cupolas or the separate main fortress causes defeat. `damageFort`
   protects the main building until all defending personnel fall; `wallGoal` sends attackers
-  to its rear position. `inFort` / `shelter` reduce ranged damage to occupants by 50%,
+  to its rear position at `CORE_ADVANCE` pace. `fortressGun` keeps rampart guns out of enemy
+  targeting and damage without protecting the cupolas. `inFort` / `shelter` reduce ranged damage to occupants by 50%,
   including sniper hits; `CORE_FIRE` reduces ordinary ranged damage to the core by 50%,
   without affecting melee or Bertha's cupola shells. Neither objective heals. On boss waves,
   `attacks.plan` places Bertha in the first surge, then `spawnEnemy` calls `rollInBertha`.

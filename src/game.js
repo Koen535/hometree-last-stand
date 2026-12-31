@@ -37,7 +37,8 @@
     return BELT_FROM+reach*(heavy?.5:1);
   };
   const pastFieldLine = e => scenario.fort && (e.pastFieldLine ||= e.x <= fortress.FIELD_LINE);
-  const closePace = e => pastFieldLine(e) ? 1 : (e.slowed ||= e.x <= slowFrom(e)) ? CLOSE_PACE : 1;
+  const coreAssault = () => scenario.fort && !standing();
+  const closePace = e => coreAssault() ? fortress.CORE_ADVANCE : pastFieldLine(e) ? 1 : (e.slowed ||= e.x <= slowFrom(e)) ? CLOSE_PACE : 1;
   // Obstacle rows bow out in an arc round the front of a machine-gun nest, so the wire never runs through it.
   const roundNests = (x,y) => {
     const nests=scenario.camp||scenario.fort?camp.NESTS:scenario.ship?state.branches.filter(g=>g.x>walls.at(g.y)).map(g=>[g.x,g.y]):[];
@@ -239,7 +240,8 @@
     special:{...scenario.special,cooldown:SPECIAL_COOLDOWN}, healing:{song:"anthem",hpPerSecondPerBandLevel:1.2,automaticRecovery:false},
     fort:scenario.fort?{cupola:{...fortress.CUPOLA},bertha:{hp:fortress.BERTHA.hp,hpPerWave:fortress.BERTHA.perWave,damage:fortress.BERTHA.damage,reload:fortress.BERTHA.spec.reload,escort:fortress.BERTHA.escort,stop:PIECES.bertha.stop},
       enemyFieldGun:{...enemyPark().field,damageMultiplier:SIEGE.damage}, machineGunsPersistent:true,
-      rangedProtection:1-fortress.SHELTER,coreFireProtection:1-fortress.CORE_FIRE,companyCap:scenario.companyCap}:undefined,
+      rangedProtection:1-fortress.SHELTER,coreFireProtection:1-fortress.CORE_FIRE,fortressGunsIndestructible:true,
+      undefendedAdvancePace:fortress.CORE_ADVANCE,companyCap:scenario.companyCap}:undefined,
     finalBoss:{hp:scenario.champion.hp, armor:scenario.champion.armor??.9, meleeReload:scenario.champion.reload, commandPost:scenario.champion.commandPost,
       brigadeInterval:scenario.champion.reinforcements?.interval, brigadeSize:scenario.champion.reinforcements?.men,
       armoredBrigades:!!scenario.champion.reinforcements?.armored, brigadeArmor:scenario.champion.reinforcements?.armor},
@@ -430,7 +432,8 @@
   const embedded = () => scenario.ship || scenario.camp || scenario.fort;
   const deckGuns = () => embedded() ? state.branches.filter(b=>b.weapon!==null&&b.hp>0) : [];
   // Guns up on the stern or back in the camp, behind the wall, can't be rushed with a blade.
-  const openGuns = () => deckGuns().filter(g=>g.x>walls.at(g.y));
+  const fortressGun = gun => scenario.fort && state.branches.indexOf(gun)>=camp.NESTS.length;
+  const openGuns = () => deckGuns().filter(g=>g.x>walls.at(g.y)&&!fortressGun(g));
   const rearGuns = () => deckGuns().filter(g=>g.x<=walls.at(g.y));
   // Aboard ship the three companies make one slanting line, with room between them for the guns.
   const shipLine = y => 640+(y-LANES[1])*.15;
@@ -441,7 +444,7 @@
     return state.works[above+1]>state.works[above] ? above+1 : above;
   }
   // Everything an attacker may shoot at or cut down: the men, and guns left in the open.
-  const targetsOnDeck = () => [...defendersOnField(), ...(scenario.camp ? openGuns() : deckGuns())];
+  const targetsOnDeck = () => [...defendersOnField(), ...(scenario.camp ? openGuns() : deckGuns().filter(g=>!fortressGun(g)))];
   function loseGuns() {
     if (!embedded()) return;
     for (const b of state.branches) {
@@ -769,6 +772,7 @@
   }
   // Enemy fire is softened for green troops, by the flag and by breastworks, which are no help hand to hand.
   function hurt(d,damage,source,attackerClass) {
+    if (fortressGun(d)) return;
     report.taken(source,Math.min(Math.max(d.hp,0),damage),d.hp>0&&d.hp<=damage,attackerClass);
     d.hp-=damage;
   }
@@ -1689,7 +1693,7 @@
       }
       if (closePace(e)<1) {
         const dx=Math.min(0,goal.x-e.x), dy=e.x<walls.at(e.y)+170?goal.y-e.y:0, gap=Math.hypot(dx,dy);
-        const step=Math.min(gap,e.baseSpeed*CLOSE_PACE*(e.fury>0?1.5:1)*dt);
+        const step=Math.min(gap,e.baseSpeed*closePace(e)*(e.fury>0&&!coreAssault()?1.5:1)*dt);
         if (gap>1) { e.x+=dx/gap*step; e.y+=dy/gap*step; e.moving=true; }
       } else if (Math.abs(goal.y-e.y)>1 && e.x<walls.at(e.y)+170) { e.y+=Math.sign(goal.y-e.y)*Math.min(Math.abs(goal.y-e.y),45*dt); e.moving=true; }
       e.atWall=goal.striking && e.x<=goal.x+1;
@@ -2456,7 +2460,7 @@
   function popupContent() {
     if (popup.kind==="branch") {
       const b=state.branches[popup.index];
-      const heading=!(scenario.ship||scenario.camp||scenario.fort)?"CHOOSE A WEAPON":frontGun(popup.index)?(scenario.ship?"GATLING POSITION":"MACHINE-GUN NEST"):scenario.ship?"STERN ARTILLERY":scenario.fort?"FORTRESS GUN":"ARTILLERY PIT";
+      const heading=!(scenario.ship||scenario.camp||scenario.fort)?"CHOOSE A WEAPON":frontGun(popup.index)?(scenario.ship?"GATLING POSITION":"MACHINE-GUN NEST"):scenario.ship?"STERN ARTILLERY":scenario.fort?"FORTRESS GUN · INDESTRUCTIBLE":"ARTILLERY PIT";
       return [`${scenario.spot} ${String(popup.index+1).padStart(2,"0")}`, heading, weapons.map((w,i)=>{
         if (!fits(popup.index,i)) return "";
         const unlocked=state.wave>=w.wave, equipped=b.weapon===i, repair=equipped&&damaged(b);

@@ -9,7 +9,7 @@ window.HometreeLiege = (() => {
   const BOTTOM = 668, GAP = lanes[1] - lanes[0];
   const size = handset ? 1.2 : 1;
   const CUPOLA = {hp:1000, damage:150, splash:100, reload:6, angle:-.55, name:"21 cm fort cupolas"};
-  const SHELTER = .5, CORE_FIRE = .5;
+  const SHELTER = .5, CORE_FIRE = .5, CORE_ADVANCE = .4;
   // Big Bertha rolls up instead of a commander and lobs her shells over both lines into the cupolas.
   const BERTHA = {hp:1500, perWave:120, damage:240, flight:3.4, escort:{men:[3,4], interval:9},
     spec:{name:"42 cm Big Bertha", art:"bertha", reload:7, sound:["fieldgun",.45], smoke:2.4, paint:{}, bertha:true}};
@@ -199,5 +199,5 @@ window.HometreeLiege = (() => {
   const muzzle = unit => ({x:unit.x + (16 + Math.cos(CUPOLA.angle) * 45) * size, y:unit.y + (-26 + Math.sin(CUPOLA.angle) * 45) * size});
   const heart = unit => ({x:unit.x, y:unit.y - 16 * size});
 
-  return {CUPOLA, BERTHA, SHELTER, CORE_FIRE, CUPOLAS, CORE_EDGE, FIELD_LINE, spots, ORDER, slot, paint, core, parapet, cupola, muzzle, heart};
+  return {CUPOLA, BERTHA, SHELTER, CORE_FIRE, CORE_ADVANCE, CUPOLAS, CORE_EDGE, FIELD_LINE, spots, ORDER, slot, paint, core, parapet, cupola, muzzle, heart};
 })();

@@ -984,6 +984,48 @@
       api.load("mons"); api.addEnemy(1,"infantry",1,false,600,lanes[1]); api.state.enemies[0].slowed=true;
       check(api.closePace(api.state.enemies[0])===.4,"The Liège breakthrough changed another scenario.");
     });
+    test("Liège's empty fort is approached slowly, but its defenders can still be relieved", () => {
+      api.load("liege"); const s=api.state, fort=win.HometreeLiege;
+      s.soldiers=[]; s.officer=null; s.band.men=[]; s.hero=null; s.guard=[]; s.enemies=[];
+      api.addEnemy(1,"infantry",1,false,600,lanes[1]);
+      const e=s.enemies[0]; Object.assign(e,{storm:true,fury:10,charging:true});
+      const before=e.x; api.updateEnemies(.5);
+      check(Math.abs(before-e.x-e.baseSpeed*fort.CORE_ADVANCE*.5)<1e-6&&!e.running&&!e.charging,"Attackers ran or received a rush bonus toward the empty fort.");
+      api.enlist(0); check(api.closePace(e)===1,"Reinforcements did not restore the normal pace between defense lines.");
+      s.soldiers=[]; e.x=fort.CORE_EDGE+1; e.attack=0;
+      api.updateEnemies(.1); check(s.health<100,"A slow attacker could not reach and damage the empty fort.");
+      api.load("mons"); const other=api.state;
+      other.soldiers=[]; other.officer=null; api.addEnemy(1,"infantry",1,false,900,lanes[1]);
+      check(api.closePace(other.enemies[0])===1,"Liège's empty-fort slowdown changed another scenario.");
+    });
+    test("Liège fortress guns withstand every attack while field Maxims and cupolas remain vulnerable", () => {
+      api.load("liege"); const s=api.state, fort=win.HometreeLiege; s.wave=10; s.phase="battle"; s.soldiers=[]; s.officer=null;
+      for (let i=2;i<5;i++) api.mount(s.branches[i],0);
+      const guns=s.branches.slice(2), front=s.branches[0], size=win.HometreeGround.figure;
+      for (const gun of guns) {
+        const hp=gun.hp;
+        api.hurt(gun,10000,"test","infantry");
+        api.shellLands({damage:10000,splash:30,source:"test",enemyClass:"fieldArtillery"},gun);
+        api.flyGrenade({x:gun.x,y:gun.y,t:0,fuse:0,enemyClass:"sapper"},.1);
+        s.projectiles=[{x:gun.x+25,y:gun.y-22*size,px:gun.x+25,py:gun.y-22*size,vx:-1000,vy:0,kind:"rifle",hostile:true,mark:gun,damage:10000,ground:gun.y,life:1,travel:0,source:"test",enemyClass:"machineGun",volley:Math.random(),floor:gun.y+50}];
+        api.updateProjectiles(.05);
+        check(gun.hp===hp&&gun.weapon===0&&s.projectiles.length===1,"A fortress gun was damaged, destroyed or intercepted enemy fire.");
+      }
+      api.hurt(front,100,"test","infantry"); check(front.hp===front.maxHp-100,"The field Maxim became indestructible.");
+      api.openPopup({kind:"branch",index:2});
+      check(api.popupContent()[1].includes("INDESTRUCTIBLE"),"The fortress gun menu does not explain its protection.");
+      s.enemies=[]; api.addEnemy(1,"infantry",1,false,guns[1].x+40,guns[1].y); s.enemies[0].attack=0;
+      api.updateEnemies(.1); check(guns[1].hp===guns[1].maxHp&&s.enemies[0].x<guns[1].x+40,"Attackers tried to fight an indestructible gun instead of approaching the core.");
+      s.aim={x:1200,y:lanes[1],active:true}; s.projectiles=[]; guns[1].reload=0; api.shoot(guns[1]);
+      check(s.projectiles.some(p=>p.source==="5.7 cm fortress gun"),"An indestructible fortress gun stopped firing.");
+      const bertha={x:1350,y:lanes[1],kind:"bertha",spec:fort.BERTHA.spec}; api.lobBertha(bertha); api.updateCounter(4);
+      check(s.cupolas[0].hp===760,"Fortress gun protection incorrectly made the cupolas indestructible.");
+      api.clearWave();
+      const saved=JSON.parse(win.localStorage.getItem("last-stand-reports")).at(-1);
+      check(saved.balance.fort.fortressGunsIndestructible&&saved.balance.fort.undefendedAdvancePace===fort.CORE_ADVANCE,"Fortress gun or advance settings are missing from the report.");
+      api.load("miyako"); const other=api.state.branches[0], hp=other.hp;
+      api.hurt(other,100,"test","infantry"); check(other.hp===hp-100,"Liège's gun protection changed another scenario.");
+    });
     test("Ludendorff calls infantry every second while advancing and fighting", () => {
       api.load("liege"); const s=api.state; s.wave=20; s.phase="battle"; s.plan.modifier=null;
       const victim=s.soldiers.find(d=>d.lane===1), pos=api.positionOf(victim);
