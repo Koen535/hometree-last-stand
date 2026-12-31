@@ -388,6 +388,7 @@ window.HometreeScenarios = (() => {
         arm("bullets", "dogcart", 240, .11, 6, 1700, {name:"Dog-drawn Maxim", sub:"CARABINIERS · 1911", spread:.014, sound:["machinegun",1.14], smoke:.1})
       ],
       spots:[],
+      start:[[0,1],[1,1]],
       special:{name:"Fortress salvo", kind:"barrage"},
       commander:"Big Bertha howitzer",
       champion:{name:"Erich Ludendorff", title:"He took command when the brigadier fell", army:"german_liege", hp:2000, mounted:true,

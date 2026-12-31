@@ -55,7 +55,7 @@ All locations in this table refer to [game.js](src/game.js).
 ## Cross-module traces
 
 - **Liège:** `scenario.fort` in `scenarios.js` switches `game.js` to the layered fort from
-  `liege.js`: two Maxim nests and three rampart gun spots, `company(lane,rampart)` with a
+  `liege.js`: two free starting Maxims and three rampart gun spots, `company(lane,rampart)` with an
   eight-man `companyCap`, keys 4-6 and `rampartSpot`. `fireCupolas` fires at the aim;
   destroying all three cupolas or the separate main fortress causes defeat. `damageFort`
   protects the main building until all defending personnel fall; `wallGoal` sends attackers
@@ -63,7 +63,8 @@ All locations in this table refer to [game.js](src/game.js).
   including sniper hits; `CORE_FIRE` reduces ordinary ranged damage to the core by 50%,
   without affecting melee or Bertha's cupola shells. Neither objective heals. On boss waves,
   `attacks.plan` places Bertha in the first surge, then `spawnEnemy` calls `rollInBertha`.
-  `updateGun` / `gather` handle escorts and rolling wheels. Bertha stops at x=1350-1380,
+  `updateGun` / `gather` handle escorts and rolling wheels; `drawChampionBar` displays her
+  health while she is alive. Bertha stops at x=1350-1380,
   beyond field-rifle range; cupolas and the fortress salvo can reach her. `lobBertha` ->
   `updateCounter` -> `berthaLands` fire successive 240-damage shots at the same cupola
   until it is destroyed. `artillery.park` gives Liège field guns high-explosive shells,

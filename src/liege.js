@@ -11,7 +11,7 @@ window.HometreeLiege = (() => {
   const CUPOLA = {hp:1000, damage:150, splash:100, reload:6, angle:-.55, name:"21 cm fort cupolas"};
   const SHELTER = .5, CORE_FIRE = .5;
   // Big Bertha rolls up instead of a commander and lobs her shells over both lines into the cupolas.
-  const BERTHA = {hp:1800, perWave:120, damage:240, flight:3.4, escort:{men:[3,4], interval:9},
+  const BERTHA = {hp:1500, perWave:120, damage:240, flight:3.4, escort:{men:[3,4], interval:9},
     spec:{name:"42 cm Big Bertha", art:"bertha", reload:7, sound:["fieldgun",.45], smoke:2.4, paint:{}, bertha:true}};
   const CUPOLAS = [[215, lanes[0] + 16], [178, lanes[1] + 10], [215, lanes[2] + 6]];
   const CORE_EDGE = 125, FIELD_LINE = 660;

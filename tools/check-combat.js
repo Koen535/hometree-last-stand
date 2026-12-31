@@ -16,7 +16,7 @@
     };` + source.replace(end, `reset();window.combatCheck={
     load, mount, build, fits, openPopup, popupContent, enlist, addEnemy, enemyKind, positionOf, staffWeapon, openFire, storm, wander, updateEnemies, spawnAttackers, closePace,
     updateSoldiers, rollInHowitzers, spawnEnemy, updateGun, gunTarget, enemyPark, armyOf, PIECES, COUNTER, lobCounter, counterLands, updateCounter,
-    damageBalloon, updateBalloon, clearWave, deployHero, callGuard, draw, paintBody,
+    damageBalloon, updateBalloon, clearWave, deployHero, callGuard, draw, drawChampionBar, paintBody,
     bossSpecial, damageEnemy, updateProjectiles, update, togglePause, scenarios,
     throwBombs, flyGrenade, rowsIn, slowFrom, beltX, coverActors, soft, harm, shelter,
     recruit, lobBertha, fireCupolas,
@@ -125,9 +125,9 @@
         spec:{...spec,scatter:0},target:pos};
       check(spec.mechanic==="shell"&&spec.damage>60,"Liège did not receive stronger high-explosive ammunition.");
       api.fireGun(gun);
-      check(s.projectiles.length===1&&s.projectiles[0].kind==="field"&&s.projectiles[0].damage===144,"The field gun did not launch its stronger explosive shell.");
+      check(s.projectiles.length===1&&s.projectiles[0].kind==="field"&&s.projectiles[0].damage===120,"The field gun did not launch its stronger explosive shell.");
       for(let i=0;i<40;i++) api.updateProjectiles(.05);
-      check(victim.hp<900,"The high-explosive shell did not damage its target.");
+      check(victim.hp<925,"The high-explosive shell did not damage its target.");
       api.load("mons");
       check(api.enemyPark().field.mechanic==="shrapnel"&&api.enemyPark().field.damage===60,"Liège's ammunition changed Mons.");
     });
@@ -845,6 +845,16 @@
         }
       }
     });
+    test("Liège starts with two free Maxims and its usual six riflemen", () => {
+      api.load("liege"); const s=api.state, scenario=api.scenarios.find(s=>s.id==="liege");
+      check(s.gold===scenario.gold+250&&s.soldiers.length===6,"Liège's starting guns consumed funds or changed the starting infantry.");
+      check(s.branches.slice(0,2).every(b=>b.weapon===1&&b.hp===b.maxHp&&b.hp>0),"Liège did not start with two fully manned Maxims.");
+      check(s.branches.slice(2).every(b=>b.weapon===null),"Liège started with a free fortress gun.");
+      api.startWave(); api.clearWave();
+      const saved=JSON.parse(win.localStorage.getItem("last-stand-reports")).at(-1);
+      check(saved.detail[0].guns["Dog-drawn Maxim"]===2&&!saved.detail[0].spent["Dog-drawn Maxim"],"Starting Maxims were omitted from the report or recorded as purchases.");
+      api.load("mons"); check(api.state.branches.every(b=>b.weapon===null),"Liège's starting guns changed another battle.");
+    });
     test("Liège mans eight riflemen per company on both the field line and the rampart", () => {
       api.load("liege"); const s=api.state; s.gold=5000;
       for(let lane=0;lane<3;lane++){api.recruit(lane); api.recruit(lane,true); api.recruit(lane,true);}
@@ -866,7 +876,9 @@
         s.spawned=0; s.spawnClock=0; s.enemies=[];
         check(s.plan.roster[0].type==="boss"&&s.plan.roster.filter(e=>e.type==="boss").length===1,`Wave ${wave} misplaced Bertha.`);
         api.spawnAttackers(.01);
-        check(s.enemies.some(e=>e.kind==="bertha")&&s.spawned<=20,`Wave ${wave} did not release Bertha with its first surge.`);
+        const bertha=s.enemies.find(e=>e.kind==="bertha");
+        check(bertha&&s.spawned<=20,`Wave ${wave} did not release Bertha with its first surge.`);
+        check(bertha.hp===1500+120*wave&&bertha.hp===bertha.maxHp,`Wave ${wave} did not use Bertha's reduced health.`);
       }
       const other=api.scenarios.find(s=>s.id==="mons"), roster=win.HometreeAttacks.plan(5,null,other).roster;
       check(roster[Math.floor(roster.length/2)].type==="boss","Another scenario's commander moved to the first surge.");
@@ -887,6 +899,31 @@
       api.fireCupolas(.1);
       for(let i=0;i<60;i++) api.updateProjectiles(.05);
       check(bertha.hp<bertha.maxHp,"The player could not hit Bertha with the cupola howitzers.");
+    });
+    test("Big Bertha has a boss bar that tracks her health and disappears on destruction", () => {
+      api.load("liege"); const s=api.state; s.wave=5; s.phase="battle"; s.plan.modifier=null;
+      s.plan.roster=[{type:"boss",lane:1}]; s.spawned=0; s.quota=1; s.enemies=[]; api.spawnEnemy();
+      const bertha=s.enemies[0], context=win.document.getElementById("battlefield").getContext("2d");
+      const text=context.fillText, rect=context.fillRect, names=[], bars=[];
+      const descriptor=Object.getOwnPropertyDescriptor(api.phone,"matches");
+      try {
+        context.fillText=function(value,...args) { names.push(value); return text.call(this,value,...args); };
+        context.fillRect=function(x,y,width,height) { if(this.fillStyle==="#c23b30"&&height===13) bars.push(width); return rect.call(this,x,y,width,height); };
+        for (const phone of [false,true]) {
+          Object.defineProperty(api.phone,"matches",{configurable:true,value:phone});
+          bertha.hp=bertha.maxHp; names.length=0; bars.length=0;
+          api.draw(); check(names.includes("42 CM BIG BERTHA")&&bars.includes(520),`Bertha's boss bar did not appear on ${phone?"phone":"desktop"}.`);
+          names.length=0; bars.length=0; bertha.hp=bertha.maxHp/2;
+          api.draw(); check(names.includes("42 CM BIG BERTHA")&&bars.includes(260),`Bertha's boss bar did not reflect damage on ${phone?"phone":"desktop"}.`);
+        }
+        names.length=0; bertha.hp=0; api.draw();
+        check(!names.includes("42 CM BIG BERTHA"),"Bertha's boss bar remained after her destruction.");
+        bertha.hp=bertha.maxHp; api.addEnemy(7,"champion",1,true,1000,lanes[1]); names.length=0; api.draw();
+        check(names.includes("ERICH LUDENDORFF")&&!names.includes("42 CM BIG BERTHA"),"Bertha's bar replaced the final boss's bar.");
+      } finally {
+        context.fillText=text; context.fillRect=rect;
+        if(descriptor)Object.defineProperty(api.phone,"matches",descriptor);else delete api.phone.matches;
+      }
     });
     test("Liège attackers regain speed after the field line, without changing other maps", () => {
       api.load("liege"); const s=api.state; api.addEnemy(1,"infantry",1,false,670,lanes[1]);
@@ -927,7 +964,7 @@
       api.load("liege"); const s=api.state; s.wave=20; s.plan.modifier=null; api.startWave(); api.clearWave();
       const saved=JSON.parse(win.localStorage.getItem("last-stand-reports")).at(-1), fort=saved.balance.fort, boss=saved.balance.finalBoss;
       check(fort.rangedProtection===.5&&fort.coreFireProtection===.5&&fort.bertha.damage===240&&fort.bertha.stop.join()==="1350,1380","Fort protection or Bertha settings are missing from the report.");
-      check(fort.enemyFieldGun.mechanic==="shell"&&fort.enemyFieldGun.damage===90&&fort.enemyFieldGun.damageMultiplier===1.6&&fort.machineGunsPersistent,"Enemy gun settings are missing from the report.");
+      check(fort.enemyFieldGun.mechanic==="shell"&&fort.enemyFieldGun.damage===75&&fort.enemyFieldGun.reload===2.1&&fort.enemyFieldGun.damageMultiplier===1.6&&fort.machineGunsPersistent,"Enemy gun settings are missing from the report.");
       check(boss.brigadeInterval===1&&boss.brigadeSize.join()==="12,16","Ludendorff's brigade settings are missing from the report.");
     });
     test("Wheeled artillery turns while moving and retains its angle at rest", () => {
@@ -1014,7 +1051,7 @@
       s.plan.roster=[{...s.plan.roster[0],type:"boss",lane:1}]; s.spawned=0; s.quota=1;
       api.spawnEnemy();
       const bertha=s.enemies[0];
-      check(bertha.kind==="bertha"&&bertha.type==="gun"&&bertha.hp>1800,"Commander wave did not bring Big Bertha.");
+      check(bertha.kind==="bertha"&&bertha.type==="gun"&&bertha.hp===2100,"Commander wave did not bring Big Bertha with her reduced health.");
       bertha.x=bertha.stop; api.updateGun(bertha,.1);
       const escort=s.enemies.filter(e=>e!==bertha);
       check(escort.length>=3&&escort.length<=4&&escort.every(e=>Math.abs(e.x-bertha.x)<80),"Bertha did not summon infantry around her.");

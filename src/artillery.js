@@ -1033,7 +1033,7 @@ window.HometreeArtillery = (() => {
   const quickShell = load("shell", 1.9, 75, 2200, {splash:58, scatter:16, smoke:.55, sound:["fieldgun"]});
   const fieldShell = load("shell", 1.8, 65, 2100, {splash:52, scatter:18, smoke:.55, sound:["fieldgun"]});
   const shrapnel = load("shrapnel", 1.8, 40, 1400, {scatter:20, smoke:.55, sound:["fieldgun"]});
-  const liegeShell = load("shell", 1.8, 90, 2100, {splash:52, scatter:18, smoke:.55, sound:["fieldgun"]});
+  const liegeShell = load("shell", 2.1, 75, 2100, {splash:52, scatter:18, smoke:.55, sound:["fieldgun"]});
   const crank = load("bullets", .18, 5, 900, {spread:.024, smoke:.3, sound:["machinegun"]});
   const reffye = load("volley", 2.4, 14, 1300, {pellets:25, spread:.05, smoke:.8, sound:["canister",1.4]});
   const volleyGun = load("volley", 2.2, 12, 1200, {pellets:18, spread:.055, smoke:.8, sound:["canister",1.4]});

@@ -2325,10 +2325,12 @@
       line(ctx,gx-r,gy,gx+r,gy,"#fffbe0",1.6); line(ctx,gx,gy-r,gx,gy+r,"#fffbe0",1.6);
     }
   }
-  // The general's health, large across the top of the field.
+  // The general's or siege commander's health, large across the top of the field.
   function drawChampionBar() {
-    const e=state.enemies.find(enemy=>enemy.type==="champion");
+    const e=state.enemies.find(enemy=>enemy.type==="champion")
+      || state.enemies.find(enemy=>enemy.kind==="bertha"&&enemy.hp>0);
     if(!e||state.party) return;
+    const bertha=e.kind==="bertha";
     const width=520, x=(W-width)/2, y=44;
     ctx.save();ctx.textAlign="center";
     if(phone.matches) {
@@ -2343,11 +2345,11 @@
       const view=canvas.getBoundingClientRect(), below=(document.querySelector(".hud").getBoundingClientRect().bottom+6-view.top)*W/view.width;
       ctx.translate(0,Math.max(0,below-(y-32)));
     }
-    const special=scenario.champion.special, reinforcements=scenario.champion.reinforcements, height=special||reinforcements?80:62;
+    const special=bertha?null:scenario.champion.special, reinforcements=bertha?null:scenario.champion.reinforcements, height=special||reinforcements?80:62;
     ctx.fillStyle="#201a14dd";ctx.fillRect(x-10,y-32,width+20,height);ctx.strokeStyle="#d8b35a";ctx.lineWidth=2;ctx.strokeRect(x-10,y-32,width+20,height);
-    ctx.fillStyle="#f6e4a8";ctx.font="bold 19px Georgia";ctx.fillText(scenario.champion.name.toUpperCase(),W/2,y-12);
+    ctx.fillStyle="#f6e4a8";ctx.font="bold 19px Georgia";ctx.fillText((bertha?e.spec.name:scenario.champion.name).toUpperCase(),W/2,y-12);
     ctx.fillStyle="#4a2622";ctx.fillRect(x,y-4,width,13);ctx.fillStyle=e.enraged?"#e0633f":"#c23b30";ctx.fillRect(x,y-4,width*clamp(e.hp/e.maxHp,0,1),13);
-    ctx.fillStyle="#d8d0bc";ctx.font="italic 12px Georgia";ctx.fillText(scenario.champion.title,W/2,y+23);
+    ctx.fillStyle="#d8d0bc";ctx.font="italic 12px Georgia";ctx.fillText(bertha?"Siege howitzer · targeting your cupolas":scenario.champion.title,W/2,y+23);
     if (special) { ctx.fillStyle="#ffb66a";ctx.fillText(`${special.name} · ${Math.ceil(Math.max(0,e.specialWait??special.first))}s`,W/2,y+40); }
     else if (reinforcements) { ctx.fillStyle="#ffb66a";ctx.fillText(`${reinforcements.name}s keep coming!`,W/2,y+40); }
     ctx.restore();
