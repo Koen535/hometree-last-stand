@@ -9,11 +9,18 @@
   ]);
   const end = "reset();requestAnimationFrame(frame);";
   if (!source.includes(end)) throw new Error("Combat test hook no longer matches game startup.");
-  const hooked = source.replace(end, `reset();window.combatCheck={
+  const hooked = `window.soldierDraws=[];
+    const paintSoldier=window.HometreeUniforms.drawSoldier;
+    window.HometreeUniforms.drawSoldier=(c,x,y,options)=>{
+      window.soldierDraws.push(options); return paintSoldier(c,x,y,options);
+    };` + source.replace(end, `reset();window.combatCheck={
     load, mount, addEnemy, enemyKind, positionOf, staffWeapon, openFire, storm, wander, updateEnemies,
     updateSoldiers, rollInHowitzers, spawnEnemy, updateGun, enemyPark, armyOf, PIECES, COUNTER, lobCounter, counterLands, updateCounter,
     damageBalloon, updateBalloon, clearWave, deployHero, callGuard, draw,
     bossSpecial, damageEnemy, updateProjectiles, update, togglePause, scenarios,
+    throwBombs, flyGrenade, rowsIn, slowFrom, beltX, coverActors, soft, harm, shelter,
+    win, holdOn, hireBand, updateMusic, setIn, summon, startWave,
+    enemyShot, fireGun, shellLands, hurt, batter, damageFort,
     get state(){return state;}
   };`);
   const iframe = document.createElement("iframe");
@@ -162,36 +169,40 @@
       api.load("sevastopol"); api.addEnemy(1,"boss",0,false,1200,lanes[0]);
       check(api.enemyKind(api.state.enemies[0])==="flag","Other scenario's commander lost his standard.");
     });
-    test("Foch retains his HP and protection and calls a damaging three-lane special", () => {
+    test("Foch holds the rear command post and sends brigades down all three lanes", () => {
       const s=api.state; s.wave=20;
-      api.addEnemy(1,"champion",1,true,1200,lanes[1]);
-      const e=s.enemies[0], victim=s.soldiers[0];
-      check(e.hp===24000 && e.speed>38,"Foch did not gain the promised strength.");
+      api.addEnemy(1,"champion",1,true,1600,lanes[1]);
+      const e=s.enemies[0];
+      check(e.hp===24000,"Foch's HP changed.");
       api.damageEnemy(e,100);
-      check(e.hp===23935,"Foch's stronger protection is missing.");
-      api.bossSpecial(e,7);
-      check(s.counter.length===3 && new Set(s.counter.map(p=>p.lane)).size===3,"Special must bombard every lane.");
-      api.draw();
-      api.bossSpecial(e,1); check(s.counter.length===3,"Special ignored its cooldown.");
-      const pos=api.positionOf(victim);
-      s.counter[0].to={x:pos.x,y:pos.y};
-      api.updateCounter(4);
-      check(victim.hp<victim.maxHp && !s.counter.length,"Special shells caused no damage or failed to expire.");
-      api.bossSpecial(e,13); check(s.counter.length===3,"Special did not repeat.");
-      e.hp=0; const count=s.counter.length; api.updateEnemies(.1);
-      check(s.counter.length===count,"Dead boss still launched a special.");
+      check(e.hp===23935,"Foch's existing protection changed.");
+      api.updateEnemies(4); e.muster=0;
+      for(let i=0;i<14;i++)api.updateEnemies(.1);
+      const brigade=s.enemies.filter(o=>o!==e);
+      check(e.x===1480&&brigade.length>=12&&brigade.length<=18,"Foch did not hold his post and call a full brigade.");
+      check(new Set(brigade.map(o=>o.lane)).size===3&&brigade.some(o=>o.type==="officer"),"Brigade omitted lanes or its officer.");
+      api.bossSpecial(e,100); api.draw();
+      check(!s.counter.length,"Foch still launched an artillery special.");
     });
-    test("Foch's sword hits harder and recovers faster", () => {
+    test("Foch calls repeated brigades until killed and never duels the defenders", () => {
       const s=api.state; s.wave=20;
       const victim=s.soldiers[0], pos=api.positionOf(victim);
       victim.hp=victim.maxHp=1000;
       api.addEnemy(1,"champion",0,true,pos.x+64*win.HometreeGround.figure-4,pos.y);
-      const e=s.enemies[0]; e.attack=0;
+      const e=s.enemies[0]; e.attack=0; e.muster=100;
       api.updateEnemies(.01);
-      check(1000-victim.hp>170 && e.attack<=.8 && e.strike>0,"Foch did not use his stronger, faster sword attack.");
-      e.hp=e.maxHp/2-1; e.specialWait=0;
-      const speed=e.baseSpeed; api.updateEnemies(.01);
-      check(e.baseSpeed>speed && Math.abs(e.specialWait-9.8)<.001,"Wounded Foch did not strengthen his special.");
+      check(victim.hp===1000&&e.x===1480,"Foch attacked a defender instead of returning to his command post.");
+      for(let brigade=0;brigade<6;brigade++) {
+        s.enemies=[e]; e.muster=0; e.summon=0;
+        for(let i=0;i<14;i++)api.updateEnemies(.1);
+        check(e.calls===brigade+1&&s.enemies.length>12,"Foch stopped sending brigades.");
+      }
+      s.enemies=[e]; e.hp=e.maxHp/2-1; e.muster=0; e.summon=0;
+      for(let i=0;i<14;i++)api.updateEnemies(.1);
+      check(e.enraged&&s.enemies.length>=15&&e.muster<=9.8,"Wounded Foch did not increase the reinforcement pressure.");
+      api.damageEnemy(e,100000); s.enemies=[e]; const summoned=s.summoned;
+      for(let i=0;i<50;i++)api.updateEnemies(.1);
+      check(s.summoned===summoned,"Foch kept summoning after he died.");
     });
     test("Every scenario's commanders and final bosses retain HP and resolve signature attacks", () => {
       const hp={gettysburg:8500,bighorn:8500,rorke:8000,pleven:9500,khartoum:9500,
@@ -206,6 +217,11 @@
         const e=s.enemies[0], label=`${scenario.id} ${type}`;
         check(e.hp===(type==="boss"?2250:hp[scenario.id]||9000),`${label} gained HP.`);
         const special=type==="boss"?scenario.commanderSpecial:scenario.champion.special;
+        if (!special) {
+          check(scenario.id==="morhange"&&scenario.champion.reinforcements||scenario.id==="miyako"&&(type==="boss"?scenario.commanderCleave:scenario.champion.cleave),"Boss lost its attack without a replacement.");
+          s.gold=1000; api.deployHero(); check(s.hero.hp===180,`${scenario.id} hero HP changed.`);
+          continue;
+        }
         if (special.kind==="charge") api.addEnemy(2,"infantry",0,false,e.x+30,e.y);
         api.bossSpecial(e,special.first);
         check(s.counter.length>0,`${label} did not telegraph its attack.`);
@@ -261,7 +277,7 @@
       api.bossSpecial(general,10); check(!s.counter.length,"Boss attacked before reaching the deck.");
     });
     test("Sword sweeps wait for close range and leave distant lanes untouched", () => {
-      api.load("miyako"); const s=api.state, victim=s.soldiers[0], distant=s.soldiers.find(d=>d.lane===2);
+      api.load("alamo"); const s=api.state, victim=s.soldiers[0], distant=s.soldiers.find(d=>d.lane===2);
       const pos=api.positionOf(victim);
       victim.hp=victim.maxHp=1000; distant.hp=distant.maxHp=1000; s.soldiers=[victim,distant];
       api.addEnemy(1,"boss",0,false,1600,pos.y); const e=s.enemies[0];
@@ -270,6 +286,47 @@
       check(s.counter.length===1,"Swordsman did not attack when defenders came into reach.");
       api.updateCounter(2);
       check(victim.hp<1000&&distant.hp===1000,"Sword sweep damaged a distant lane or missed nearby defenders.");
+    });
+    test("Both Miyako commanders kill at most two soldiers per sword swing and launch their bodies", () => {
+      for(const type of ["boss","champion"]) {
+        api.load("miyako"); const s=api.state; s.wave=type==="boss"?5:20; api.startWave(); s.enemies=[];
+        s.soldiers=s.soldiers.slice(0,3);
+        s.soldiers.forEach((d,i)=>Object.assign(d,{lane:1,file:5+i,row:0,arrival:null,hp:100,maxHp:100,reload:999,melee:999}));
+        s.plan.roster=[]; s.quota=s.spawned=0; s.works=[2,2,2]; s.cover=[1500,1500,1500];
+        const points=s.soldiers.map(d=>api.positionOf(d));
+        api.addEnemy(1,type,1,false,Math.max(...points.map(p=>p.x))+60*win.HometreeGround.figure-4,points[1].y);
+        const e=s.enemies[0]; e.attack=0; e.muster=999;
+        check(e.hp===(type==="boss"?2250:9000),"Miyako leader gained HP.");
+        api.updateEnemies(.01);
+        const bodies=s.fx.bodies.filter(b=>b.cause==="cleave"&&b.part!=="item");
+        check(s.soldiers.length===1&&s.soldiers[0].hp===100&&bodies.length===2,"Sword swing did not kill exactly two nearby soldiers.");
+        check(bodies.every(b=>b.airborne&&b.vz>=430&&Math.abs(b.spin)>0),"Sword victims were not launched into the air.");
+        api.update(.1); check(bodies.every(b=>b.z>20),"Sword victims did not rise above the deck.");
+        e.muster=0; e.summon=0; for(let i=0;i<14;i++)api.summon(e,.1);
+        api.bossSpecial(e,100);
+        check(e.calls===1&&s.enemies.length>1&&!s.counter.length,"Miyako leader kept its old special instead of spawning soldiers.");
+        api.clearWave();
+        const report=JSON.parse(win.localStorage.getItem("last-stand-reports")).at(-1), name=type==="boss"?"commander":"finalBoss";
+        check(report.detail[0].enemyClasses[name].damage===200&&report.detail[0].enemyClasses[name].kills===2,"Lethal sword damage or kills were not reported by class.");
+      }
+    });
+    test("Skirmishers in every scenario and Miyako Shogitai survive stronger incoming fire", () => {
+      for(const id of ["mons","morhange","miyako"]) {
+        api.load(id); const s=api.state; s.wave=3;
+        s.plan.roster=[{type:"infantry",lane:1,mounted:false,light:true,swords:false}]; s.spawned=0;
+        api.spawnEnemy(); const e=s.enemies[0], hp=e.hp;
+        api.damageEnemy(e,100);
+        check(e.hp>0&&Math.abs(hp-e.hp-60)<.001,`${id} skirmisher did not survive its strengthened armor.`);
+        const victim=s.soldiers.find(d=>d.lane===1), pos=api.positionOf(victim);
+        Object.assign(e,{boarding:false,z:0,x:pos.x+250,y:pos.y,range:300,aim:0,halts:true});
+        check(api.openFire(e,.01,line())&&s.projectiles.length>0,`${id} surviving skirmisher did not get a shot off.`);
+      }
+      api.load("miyako"); const s=api.state; s.wave=3;
+      s.plan.roster=[{type:"armored",lane:1,mounted:false,light:false,swords:true}]; s.spawned=0;
+      api.spawnEnemy(); const e=s.enemies[0], hp=e.hp; api.damageEnemy(e,130);
+      check(e.hp>0&&Math.abs(hp-e.hp-58.5)<.001,"Shogitai did not survive stronger fire.");
+      Object.assign(e,{boarding:false,z:0,x:1000,y:lanes[1]}); const before=e.x; api.updateEnemies(.1);
+      check(e.x<before,"Surviving Shogitai did not close on the defenders.");
     });
     test("Pausing freezes boss windups and assault rallies", () => {
       api.load("gettysburg"); const s=api.state;
@@ -294,29 +351,272 @@
         check(alpha===255,`${army} has a transparent gap through his head.`);
       }
     });
-    test("Pause freezes the battle and countdown; P and Escape resume it", () => {
+    test("Sappers march through obstacles without dismantling them", () => {
+      api.load("mons"); const s=api.state;
+      s.works=[4,4,4]; s.soldiers=[]; s.officer=null; s.band.men=[];
+      api.addEnemy(1,"sapper",1,false,835,lanes[1]); const e=s.enemies[0]; e.bombs=0;
+      const before=e.x; api.updateEnemies(.1);
+      check(e.x<before&&e.moving,"Sapper stopped to dismantle obstacles.");
+      for (let i=0;i<250;i++) api.updateEnemies(.1);
+      check(api.rowsIn(1)===2,"Sapper removed an obstacle row.");
+      check(api.slowFrom({...e,type:"infantry"})===api.slowFrom(e),"Sapper still bypasses half the obstacle slowdown.");
+    });
+    test("Sappers throw grenades with exactly triple base personnel and works damage", () => {
+      api.load("hometree"); const s=api.state, victim=s.soldiers[0], pos=api.positionOf(victim);
+      victim.hp=victim.maxHp=1000; s.soldiers=[victim]; s.works[victim.lane]=2; s.cover[victim.lane]=1000;
+      api.addEnemy(1,"sapper",victim.lane,false,pos.x+150,pos.y);
+      const e=s.enemies[0]; e.range=260; e.aim=0;
+      check(api.throwBombs(e,.01,line())&&s.grenades.length===1&&e.bombs===2,"Sapper did not join the grenade attack.");
+      const grenade=s.grenades[0]; grenade.to={x:pos.x,y:pos.y};
+      const oldWound=65*api.soft()*api.harm()*api.shelter(victim), oldWorks=45*api.soft();
+      api.flyGrenade(grenade,3); api.flyGrenade(grenade,.31);
+      check(Math.abs(1000-victim.hp-3*oldWound)<.001,"Grenade personnel damage is not exactly tripled.");
+      check(Math.abs(1000-s.cover[victim.lane]-3*oldWorks)<.001,"Grenade works damage is not exactly tripled.");
+    });
+    test("Commanders and cuirassiers drop the same regular-sized sword", () => {
+      const s=api.state;
+      api.addEnemy(1,"cavalry",0,true,1200,lanes[0]); api.damageEnemy(s.enemies[0],10000);
+      const cavalry=s.fx.bodies.find(b=>b.part==="item"&&b.item==="sword");
+      const before=s.fx.bodies.length;
+      api.addEnemy(2,"boss",0,false,1200,lanes[0]); api.damageEnemy(s.enemies.at(-1),10000);
+      const colonel=s.fx.bodies.slice(before).find(b=>b.part==="item"&&b.item==="sword");
+      check(cavalry&&colonel,"Fallen sword equipment is missing.");
+      const canvas=win.document.createElement("canvas"); canvas.width=200; canvas.height=100;
+      const ctx=canvas.getContext("2d",{willReadFrequently:true});
+      const span=body=>{
+        ctx.clearRect(0,0,200,100); ctx.save(); ctx.translate(80,50);
+        win.HometreeUniforms.drawDropped(ctx,body,body.army); ctx.restore();
+        const pixels=ctx.getImageData(0,0,200,100).data; let left=200,right=0;
+        for(let y=0;y<100;y++)for(let x=0;x<200;x++)if(pixels[(y*200+x)*4+3]){left=Math.min(left,x);right=Math.max(right,x);}
+        return right-left;
+      };
+      check(span(cavalry)===span(colonel)&&span(colonel)<=38,"Commander or cuirassier dropped an oversized sword.");
+    });
+    test("Officers signal with a steel sword, without the white ball on its tip", () => {
+      const canvas=win.document.createElement("canvas"); canvas.width=300; canvas.height=300;
+      const ctx=canvas.getContext("2d",{willReadFrequently:true}), size=3*1.2, x=10.6, y=-46.2, angle=-1.14;
+      for(const army of ["french14","jager14","german14"]) {
+        ctx.clearRect(0,0,300,300);
+        win.HometreeUniforms.drawSoldier(ctx,80,270,{army,kind:"officer",pose:"summon",scale:3,facing:1,moving:false});
+        const metal=ctx.getImageData(Math.round(80+(x+Math.cos(angle)*12)*size),Math.round(270+(y+Math.sin(angle)*12)*size),1,1).data;
+        const oldTip=ctx.getImageData(Math.round(80+23.6*size),Math.round(270-69.2*size),1,1).data;
+        check(metal[3]===255&&metal[0]>180&&metal[2]>180,`${army} officer did not raise a steel blade.`);
+        check(oldTip[3]===0,`${army} officer still has the white ball on a pole.`);
+      }
+    });
+    test("Enemy class reports follow bullets, grenades, blades, artillery and fort damage", () => {
+      const specs=api.enemyPark(); api.load("hometree");
+      const s=api.state, victim=s.soldiers[0], pos=api.positionOf(victim), expected={};
+      s.soldiers=[victim]; api.startWave(); s.officer=null;
+      const random=win.Math.random; win.Math.random=()=>0;
+      try {
+        for(const name of ["infantry","lightInfantry","sniper","sapper","cavalry","officer","commander","finalBoss","fieldArtillery","machineGun","howitzer"]) {
+          victim.hp=victim.maxHp=1000; s.enemies=[]; s.projectiles=[]; s.counter=[]; s.grenades=[];
+          s.works[victim.lane]=0; s.cover[victim.lane]=0;
+          const type={lightInfantry:"infantry",commander:"boss",finalBoss:"champion",fieldArtillery:"gun",machineGun:"gun",howitzer:"gun"}[name]||name;
+          const mounted=name==="cavalry", gap=mounted?64:type==="boss"||type==="champion"?60:52;
+          const melee=["cavalry","officer","commander","finalBoss"].includes(name);
+          api.addEnemy(100,type,victim.lane,mounted,pos.x+(melee?gap*win.HometreeGround.figure-4:type==="gun"?600:180),pos.y);
+          const e=s.enemies[0]; e.muster=999; e.specialWait=999; e.attack=0;
+          if(name==="infantry"||name==="lightInfantry") {
+            e.light=name==="lightInfantry"; e.range=260; e.aim=0; e.halts=true; api.openFire(e,.01,line());
+          } else if(name==="sniper") {
+            e.spot=e.x; e.aim=0; api.updateEnemies(.01);
+          } else if(name==="sapper") {
+            s.works[victim.lane]=1; s.cover[victim.lane]=500; e.range=260; e.aim=0;
+            api.throwBombs(e,.01,line()); s.grenades[0].to=pos;
+            api.flyGrenade(s.grenades[0],3); api.flyGrenade(s.grenades[0],.31);
+          } else if(type==="gun") {
+            e.kind=name==="fieldArtillery"?"field":name==="machineGun"?"mg":"howitzer";
+            e.spec={...(e.kind==="howitzer"?api.COUNTER.spec:specs[e.kind]),scatter:0};
+            e.target=pos;
+            if(name==="howitzer") {
+              s.works[victim.lane]=1; s.cover[victim.lane]=500;
+              api.lobCounter(e); s.counter[0].to=pos; api.updateCounter(3);
+            } else api.fireGun(e);
+          } else api.updateEnemies(.01);
+          for(let i=0;i<80;i++)api.updateProjectiles(.05);
+          expected[name]=1000-victim.hp;
+          check(expected[name]>0,`${name} failed to land an attack for its damage report.`);
+        }
+        s.enemies=[]; s.soldiers=[]; api.addEnemy(101,"boss",0,false,0,lanes[0]);
+        s.enemies[0].attack=0; s.enemies[0].specialWait=999; api.updateEnemies(.01);
+        const fort=100-s.health; check(fort>0,"Commander did not damage the empty fort.");
+        api.clearWave();
+        const report=JSON.parse(win.localStorage.getItem("last-stand-reports")).at(-1), raw=report.detail[0];
+        for(const [name,damage] of Object.entries(expected)) {
+          check(Math.abs(raw.enemyClasses[name].damage-damage)<.001,`${name} raw damage lost its class attribution.`);
+          check(Math.abs(report.summary.enemyClasses[name].damage-damage)<.11,`${name} total damage is incorrect.`);
+        }
+        check(raw.enemyClasses.sniper.kills===1,"Sniper kill was not attributed.");
+        check(raw.enemyClasses.sapper.worksDamage>0&&raw.enemyClasses.howitzer.worksDamage>0,"Works damage lost its attacking class.");
+        check(raw.enemyClasses.commander.fortDamage===fort,"Fort damage lost its attacking class.");
+        const bySource=Object.values(raw.taken).reduce((t,e)=>t+e.damage,0), byClass=Object.values(raw.enemyClasses).reduce((t,e)=>t+e.damage,0);
+        check(Math.abs(bySource-byClass)<.001,"Enemy class damage was omitted or counted twice.");
+      } finally { win.Math.random=random; }
+    });
+    test("Hero, bodyguard and rifleman damage persists across waves and exports with older reports", () => {
+      win.localStorage.setItem("last-stand-reports",JSON.stringify([{id:"legacy",title:"Older battle",summary:{units:[]},detail:[]}]));
+      api.load("morhange"); const s=api.state; s.gold=1000; api.deployHero(); api.callGuard(); api.update(10); api.startWave();
+      s.enemies=[]; api.addEnemy(1,"infantry",1,false,880,lanes[1]); s.enemies[0].hp=s.enemies[0].maxHp=10000;
+      api.updateSoldiers(4); for(let i=0;i<30;i++)api.updateProjectiles(.05);
+      s.enemies=[]; s.projectiles=[];
+      const victim=s.soldiers.find(d=>d.lane===1), pos=api.positionOf(victim);
+      api.addEnemy(2,"infantry",1,false,pos.x+52*win.HometreeGround.figure-4,pos.y);
+      s.enemies[0].hp=s.enemies[0].maxHp=10000; api.updateSoldiers(2); api.clearWave();
+      let saved=JSON.parse(win.localStorage.getItem("last-stand-reports")).at(-1), first=saved.detail[0];
+      const hero=api.scenarios.find(c=>c.id==="morhange").hero.name;
+      check(first.dealt[hero]?.damage>0&&first.dealt.Bodyguard?.damage>0&&first.dealt.Riflemen?.damage>0&&first.dealt["Riflemen bayonets"]?.damage>0,"A defender role failed to deal its actual rifle or melee damage.");
+      check(first.defenderRoles.riflemen.damage===first.dealt.Riflemen.damage+first.dealt["Riflemen bayonets"].damage,"Rifle and bayonet damage were not combined for regular soldiers.");
+      s.enemies=[]; s.projectiles=[]; api.startWave();
+      for(const source of [hero,"Bodyguard","Riflemen bayonets"]) {
+        api.addEnemy(3,"infantry",0,false,1300,lanes[0]); const e=s.enemies.at(-1); e.hp=50;
+        api.damageEnemy(e,1000,"melee",1,source);
+      }
+      api.clearWave(); saved=JSON.parse(win.localStorage.getItem("last-stand-reports")).at(-1);
+      for(const role of ["hero","bodyguard","riflemen"]) {
+        check(Math.abs(saved.summary.defenderRoles[role].damage-first.defenderRoles[role].damage-50)<.11,`${role} totals lost a wave or counted overkill damage.`);
+        check(saved.detail[1].defenderRoles[role].kills===1,`${role} kill attribution is missing.`);
+      }
+      check(saved.summary.units.some(e=>e.name===hero)&&saved.balance.grenades.wound===195,"Legacy unit totals or grenade balance settings were lost.");
+      check(JSON.parse(win.localStorage.getItem("last-stand-reports")).some(r=>r.id==="legacy"&&r.title==="Older battle"),"Saving erased an older report.");
+      const NativeFile=win.File, click=win.HTMLAnchorElement.prototype.click; let exported;
+      win.File=class extends NativeFile { constructor(parts,name,options){super(parts,name,options);exported=JSON.parse(parts[0]);} };
+      win.HTMLAnchorElement.prototype.click=()=>{};
+      try {
+        win.HometreeStats.saveMatch();
+        check(JSON.stringify(exported.summary.defenderRoles)===JSON.stringify(saved.summary.defenderRoles)&&exported.detail.length===2,"Downloaded stats omitted role damage or wave detail.");
+        win.HometreeStats.saveAll();
+        check(exported.some(r=>r.id==="legacy")&&exported.at(-1).summary.defenderRoles.hero.damage>0,"All-reports export lost legacy or new damage data.");
+      } finally { win.File=NativeFile; win.HTMLAnchorElement.prototype.click=click; }
+    });
+    test("Obstacle rows follow every defense, with continuous contours around Miyako's guns", () => {
+      for(const scenario of api.scenarios) {
+        api.load(scenario.id); api.state.works=[4,4,4];
+        for(let lane=0;lane<3;lane++)for(const offset of [-24,0,24]) {
+          const y=lanes[lane]+offset, wall=712+(scenario.ship?(y-lanes[1])*.15:offset*3.4/win.HometreeGround.step);
+          const first=api.beltX(y,lane,1), second=api.beltX(y,lane,2);
+          check(first-wall>=60&&Math.abs(second-first-90)<.001,`${scenario.id} obstacle rows do not follow their defensive line.`);
+          check(Math.abs(api.slowFrom({y,type:"infantry"})-second-20)<.001,`${scenario.id} obstacle slowing differs from its contour.`);
+        }
+      }
+      for(const id of ["morhange","miyako"]) {
+        api.load(id); const s=api.state, ground=win.HometreeGround, stakes=ground.handset?11:7;
+        s.works=[4,4,4]; s.cover=[1500,1500,1500];
+        const recorded=[], works=win.HometreeWorks, paint=works.drawBelt;
+        works.drawBelt=(c,id,x,y)=>recorded.push({x,y});
+        try { for(const actor of api.coverActors()) actor.draw(); } finally { works.drawBelt=paint; }
+        const frontages=lanes.map((lane,index)=>{
+          const half=(lanes[1]-lanes[0])/2;
+          return {from:index?(lanes[index-1]+lane)/2:lane-half*.9,to:index<2?(lane+lanes[index+1])/2:Math.min(660,lane+half*.7)};
+        });
+        const counts=frontages.map(({from,to})=>id==="miyako"?Math.ceil((to-from)/13):stakes);
+        check(recorded.length===counts.reduce((t,n)=>t+n*2,0),`${id} did not render both continuous obstacle rows.`);
+        const posts=id==="morhange"?win.HometreeCamp.NESTS:s.branches.filter(g=>g.x>500).map(g=>[g.x,g.y]);
+        let offset=0;
+        for(let lane=0;lane<3;lane++) {
+          const count=counts[lane], {from,to}=frontages[lane];
+          for(let i=0;i<count;i++) {
+            const y=id==="miyako"?from+(i+.5)*(to-from)/count:lanes[lane]+(-5+i*10/(count-1))*ground.step;
+            const wall=712+(id==="miyako"?(y-lanes[1])*.15:(y-lanes[lane])*3.4/ground.step);
+            const inner=recorded[offset+i], outer=recorded[offset+count+i];
+            check(inner.x-wall>=60,`${id} obstacle intersects the trench.`);
+            check(Math.abs(outer.x-inner.x-90)<.001,`${id} second row does not follow the first row's shape.`);
+            for(const [x,py] of posts)if(Math.abs(py-y)<40*ground.gun)
+              check(inner.x-x-48*ground.gun>=20*ground.figure,`${id} obstacle cuts through the gun's defensive works.`);
+            const sapper={x:inner.x,y,type:"sapper"};
+            check(Math.abs(api.slowFrom(sapper)-outer.x-20)<.001,`${id} obstacle slowing does not follow its placement.`);
+          }
+          offset+=count*2;
+        }
+      }
+    });
+    test("Second-level defenses retain 50% protection while first level remains 30%", () => {
+      const losses=[0,1,2].map(level=>{
+        api.load("hometree"); const s=api.state, victim=s.soldiers[0], pos=api.positionOf(victim);
+        s.soldiers=[victim]; victim.hp=victim.maxHp=1000;
+        s.works[victim.lane]=level; s.cover[victim.lane]=1500;
+        api.flyGrenade({x:pos.x,y:pos.y,t:0,fuse:0},.01);
+        return 1000-victim.hp;
+      });
+      const first=1-losses[1]/losses[0], second=1-losses[2]/losses[0];
+      check(Math.abs(first-.3)<.001&&Math.abs(second-.5)<.001,"Defense protection is not 30% / 50%.");
+    });
+    test("Extended sky matches the rendered sky through dawn, dusk, night and rain", () => {
+      const clocks=[0,.5,1,2,2.5,3];
+      for(const weather of [null,"fog","rain"])for(const clock of clocks) {
+        api.load("miyako"); const s=api.state; s.clock=clock; s.wave=Math.floor(clock)+2;
+        if(weather) { s.phase="battle"; s.plan.modifier=weather; api.setIn[weather]=1; }
+        api.draw();
+        // Sample unobstructed sky, away from clouds, stars and lantern glow.
+        const canvas=win.document.getElementById("battlefield"), edge=canvas.getContext("2d").getImageData(100,0,1,1).data;
+        const sky=canvas.parentElement.style.backgroundColor.match(/\d+/g).slice(0,3).map(Number);
+        check(sky.every((v,i)=>Math.abs(v-edge[i])<=2),`Extended sky differs from its rendered edge at clock ${clock} in ${weather||"clear skies"}.`);
+      }
+    });
+    test("Victory plays the anthem and all defenders cheer for five seconds before results", () => {
+      const s=api.state; s.gold=1000; api.hireBand(); api.deployHero(); api.callGuard(); api.update(3);
+      const original=win.HometreeAudio.music, played=[];
+      win.HometreeAudio.music=(track,volume)=>played.push({track,volume});
+      try {
+        const tune=s.band.tune; s.wave=20; api.clearWave();
+        check(s.phase==="victory"&&s.victory.t===0&&s.band.tune==="anthem","Victory did not start the celebration.");
+        s.sound=true; api.updateMusic(); s.sound=false;
+        check(played.some(p=>p.track&&p.track.endsWith("germany-anthem.mp3")&&p.volume>0),"Victory anthem did not play.");
+        win.soldierDraws=[]; api.draw();
+        const defenders=win.soldierDraws.filter(o=>o.kind==="friendly");
+        check(defenders.length===s.soldiers.length+s.guard.length+1&&defenders.every(o=>o.pose==="cheer"&&!o.moving),"Not all surviving defenders cheer.");
+        check(win.soldierDraws.filter(o=>o.kind==="officer").every(o=>o.pose==="cheer"),"Defending officers did not cheer.");
+        check(win.soldierDraws.some(o=>o.kind==="drummer"&&o.playing),"The band did not play during victory.");
+        api.update(4.99);
+        check(win.document.getElementById("victory-overlay").classList.contains("hidden")&&s.wave===21,"Results appeared before five seconds or another wave began.");
+        win.document.getElementById("pause").click(); api.update(1);
+        check(s.victory.t===4.99,"Pause did not freeze the victory celebration.");
+        win.document.getElementById("pause").click(); api.update(.01);
+        check(!win.document.getElementById("victory-overlay").classList.contains("hidden"),"Results did not appear at five seconds.");
+        api.holdOn();
+        check(s.phase==="prep"&&!s.victory&&s.countdown===10&&s.band.tune===tune,"Endless play did not restore the battle and its previous music.");
+        api.load("miyako"); api.win(); api.state.sound=true; api.updateMusic(); api.state.sound=false;
+        check(played.at(-1).track.endsWith("japan-anthem.mp3")&&played.at(-1).volume>0,"Victory without a hired band failed to play its anthem.");
+      } finally { win.HometreeAudio.music=original; }
+    });
+    test("Every scenario celebrates for five seconds before showing its victory screen", () => {
+      for(const scenario of api.scenarios) {
+        api.load(scenario.id); const s=api.state; s.sound=false; s.wave=20; api.clearWave();
+        check(s.phase==="victory"&&s.band.tune==="anthem",`${scenario.id} did not enter its victory celebration.`);
+        win.soldierDraws=[]; api.draw();
+        const defenders=win.soldierDraws.filter(o=>o.kind==="friendly");
+        check(defenders.length===s.soldiers.length&&defenders.every(o=>o.pose==="cheer"),`${scenario.id} defenders did not celebrate.`);
+        api.update(4.9);
+        check(win.document.getElementById("victory-overlay").classList.contains("hidden"),`${scenario.id} ended its celebration early.`);
+        api.update(.1);
+        check(!win.document.getElementById("victory-overlay").classList.contains("hidden"),`${scenario.id} did not show results after five seconds.`);
+      }
+    });
+    test("Pause freezes the screen without an overlay; the same button resumes", () => {
       const s=api.state; s.countdown=5;
       api.addEnemy(1,"infantry",0,false,1200,lanes[0]);
       const before={time:s.time,countdown:s.countdown,x:s.enemies[0].x,clock:s.clock};
       win.document.getElementById("pause").click();
       api.update(2); api.draw();
       check(s.time===before.time && s.countdown===before.countdown && s.enemies[0].x===before.x && s.clock===before.clock,"Paused simulation advanced.");
-      check(!win.document.getElementById("pause-overlay").classList.contains("hidden"),"Pause dialog is missing.");
+      check(!win.document.getElementById("pause-overlay")&&!win.document.querySelector(".hud").inert,"Pause obscures the screen or blocks its own button.");
+      check(win.document.getElementById("pause").getAttribute("aria-label")==="Resume game","Pause button did not become a play button.");
       check(win.document.getElementById("start-wave").disabled,"Paused battle can still be started.");
       win.dispatchEvent(new win.KeyboardEvent("keydown",{key:"p"}));
       api.update(.1);
       check(s.time>before.time && s.countdown<before.countdown,"P did not resume the countdown.");
       win.dispatchEvent(new win.KeyboardEvent("keydown",{key:"Escape"}));
       check(win.document.getElementById("pause").getAttribute("aria-pressed")==="true","Escape did not pause.");
-      win.document.getElementById("resume").click();
-      check(win.document.getElementById("pause-overlay").classList.contains("hidden"),"Resume button failed.");
+      win.document.getElementById("pause").click();
+      check(win.document.getElementById("pause").getAttribute("aria-pressed")==="false","The same pause button did not resume.");
     });
     test("War-map pause does not erase a manual pause, and a new battle resets it", () => {
       api.togglePause(); win.HometreeGame.pause(true); win.HometreeGame.pause(false);
       const s=api.state, before=s.time; api.update(1);
       check(s.time===before,"Closing the map unexpectedly resumed a manual pause.");
       api.load("morhange"); api.update(.1);
-      check(api.state.time>0 && win.document.getElementById("pause-overlay").classList.contains("hidden"),"New battle remained manually paused.");
+      check(api.state.time>0 && win.document.getElementById("pause").getAttribute("aria-pressed")==="false","New battle remained manually paused.");
       win.HometreeGame.pause(true); api.load("morhange"); win.HometreeGame.pause(false);
       check(!win.document.getElementById("pause").disabled,"Pause button remained disabled after leaving the map.");
     });

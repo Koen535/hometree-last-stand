@@ -17,6 +17,7 @@ window.HometreeReactions = (() => {
     shrapnel:{vx:[70,160], vz:[200,320], spin:3, blood:18},
     round:{vx:[340,520], vz:[190,300], spin:11, blood:28},
     blast:{vx:[80,260], vz:[430,660], spin:12, blood:30},
+    cleave:{vx:[180,260], vz:[430,520], spin:5, blood:18},
     melee:{vx:[15,45], vz:[0,30], spin:0, blood:10}
   };
 

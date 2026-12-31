@@ -16,7 +16,7 @@ there is no package manifest or bundled build.
 | [scenarios.js](src/scenarios.js) | Battle definitions, weapons, unlocks, starting forces, balance, heroes, final generals. `list` (~69), `heroes` (~516), `bossAttacks` (~540), `modifiers` (~602), `get`. |
 | [attacks.js](src/attacks.js) | Wave styles, surges, lane weighting, rosters, light-infantry waves, sniper/commander insertion. `plan` (~51). |
 | [game.js](src/game.js) | State, combat, recruiting, economy, input, timing and actor rendering. Use the detailed table below. Public API: `load`, `pause`, `weaponImage`, `current`. |
-| [uniforms.js](src/uniforms.js) | Army palettes, hats, flags, weapons and soldier poses. `armies` (~7), `figure` (~1171), `drawSoldier` (~1370), `carried` (~1477), `drawDropped` (~1517). |
+| [uniforms.js](src/uniforms.js) | Army palettes, hats, flags, weapons and soldier poses. `armies` (~7), `figure`, `drawSoldier`, `carried`, `drawDropped`; `regularSword` (~947) shares the normal blade across officers, cavalry and fallen equipment. |
 | [artillery.js](src/artillery.js) | Gun artwork, muzzle positions, wrecks and historical enemy batteries. `draw` (~686), `muzzle`, `balance`, `park`, `battery`. Combat rules live in `game.js`. |
 | [reactions.js](src/reactions.js) | Blood, smoke, impacts, deaths, dropped equipment and horse falls. `hit`, `kill`, `wreck`, `update`, `drawStains`, `drawAirborne`. |
 | [maps.js](src/maps.js) | Terrain, sky, weather lighting and cached scenery. `paintSky` (~563), `scenery` (~618), `ambient` (~663), `hour`. |
@@ -25,7 +25,7 @@ there is no package manifest or bundled build.
 | [camp.js](src/camp.js) | Morhange hill/camp geometry, gun pits, nests, animated horses and balloon artwork. `NESTS` (~13), `PITS` (~14), `HORSES` (~17), `balloon`, `mark`, `STATION` (~226). |
 | [ship.js](src/ship.js) | Miyako Bay deck, raised foredeck/stern, water and ship scenery. `scenery` (~169), `HEIGHT`, `RAIL`. Boarding rules live in `game.js`. |
 | [audio.js](src/audio.js) | Playback, ambience, music, enabling sound and failure notification. `play`, `ambience`, `music`, `setEnabled`, `onFail`. |
-| [stats.js](src/stats.js) | Local-storage battle reports, damage/kill accounting, JSON export. `begin` (~24), `waveStart` (~28), `finish` (~38), `summarise` (~72), `saveMatch`, `saveAll`. |
+| [stats.js](src/stats.js) | Local-storage reports and JSON exports. `dealt` records defender roles; `taken`, `works`, `fort` record attacking classes. `classTotals` (~86), `summarise` (~97), `saveMatch`, `saveAll` preserve old source totals and reports. |
 | [menu.js](src/menu.js) | War map, battle selection, briefing and map pause. `select` (~95), `open` (~124), `close` (~135). |
 | [camera.js](src/camera.js) / [style.css](src/style.css) | Canvas sizing and responsive HUD, menus, dialogs, touch/portrait layout. |
 
@@ -35,10 +35,13 @@ All locations in this table refer to [game.js](src/game.js).
 
 | Topic / search terms | Symbols (approximate lines) |
 | --- | --- |
-| Reset, scenario switching, initial units | `reset` (186), `load` (231), `stats` (89). |
-| Pause, resume, wave countdown, weather freeze | `syncPause` (281), `togglePause` (296), `update` (1690), `frame` (2213); button/keyboard listeners near the end. |
+| Reset, scenario switching, initial units | `reset`, `load`, `stats`. |
+| Pause, resume, wave countdown, weather freeze | `syncPause`, `togglePause`, `update`, `frame`; button/keyboard listeners near the end. The HUD pause button stays usable; no pause overlay. |
 | Recruiting, hero, bodyguard, band, gun purchases | `enlist`, `deployHero`, `callGuard`, `recruit`, `mount`, `build`, `hireBand`, `staffWeapon` (505), `renderPopup` (2289). |
-| Wave start, spawning, victory, reserves, rewards | `startWave` (522), `addEnemy` (764), `spawnEnemy` (776), `clearWave` (1648), `relieve`, `win`. |
+| Wave start, spawning, victory, reserves, rewards | `startWave`, `addEnemy`, `spawnEnemy`, `clearWave`, `relieve`, `win`, `holdOn`. `state.victory` delays results five seconds while defenders cheer and the band plays the anthem. |
+| Obstacle contours and slowdown | `rowsIn`, `slowFrom`, `roundNests`, `beltX` (~31-48), `coverActors`. First row follows breastworks/gun works; second copies its contour farther forward. Miyako rows share the full continuous deck frontage. |
+| Assault toughness and lethal sword knockback | `ASSAULT_ARMOR`, `spawnEnemy`, `updateEnemies`; `commanderCleave` / `champion.cleave` configure Miyako's two-target melee. Death cause `cleave` uses airborne throws in `reactions.js`. |
+| Damage attribution and balance snapshots | `attackingClass`, projectile/grenade `enemyClass`, `hurt`, `wound`, `batter`, `damageFort`, `damageEnemy`, `balanceSheet`. Preserve class metadata through shrapnel and impact handlers. |
 | Enemy artillery, counter-battery, gun health | `COUNTER` (50), `rollInHowitzers` (558), `lobCounter` (574), `updateCounter` (585), `counterLands` (601), `updateGun` (636), `gunTarget`, `wound`, `loseGuns`. |
 | Balloon targeting, bounty, crash persistence | `onBalloon`, `damageBalloon`, `updateBalloon` (623), state `balloonWrecks`, `draw` (1894). |
 | Bullets, shells, blasts, friendly firepower | `launch`, `damageEnemy` (876), `explode`, `updateProjectiles` (956), `updateSoldiers` (1023), `blastTargets`, `shellLands`. |
@@ -56,11 +59,13 @@ All locations in this table refer to [game.js](src/game.js).
   `champion.special` -> `bossSpecial` -> `state.counter` -> `updateCounter` ->
   `specialLands`. Barrages use `shellLands`; volleys use `enemyShot`; sweeps hit
   nearby defenders; rallies grant temporary `fury` movement/melee bonuses, never HP.
-  Non-artillery windups cancel if the caster dies. Foch retains his three-lane barrage.
+  Non-artillery windups cancel if the caster dies. Foch instead holds `champion.commandPost`
+  and uses recurring `reinforcements` through `summon` / `gather`. Miyako's two leaders
+  use lethal two-target melee and normal summons, not signature specials.
 - **Soldier equipment:** scenario `defender` / hero `army`, `guardArmy`, `sidearm`,
   `guardSidearm` -> `staffWeapon` / `drawEnemy` -> `uniforms.drawSoldier`; `bandArmy`
   also gives Morhange's staff officers Pickelhauben. Deaths use
-  `uniforms.carried` and `drawDropped`. Sabres/C96 artwork: `frenchSabre` (~950),
+  `uniforms.carried` and `drawDropped`. Regular sword/C96 artwork: `regularSword` (~947),
   `revolver` (~970), `c96` (~939) in `uniforms.js`. Miyako's commander uses
   `ezo_officer`; `head` fills the topknot skull before its hair is painted.
 - **Morhange gun endurance / marksmen:** `updateGun` retains ammunition here, but
@@ -68,8 +73,13 @@ All locations in this table refer to [game.js](src/game.js).
   snipers Chasseur light-infantry dress while retaining `updateSniper`.
 - **Pause:** manual `togglePause` and `menu.open/close` map pause combine in `syncPause`;
   `frame` freezes simulation/rendering, with `update` also guarding paused calls.
+  Player victory uses a separate five-second `state.victory` celebration and restores
+  the saved tune when `holdOn` resumes preparation.
+- **Extended sky:** `maps.sky` uses the same haze profile and sunset tint as
+  `maps.haze` / `drawGlow`, then the night/rain veils; `turnWeather` updates the frame.
 - **Damage reports:** combat calls `stats.shot/dealt/taken/works/fort`; wave completion
-  records summaries and exports via the war map/results buttons.
+  saves source totals plus `enemyClasses` and `defenderRoles` in per-wave detail and
+  match summaries. Both exports retain these fields and legacy reports.
 
 ## Large payloads: skip by default
 

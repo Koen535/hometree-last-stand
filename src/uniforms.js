@@ -379,8 +379,6 @@ window.HometreeUniforms = (() => {
     if (summoning && held !== "spear") held = "sword";
     if (weapon === "c96") {
       c96(c, x, y, -1.3 + wave * .15);
-    } else if (held === "sword" && weapon === "revolver" && !a.katana) {
-      frenchSabre(c, x, y, -1.3 + wave * .2);
     } else if (held === "rifle" && weapon === "revolver") {
       sixShooter(c, x, y, -1.3 + wave * .15);
     } else if (held === "rifle") {
@@ -391,14 +389,13 @@ window.HometreeUniforms = (() => {
     } else if (held === "sword" && a.katana) {
       nihonto(c, x, y, -1.3 + wave * .2, 29);
     } else if (held === "sword") {
-      stroke(c, "#eef0e8", 2.2, x + 1, y - 1, x + 9 + wave * 5, y - 23); stroke(c, "#d4ad51", 2.8, x - 2, y - 2, x + 4, y);
+      regularSword(c, x, y, -1.3 + wave * .2);
     } else {
       stroke(c, "#6b4a2d", 1.8, x - 3, y + 14, x + 6, y - 22);
       shape(c, "#d9dcd4", [x + 4,y - 20, x + 9,y - 34, x + 9,y - 19]);
     }
     stroke(c, sleeve, 3.4, 1, -27, x, y); oval(c, skin, x, y, 2, 2);
     if (summoning) {
-      oval(c, "#fff7d6", x + 9 + wave * 5, y - 23, 2.2, 2.2);
       stroke(c, sleeve, 3.4, -2, -27, -7, -18); oval(c, skin, -7, -17, 2, 2);
       return;
     }
@@ -799,7 +796,7 @@ window.HometreeUniforms = (() => {
     const x = 9 + beat * 2, y = -35 - beat * 3;
     stroke(c, coat, 3.6, 0, -27, x, y);
     if (a.katana) nihonto(c, x, y, -1.05 + beat * .2, 29);
-    else { stroke(c, "#eef0e8", 2.2, x + 1, y - 1, x + 11 + beat * 6, y - 20); stroke(c, "#d4ad51", 2.8, x - 2, y - 2, x + 3, y + 1); }
+    else regularSword(c, x, y, -1.05 + beat * .2);
     oval(c, "#dcb592", x, y, 2, 2);
   }
 
@@ -905,7 +902,7 @@ window.HometreeUniforms = (() => {
   function swordThrust(c, a, coat, reach) {
     stroke(c, coat, 3.6, 0, -27, 7 + reach, -25);
     if (a.katana) nihonto(c, 7 + reach, -25, .03, 29);
-    else { stroke(c, "#eef0e8", 2, 8 + reach, -25, 30 + reach, -24); stroke(c, "#d4ad51", 2.8, 9 + reach, -28, 9 + reach, -22); }
+    else regularSword(c, 7 + reach, -25, .03);
     oval(c, a.skin || "#dcb592", 7 + reach, -25, 2, 2);
   }
 
@@ -947,22 +944,19 @@ window.HometreeUniforms = (() => {
     stroke(c, "#252a2e", 1.5, -3, -3, -5, -5);
     c.restore();
   }
-  function frenchSabre(c, x, y, angle) {
+  function regularSword(c, x, y, angle) {
     c.save(); c.translate(x, y); c.rotate(angle);
-    stroke(c, "#39271a", 3.2, -6, 0, 0, 0);
-    c.fillStyle = "#cbd3d8"; c.beginPath(); c.moveTo(3, -2.5);
-    c.quadraticCurveTo(24, -2, 43, -10); c.lineTo(39, -5);
-    c.quadraticCurveTo(23, 3.5, 3, 2.5); c.closePath(); c.fill();
-    c.strokeStyle = "#f4f8fa"; c.lineWidth = 1; c.beginPath(); c.moveTo(4, 1.5); c.quadraticCurveTo(24, 2, 40, -7); c.stroke();
-    stroke(c, "#d4ad51", 2.5, 1, -5, 1, 5);
-    c.strokeStyle = "#d4ad51"; c.lineWidth = 2; c.beginPath(); c.moveTo(1, 5); c.quadraticCurveTo(-9, 7, -7, -1); c.stroke();
+    stroke(c, "#39271a", 3, -5, 0, 0, 0);
+    shape(c, "#cbd3d8", [1,-1.6, 20,-1.2, 24,0, 20,1.2, 1,1.6]);
+    stroke(c, "#f4f8fa", .8, 2, -.7, 20, -.7);
+    stroke(c, "#d4ad51", 2.2, 0, -3.5, 0, 3.5);
     c.restore();
   }
-  function sabreCut(c, a, stab, charging) {
+  function swordCut(c, a, stab, charging) {
     const angle = stab === undefined ? (charging ? -1.5 : -1.05)
       : stab < .3 ? -1.05 - stab / .3 : -2.05 + Math.min(1, (stab - .3) / .35) * 2.7;
     stroke(c, a.coat, 3.6, 0, -27, 10, -29);
-    frenchSabre(c, 10, -29, angle); oval(c, a.skin || "#dcb592", 10, -29, 2);
+    regularSword(c, 10, -29, angle); oval(c, a.skin || "#dcb592", 10, -29, 2);
     stroke(c, a.coat, 3.2, -2, -27, 1, -18); sixShooter(c, 2, -17, .6);
   }
 
@@ -974,7 +968,7 @@ window.HometreeUniforms = (() => {
     stroke(c, a.coat, 3.6, 0, -28, x * .5, (y - 28) / 2 + (up ? 2.5 : 0)); stroke(c, a.coat, 3.2, x * .5, (y - 28) / 2 + (up ? 2.5 : 0), x, y);
     if (weapon === "c96") c96(c, x, y, angle); else sixShooter(c, x, y, angle);
     oval(c, skin, x, y, 2.1, 2.1);
-    if (a.sabre && !a.katana) frenchSabre(c, 4, -19, -1.3);
+    if (a.sabre && !a.katana) regularSword(c, 4, -19, -1.3);
     if (since < .09) {
       shape(c, "#f4a23a", [x+15,y-4, x+23,y-8, x+20,y-3, x+28,y-2.5, x+20,y-1, x+23,y+3, x+15,y-1]);
       oval(c, "#fff9e0", x + 16, y - 2.6, 2.6, 2.2);
@@ -1208,7 +1202,7 @@ window.HometreeUniforms = (() => {
     } else if (cheer !== undefined && kind !== "cavalry") {
       raise(c, a, a.coat, cheer, a.general || kind === "officer" || kind === "captain" || weapon === "katana" ? "sword" : "rifle", weapon);
     } else if (weapon === "revolver" && a.sabre && !a.katana && (stab !== undefined || since > 1.3)) {
-      sabreCut(c, a, stab, charging);
+      swordCut(c, a, stab, charging);
     } else if (weapon === "katana" || weapon === "revolver" && a.katana && stab !== undefined) {
       katana(c, a, stab, charging);
     } else if (weapon === "c96" && stab !== undefined) {
@@ -1237,7 +1231,7 @@ window.HometreeUniforms = (() => {
         if (stab !== undefined) { swordThrust(c, a, a.coat, reach); c.restore(); return; }
         stroke(c, a.coat, 3.6, 0, -27, 9, -30);
         if (a.katana) nihonto(c, 9, -30, -.95, 27);
-        else { stroke(c, "#d9dcd4", 1.8, 10, -31, 24, -46); stroke(c, "#d4ad51", 2.6, 7, -32, 12, -28); }
+        else regularSword(c, 9, -30, -.95);
         oval(c, "#dcb592", 9, -30, 2, 2);
       }
       else if (charging) { bayonet(c, a, 0, weapon); if (flash > 0) hipFlash(c); }
@@ -1422,14 +1416,14 @@ window.HometreeUniforms = (() => {
             c.save(); c.translate(6, -34); c.rotate(stab < .25 ? -stab * 2.4 : -.6 + Math.min(1, (stab - .25) / .25) * 2);
             stroke(c, a.cavalry, 3.4, -6, -5, 0, 0);
             if (a.plains) { stroke(c, "#6b4a2d", 2, -2, 2, 10, -14); oval(c, "#77756a", 10, -14, 4, 3.4); }
-            else { stroke(c, "#d9dcd4", 2, 0, 0, 16, -18); stroke(c, "#d4ad51", 2.6, -3, 2, 1, -1); }
+            else regularSword(c, 0, 0, -.85);
             oval(c, a.skin || "#dcb592", 0, 0, 2, 2); c.restore();
           } else if (a.plains) { // repeating rifle brandished above the head
             stroke(c, "#6b4a2d", 3, -4, -44, 8, -46); stroke(c, "#35332e", 2, 7, -46, 24, -49); oval(c, a.skin, 6, -44, 2, 2);
             blade(c, 24, -49, 35, -51);
             if (Math.floor(seed) % 2) for (const x of [0, 8, 16]) feather(c, x, -44, -4, 7);
           } else if (a.sabre || a.general || !a.pennon) {
-            stroke(c, "#d9dcd4", 1.8, 6, -34, 19, -50); stroke(c, "#d4ad51", 2.6, 3, -32, 7, -35);
+            regularSword(c, 6, -34, -.9);
           } else {
             stroke(c, "#6b4a2d", 1.8, -10, -28, 36, -46); shape(c, "#d9dcd4", [35,-47, 42,-49, 37,-44]);
             const flutter = Math.sin(time * 6 + seed) * 2;
@@ -1486,7 +1480,7 @@ window.HometreeUniforms = (() => {
       if (kind === "flag") return flag;
       if (kind === "bugler") return [{item:"bugle"}];
       if (a.plains) return [arm];
-      return [{item:a.sabre || a.general || !a.pennon ? "sword" : "lance"}];
+      return a.sabre || a.general || !a.pennon ? [{item:"sword",weapon:"cavalrySword"}] : [{item:"lance"}];
     }
     if (a.zulu) {
       if (kind === "bugler") return [{item:"horn"}];
@@ -1534,12 +1528,10 @@ window.HometreeUniforms = (() => {
       sixShooter(c, -5, 1, 0);
     } else if (item === "c96") {
       c96(c, -8, 1, 0);
-    } else if (item === "sword" && a.katana) {
+    } else if (item === "sword" && a.katana && weapon !== "cavalrySword") {
       nihonto(c, -7, 1, .08, 28);
-    } else if (item === "sword" && a.sabre) {
-      frenchSabre(c, -15, 0, .08);
     } else if (item === "sword") {
-      stroke(c, "#eef0e8", 2.2, -6, 0, 16, 0); stroke(c, "#d4ad51", 2.8, -10, 0, -6, 0); stroke(c, "#d4ad51", 2, -6, -3.5, -6, 3.5);
+      regularSword(c, -7, 0, .08);
     } else if (item === "broadsword") {
       stroke(c, "#6b4a2d", 2.6, -12, 0, -7, 0); shape(c, "#dfe2da", [-7,-2.5, 11,-4, 16,0, -7,2.5]);
     } else if (item === "lance") {

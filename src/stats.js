@@ -13,12 +13,12 @@ window.HometreeStats = (() => {
   const quiet = () => ({spent:{}, recruited:0});
 
   function stored() {
-    try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (_) { return []; }
+    try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (error) { console.warn("Could not read battle reports.",error); return []; }
   }
   function save() {
     if (!match?.waves.length) return;
     const others = stored().filter(m => m.id !== match.id);
-    try { localStorage.setItem(KEY, JSON.stringify([...others, summarise(match)].slice(-KEEP))); } catch (_) {}
+    try { localStorage.setItem(KEY, JSON.stringify([...others, summarise(match)].slice(-KEEP))); } catch (error) { console.warn("Could not save battle report.",error); }
   }
 
   function begin(info) {
@@ -27,7 +27,7 @@ window.HometreeStats = (() => {
   }
   function waveStart(info) {
     wave = {...info, spent:prep.spent, recruitedBefore:prep.recruited, recruited:0, seconds:0, enemies:{count:0, hp:0, byType:{}}, advancePct:0, crossedWire:0, reachedLine:0,
-      dealt:{}, shots:{}, taken:{}, worksDamage:{}, fortDamage:{}, goldFromKills:0, goldBonus:0};
+      dealt:{}, defenderRoles:{}, enemyClasses:{}, shots:{}, taken:{}, worksDamage:{}, fortDamage:{}, goldFromKills:0, goldBonus:0};
     prep = quiet();
   }
   function waveEnd(result, info) {
@@ -50,23 +50,48 @@ window.HometreeStats = (() => {
   function advance(progress) { if (wave) wave.advancePct = Math.max(wave.advancePct, Math.round(progress * 100)); }
   function passed(mark) { if (wave) wave[mark]++; }
   const shot = source => { if (wave) add(wave.shots, source, 1); };
-  function dealt(source, damage, killed, atGun) {
+  function dealt(source, damage, killed, atGun, role) {
     if (!wave) return;
-    const entry = wave.dealt[source] ??= {damage:0, hits:0, kills:0, onGuns:0};
-    entry.damage += damage; entry.hits++;
-    if (killed) entry.kills++;
-    if (atGun) entry.onGuns += damage;
+    const hit = (bag,key) => {
+      const entry = bag[key] ??= {damage:0, hits:0, kills:0, onGuns:0};
+      entry.damage += damage; entry.hits++;
+      if (killed) entry.kills++;
+      if (atGun) entry.onGuns += damage;
+    };
+    hit(wave.dealt,source);
+    if (role) hit(wave.defenderRoles,role);
   }
-  function taken(source, damage, killed) {
+  function enemyClass(name) {
+    return wave.enemyClasses[name] ??= {damage:0,kills:0,worksDamage:0,fortDamage:0};
+  }
+  function taken(source, damage, killed, attackerClass) {
     if (!wave) return;
     const entry = wave.taken[source] ??= {damage:0, kills:0};
     entry.damage += damage;
     if (killed) entry.kills++;
+    if (attackerClass) { const attacker=enemyClass(attackerClass); attacker.damage+=damage; if(killed)attacker.kills++; }
   }
-  const works = (source, damage) => { if (wave && damage > 0) add(wave.worksDamage, source, damage); };
-  const fort = (source, damage) => { if (wave && damage > 0) add(wave.fortDamage, source, damage); };
+  function works(source, damage, attackerClass) {
+    if (!wave || damage<=0) return;
+    add(wave.worksDamage,source,damage);
+    if (attackerClass) enemyClass(attackerClass).worksDamage+=damage;
+  }
+  function fort(source, damage, attackerClass) {
+    if (!wave || damage<=0) return;
+    add(wave.fortDamage,source,damage);
+    if (attackerClass) enemyClass(attackerClass).fortDamage+=damage;
+  }
   const bounty = gold => { if (wave) wave.goldFromKills += gold; };
   const bonus = gold => { if (wave) wave.goldBonus += gold; };
+  function classTotals(waves,key,fields) {
+    const totals={};
+    for (const w of waves) for (const [name,values] of Object.entries(w[key]||{})) {
+      const entry=totals[name]??=Object.fromEntries(fields.map(field=>[field,0]));
+      for (const field of fields) entry[field]+=values[field]||0;
+    }
+    for (const entry of Object.values(totals)) for (const field of fields) entry[field]=round(entry[field]);
+    return totals;
+  }
 
   // Totals over the whole match, and one comparable line per wave.
   function summarise(m) {
@@ -89,7 +114,8 @@ window.HometreeStats = (() => {
         damageDealt:Math.round(whole), damageTaken:Math.round(Object.values(w.taken).reduce((t, e) => t + e.damage, 0)),
         goldEarned:w.goldFromKills + w.goldBonus, goldSpent:Object.values(w.spent).reduce((t, gold) => t + gold, 0),
         menStart:w.men, menLost:w.men + w.recruited - w.end.men, menEnd:w.end.men,
-        fortStart:w.fort, fortEnd:w.end.fort, advancePct:w.advancePct, crossedWire:w.crossedWire, reachedLine:w.reachedLine};
+        fortStart:w.fort, fortEnd:w.end.fort, advancePct:w.advancePct, crossedWire:w.crossedWire, reachedLine:w.reachedLine,
+        enemyClasses:w.enemyClasses||{}, defenderRoles:w.defenderRoles||{}};
     });
     const {waves:detail, ...header} = m;
     const enemyFire = {};
@@ -97,7 +123,9 @@ window.HometreeStats = (() => {
       const entry = enemyFire[name] ??= {damage:0, kills:0};
       entry.damage += Math.round(e.damage); entry.kills += e.kills;
     }
-    return {...header, summary:{damageTotal:Math.round(total), units, enemyFire, waves}, detail};
+    const enemyClasses=classTotals(detail,"enemyClasses",["damage","kills","worksDamage","fortDamage"]);
+    const defenderRoles=classTotals(detail,"defenderRoles",["damage","hits","kills","onGuns"]);
+    return {...header, summary:{damageTotal:Math.round(total), units, enemyFire, enemyClasses, defenderRoles, waves}, detail};
   }
 
   // Sends the report to the share sheet on phones that accept files, otherwise downloads it.

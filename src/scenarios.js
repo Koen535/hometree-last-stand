@@ -475,7 +475,7 @@ window.HometreeScenarios = (() => {
       commanderSidearm:"revolver",
       champion:{name:"General Ferdinand Foch", title:"Commander of the French XX Corps", army:"french14", hp:24000, mounted:true,
         speed:42, armor:.65, melee:180, reload:.85, siege:24,
-        special:{name:"XX Corps grand barrage", first:7, cooldown:14, damage:110, splash:70},
+        commandPost:1480, reinforcements:{name:"XX Corps brigade", men:[12,18], wait:[10,14], times:Infinity},
         look:{coat:"#23304e", trim:"#e2c064", horse:"#d9d4c8", cavalry:"#23304e", beard:"#d8d5cc", mounted:"kepi", cuirass:false}}
     },
     {
@@ -496,9 +496,9 @@ window.HometreeScenarios = (() => {
       spots:(window.HometreeGround.handset?[[681,356],[706,526],[320,250],[320,410],[320,568]]:[[683,396],[705,540],[320,268],[320,410],[320,540]]).map(([x,y])=>[x,y,"deck",60]),
       start:[[0,0]],
       special:{name:"Fire by ranks!", kind:"rapid"},
-      commander:"Captain Kōga Gengo", commanderArmy:"ezo_officer", light:"ezo_rifles",
+      commander:"Captain Kōga Gengo", commanderArmy:"ezo_officer", commanderCleave:2, light:"ezo_rifles",
       champion:{name:"Hijikata Toshizō", title:"Vice-commander of the Shinsengumi", army:"ezo", hp:9000, mounted:false,
-        look:{coat:"#1f2330", trim:"#c9b97a", master:true}}
+        cleave:2, look:{coat:"#1f2330", trim:"#c9b97a", master:true}}
     }
   ];
 
@@ -577,21 +577,20 @@ window.HometreeScenarios = (() => {
     tannenberg:{commander:{name:"Second Army fusillade", kind:"volley", damage:100, count:4},
       champion:{name:"Russian corps gunstorm", kind:"barrage", damage:185, splash:90, salvos:2}},
     morhange:{commander:{name:"Colonel's sabre sweep", kind:"sweep", damage:200, range:145},
-      champion:{name:"XX Corps grand barrage", kind:"barrage", damage:150, splash:70}},
-    miyako:{commander:{name:"Kaiten boarding cut", kind:"sweep", damage:180, range:145},
-      champion:{name:"Shinsengumi whirlwind", kind:"sweep", damage:270, range:170, cooldown:11}}
+      champion:null},
+    miyako:{commander:null, champion:null}
   };
   for (const scenario of list) {
     scenario.hero = {...heroes[scenario.id], detail:heroBonuses[heroes[scenario.id].bonus], cost:180};
     const attacks = bossAttacks[scenario.id];
-    scenario.commanderMelee = 120;
+    scenario.commanderMelee = scenario.commanderCleave ? 240 : 120;
     scenario.commanderReload = .85;
     scenario.commanderSiege = 20;
-    scenario.commanderSpecial = {first:6, cooldown:13, ...attacks.commander};
-    scenario.champion.melee = Math.max(220, (scenario.champion.melee || 110) * 1.5);
+    scenario.commanderSpecial = attacks.commander ? {first:6, cooldown:13, ...attacks.commander} : null;
+    scenario.champion.melee = Math.max(scenario.champion.cleave?360:220, (scenario.champion.melee || 110) * 1.5);
     scenario.champion.reload = Math.min(.8, scenario.champion.reload || 1.15);
     scenario.champion.siege = Math.max(24, (scenario.champion.siege || 14) * 1.5);
-    scenario.champion.special = {first:7, cooldown:14, ...scenario.champion.special, ...attacks.champion};
+    scenario.champion.special = attacks.champion ? {first:7, cooldown:14, ...scenario.champion.special, ...attacks.champion} : null;
     // Over a twenty-wave battle the heavier pieces arrive as it goes on.
     scenario.arms = scenario.arms.map((w, i) => ({...w, wave:(scenario.unlocks || [1,3,6,9])[i], detail:mechanicText[w.mechanic](w)}));
     const {army, look} = scenario.champion;

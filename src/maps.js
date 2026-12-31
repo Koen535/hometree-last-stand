@@ -603,12 +603,14 @@ window.HometreeMaps = (() => {
   }
 
   // Murk swallows the distance.
+  const HAZE = {top:180-RISE,height:360,ramp:.4,shoulder:.75};
+  const hazeStrength = (kind,strength) => (kind==="rain"?.35:.8)*strength;
   function haze(c, air) {
     for (const kind of ["fog", "dust", "rain"]) {
       if (!air[kind]) continue;
-      const murk = c.createLinearGradient(0, 180 - RISE, 0, 540 - RISE), thick = (kind === "rain" ? .35 : .8) * air[kind];
-      for (const [stop, alpha] of [[0, 0], [.4, thick * .75], [.65, thick], [1, 0]]) murk.addColorStop(stop, `rgba(${skies[kind].haze},${alpha})`);
-      c.fillStyle = murk; c.fillRect(0, 180 - RISE, W, 360);
+      const murk = c.createLinearGradient(0, HAZE.top, 0, HAZE.top+HAZE.height), thick = hazeStrength(kind,air[kind]);
+      for (const [stop, alpha] of [[0, 0], [HAZE.ramp, thick * HAZE.shoulder], [.65, thick], [1, 0]]) murk.addColorStop(stop, `rgba(${skies[kind].haze},${alpha})`);
+      c.fillStyle = murk; c.fillRect(0, HAZE.top, W, HAZE.height);
     }
   }
 
@@ -688,12 +690,18 @@ window.HometreeMaps = (() => {
   const material = theme => materials[theme] || {face:"#8a6a42", dark:"#5f4628", light:"#b08a55"};
 
   // The colour at the top of the painted sky, under the same veil the weather lays over the field.
+  const sunset = {colour:"#ffa66b",alpha:.45};
   const veils = {night:[10,18,44,.64], rain:[48,62,86,.2]};
   function sky(air, day) {
     let top = skyColours(air, day)[0];
+    // The raised horizon lets the leading edge of ground haze overlap the sky.
+    const mist=HAZE.shoulder*Math.max(0,-HAZE.top)/(HAZE.height*HAZE.ramp);
+    for (const kind of ["fog","dust","rain"]) if (air[kind]) top=blend(top,skies[kind].haze.split(",").map(Number),mist*hazeStrength(kind,air[kind]));
+    const tint=rgb(sunset.colour), strength=day.glow*sunset.alpha;
+    top=top.map((value,i)=>value*(1-strength+strength*tint[i]/255));
     for (const [kind, [r, g, b, alpha]] of Object.entries(veils)) top = blend(top, [r, g, b], alpha * (kind === "night" ? clamp01((air.night - .2) / .8) : air[kind]));
     return paint(top);
   }
 
-  return {scenery, paintSky, haze, banner, ambient, material, sky, moonAt, hour};
+  return {scenery, paintSky, haze, banner, ambient, material, sky, moonAt, hour, sunset};
 })();
