@@ -14,6 +14,7 @@ window.HometreeCamp = (() => {
   const PITS = [[350,.2], [180,.29], [360,.52], [205,.62], [80,.46], [335,.83], [140,.9]].map(([x, f]) => [x, Math.round(depth(f))]);
   const TENTS = [[66,.07,1.05], [160,.03,.9], [292,.07,1.25,"staff"], [58,.72,1,"medical"], [268,.95,.85]].map(([x, f, s, kind]) => ({x, y:depth(f), s, kind}));
   const KITCHEN = {x:262, y:depth(.4)};
+  const HORSES = [[262,depth(.72),"#5f3c25",0], [302,depth(.69),"#3f2c20",2]];
 
   function box(c, color, x, y, w, h) { c.fillStyle = color; c.fillRect(x, y, w, h); }
   function oval(c, color, x, y, rx, ry = rx) { c.fillStyle = color; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, TAU); c.fill(); }
@@ -80,13 +81,25 @@ window.HometreeCamp = (() => {
     for (let i = 0; i < 8; i++) line(c, x, y, x + Math.cos(i * TAU / 8) * r, y + Math.sin(i * TAU / 8) * r, "#7c6038", 1.6);
     oval(c, "#2f2b26", x, y, 2.6);
   }
-  function horse(c, x, y, coat, graze) {
+  function horse(c, x, y, coat, time, phase) {
     oval(c, "#2a241950", x, y + 1, 24, 5);
     for (const [dx, lean] of [[-13, -2], [-8, 1], [10, -1], [15, 2]]) line(c, x + dx, y - 17, x + dx + lean, y, coat, 3);
     oval(c, coat, x, y - 21, 19, 9);
-    const hx = x + 24, hy = graze ? y - 6 : y - 36;
+    const graze = .5 + .5 * Math.sin(time * .55 + phase);
+    const hx = x + 24 + Math.sin(time * 2 + phase) * 1.5, hy = y - 7 - 29 * graze ** 6;
     line(c, x + 14, y - 24, hx, hy, coat, 7); oval(c, coat, hx + 3, hy + 1, 7, 4);
-    line(c, x - 18, y - 24, x - 24, y - 10, "#2a1d14", 3);
+    shape(c, coat, [hx - 3, hy - 2, hx - 4, hy - 9, hx + 1, hy - 3]);
+    oval(c, "#17130f", hx + 4, hy - 1, .9);
+    line(c, x - 18, y - 24, x - 24 + Math.sin(time * 1.7 + phase) * 3, y - 10, "#2a1d14", 3);
+    for (const dx of [20, 25, 30]) line(c, x + dx, y, x + dx - 2, y - 4, "#68713c", 1.4);
+  }
+  function horses(c, time, index) {
+    const [x,y,coat,phase] = HORSES[index];
+    if (index === 0) {
+      line(c, 244, depth(.72) - 34, 244, depth(.72) + 2, "#5a4128", 3);
+      line(c, 244, depth(.72) - 30, 296, depth(.69) - 30, "#d9c48f", 1.2);
+    }
+    horse(c, x, y, coat, time, phase);
   }
   function crates(c, x, y) {
     for (const [dx, dy] of [[0, 0], [17, 1], [8, -11]]) {
@@ -135,8 +148,6 @@ window.HometreeCamp = (() => {
     for (const x of [40, 210, 420]) { line(c, x, wallTop + 4, x, wallTop - 52, "#4f3c24", 3); oval(c, "#e8efe6", x, wallTop - 53, 2.4); }
     line(c, 40, wallTop - 52, 210, wallTop - 46, "#33302a", 1); line(c, 210, wallTop - 46, 420, wallTop - 52, "#33302a", 1);
     for (const t of TENTS) if (t.y < depth(.3)) tent(c, t);
-    horse(c, 262, depth(.72), "#5f3c25", false); horse(c, 302, depth(.69), "#3f2c20", true);
-    line(c, 244, depth(.72) - 34, 244, depth(.72) + 2, "#5a4128", 3); line(c, 244, depth(.72) - 30, 296, depth(.69) - 30, "#d9c48f", 1.2);
     for (const [x, y] of [...PITS].sort((a, b) => a[1] - b[1])) pit(c, x, y);
     for (const t of TENTS) if (t.y >= depth(.3)) tent(c, t);
     kitchen(c, KITCHEN);
@@ -187,9 +198,10 @@ window.HometreeCamp = (() => {
 
   // The French observation balloon that spots for the howitzers.
   function balloon(c, b, time) {
-    const sway = Math.sin(time * .8) * 5, x = b.x + sway, y = b.y + Math.sin(time * 1.3) * 2;
+    const sway = b.crashed ? 0 : Math.sin(time * .8) * 5, x = b.x + sway, y = b.y + (b.crashed ? 0 : Math.sin(time * 1.3) * 2);
     if (!b.dying) line(c, x + 4, y + 40, b.x + 46, HORIZON + 24, "#3b382f", 1);
-    c.save(); c.translate(x, y); c.rotate(b.dying ? Math.min(1, b.dying) * .7 : -.08);
+    c.save(); c.translate(x, y); c.rotate(b.crashed ? .15 : b.dying ? Math.min(1, b.dying) * .7 : -.08);
+    if (b.crashed) c.scale(1.25, .55);
     const hull = b.dying ? "#4a423a" : "#c9b98e";
     oval(c, hull, 0, 0, 46, 22); oval(c, b.dying ? "#5a5048" : "#e2d4a8", -6, -7, 32, 11);
     oval(c, hull, 40, 9, 17, 10); shape(c, "#a8976d", [36, -6, 62, -20, 54, 2]); shape(c, "#a8976d", [36, 10, 60, 24, 48, 6]);
@@ -202,6 +214,12 @@ window.HometreeCamp = (() => {
       shape(c, "#e8732c", [fx - 8, -6, fx + 6, -14 - h, fx + 9, -4]); shape(c, "#ffd35a", [fx - 4, -6, fx + 3, -8 - h * .6, fx + 5, -5]);
     }
     c.restore();
+    if (b.dying) for (let i = 0; i < 6; i++) {
+      const rise = (time * .3 + i / 6) % 1;
+      c.save(); c.globalAlpha = .5 * (1 - rise);
+      oval(c, "#36312d", x + rise * 35, y - 24 - rise * 90, 6 + rise * 14);
+      c.restore();
+    }
     if (!b.dying && b.hp < b.maxHp) { box(c, "#f1efdb", x - 22, y - 34, 44, 4); box(c, "#b76b55", x - 21, y - 33, 42 * Math.max(0, b.hp / b.maxHp), 2); }
   }
   // Its station over the French lines.
@@ -213,5 +231,5 @@ window.HometreeCamp = (() => {
     c.beginPath(); c.ellipse(x, y + 2, 40, 13, 0, 0, TAU); c.stroke(); c.restore();
   }
 
-  return {drop, hill, camp, nest, smoke, fire, nearestTent, balloon, mark, NESTS, PITS, TENTS, STATION, HORIZON, DROP, CREST, FOOT};
+  return {drop, hill, camp, horses, nest, smoke, fire, nearestTent, balloon, mark, NESTS, PITS, TENTS, HORSES, STATION, HORIZON, DROP, CREST, FOOT};
 })();

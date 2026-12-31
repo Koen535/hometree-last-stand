@@ -1,0 +1,33 @@
+# Local dependencies and Python environments
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# Local caches, test output and scratch work
+/.cache/
+/.tmp/
+/.pytest_cache/
+/.ruff_cache/
+/.mypy_cache/
+/coverage/
+/test-results/
+/playwright-report/
+*.log
+*.tmp
+*.swp
+*.swo
+
+# Local secrets (keep shareable examples)
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Operating-system metadata
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Do not ignore assets/ or src/*-bank.js: the browser needs these shipped files.

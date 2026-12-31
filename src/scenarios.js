@@ -472,7 +472,10 @@ window.HometreeScenarios = (() => {
       start:[[0,1],[1,1]],
       special:{name:"Heavy howitzer barrage", kind:"barrage"},
       commander:"French colonel",
-      champion:{name:"General Ferdinand Foch", title:"Commander of the French XX Corps", army:"french14", hp:10000, mounted:true,
+      commanderSidearm:"revolver",
+      champion:{name:"General Ferdinand Foch", title:"Commander of the French XX Corps", army:"french14", hp:24000, mounted:true,
+        speed:42, armor:.65, melee:180, reload:.85, siege:24,
+        special:{name:"XX Corps grand barrage", first:7, cooldown:14, damage:110, splash:70},
         look:{coat:"#23304e", trim:"#e2c064", horse:"#d9d4c8", cavalry:"#23304e", beard:"#d8d5cc", mounted:"kepi", cuirass:false}}
     },
     {
@@ -530,7 +533,7 @@ window.HometreeScenarios = (() => {
     liege:{name:"General Gérard Leman", title:"Commander of the fortified position", bonus:"resilience", call:"Fortress resolve"},
     tsingtao:{name:"Governor Meyer-Waldeck", title:"Commander of the Tsingtao garrison", bonus:"power", call:"Coastal defence"},
     tannenberg:{name:"General Paul von Hindenburg", title:"Commander of the Eighth Army", bonus:"power", call:"Eighth Army"},
-    morhange:{name:"Crown Prince Rupprecht", title:"Commander of the German Sixth Army", bonus:"resilience", call:"Hold the heights"},
+    morhange:{name:"Crown Prince Rupprecht", title:"Commander of the German Sixth Army", army:"german14_general", guardArmy:"german14_officer", sidearm:"c96", guardSidearm:"c96", bonus:"resilience", call:"Hold the heights"},
     miyako:{name:"Lieutenant Tōgō Heihachirō", title:"Gunnery officer of the Kasuga, later admiral", army:"japan69_officer", sidearm:"revolver", bonus:"power", call:"Repel boarders"}
   };
   const heroBonuses = {power:"+15% riflemen damage", drill:"+15% riflemen firing speed", resilience:"−15% defender wounds"};
