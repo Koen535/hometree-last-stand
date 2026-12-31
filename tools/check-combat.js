@@ -10,7 +10,7 @@
   if (!source.includes(end)) throw new Error("Combat test hook no longer matches game startup.");
   const hooked = source.replace(end, `reset();window.combatCheck={
     load, mount, addEnemy, enemyKind, positionOf, staffWeapon, openFire, storm, wander, updateEnemies,
-    updateSoldiers, rollInHowitzers, lobCounter, counterLands, updateCounter,
+    updateSoldiers, rollInHowitzers, spawnEnemy, updateGun, enemyPark, armyOf, PIECES, COUNTER, lobCounter, counterLands, updateCounter,
     damageBalloon, updateBalloon, clearWave, deployHero, callGuard, draw,
     championSpecial, damageEnemy, update, togglePause,
     get state(){return state;}
@@ -68,6 +68,41 @@
       const e=s.enemies[0]; Object.assign(e,{light:true,roam:{y:lanes[2],t:100}});
       for (let i=0;i<100;i++) api.wander(e,.1);
       check(Math.abs(e.y-lanes[1])<(lanes[2]-lanes[1])*.5,"Skirmisher wandered into another lane.");
+    });
+    test("Morhange field guns, machine guns and howitzers remain and keep firing", () => {
+      for (const kind of ["field","mg","howitzer"]) {
+        api.load("morhange");
+        const s=api.state, role=api.PIECES[kind], spec=kind==="howitzer"?api.COUNTER.spec:api.enemyPark()[kind];
+        const e={x:1500,y:lanes[1],lane:1,hp:100,maxHp:100,type:"gun",kind,spec,
+          stop:1500,opened:true,supply:role.supply,reload:0,aimed:0,since:0,seed:1,speed:role.speed};
+        s.enemies=[e]; api.updateGun(e,.1);
+        const shots=s.projectiles.length+s.counter.length;
+        for (let i=0;i<1200;i++) api.updateGun(e,.1);
+        check(e.hp>0&&!e.gone&&e.x===1500&&e.opened,`${kind} retired or moved away.`);
+        check(shots>0&&s.projectiles.length+s.counter.length>shots+5,`${kind} stopped firing after its old supply ran out.`);
+      }
+    });
+    test("Artillery in other scenarios still exhausts ammunition and retires", () => {
+      api.load("mons");
+      const s=api.state, spec=api.enemyPark().field, role=api.PIECES.field;
+      const e={x:1500,y:lanes[1],lane:1,hp:100,maxHp:100,type:"gun",kind:"field",spec,
+        stop:1500,opened:true,supply:role.supply,reload:0,aimed:0,since:0,seed:1,speed:role.speed};
+      s.enemies=[e];
+      for (let i=0;i<600&&e.hp>0;i++) api.updateGun(e,.1);
+      check(e.supply<=0&&e.gone&&e.hp===0,"Non-Morhange artillery no longer retires.");
+    });
+    test("Morhange marksmen use light-infantry dress and retain sniper attacks", () => {
+      const s=api.state;
+      s.plan.roster=[{type:"sniper",lane:1,light:false,mounted:false}]; s.spawned=0; s.quota=1;
+      api.spawnEnemy(); const e=s.enemies[0];
+      check(e.type==="sniper"&&e.light&&api.armyOf(e)==="chasseur14","Marksman did not join the Chasseur light-infantry class.");
+      e.x=e.spot=1500; e.y=lanes[1]; e.aim=0;
+      api.updateEnemies(.01);
+      check(e.rounds===23&&s.projectiles.some(p=>p.source==="Snipers"&&p.kill),"Light-infantry marksman lost its sniper ammunition or lethal shot.");
+      api.load("mons");
+      api.state.plan.roster=[{type:"sniper",lane:1,light:false,mounted:false}]; api.state.spawned=0;
+      api.spawnEnemy();
+      check(!api.state.enemies[0].light,"Other scenarios' sniper classes changed.");
     });
     test("Howitzer keeps its target, deals 30% per hit, and retargets a destroyed gun", () => {
       const s=api.state; s.wave=4;

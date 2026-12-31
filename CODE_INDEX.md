@@ -16,7 +16,7 @@ there is no package manifest or bundled build.
 | [scenarios.js](src/scenarios.js) | Battle definitions, weapons, unlocks, starting forces, balance, heroes, final generals. `list` (~69), `heroes` (~516), `modifiers` (~549), `get`. |
 | [attacks.js](src/attacks.js) | Wave styles, surges, lane weighting, rosters, light-infantry waves, sniper/commander insertion. `plan` (~51). |
 | [game.js](src/game.js) | State, combat, recruiting, economy, input, timing and actor rendering. Use the detailed table below. Public API: `load`, `pause`, `weaponImage`, `current`. |
-| [uniforms.js](src/uniforms.js) | Army palettes, hats, flags, weapons and soldier poses. `armies` (~7), `figure` (~1147), `drawSoldier` (~1346), `carried` (~1453), `drawDropped` (~1493). |
+| [uniforms.js](src/uniforms.js) | Army palettes, hats, flags, weapons and soldier poses. `armies` (~7), `figure` (~1168), `drawSoldier` (~1367), `carried` (~1474), `drawDropped` (~1514). |
 | [artillery.js](src/artillery.js) | Gun artwork, muzzle positions, wrecks and historical enemy batteries. `draw` (~686), `muzzle`, `balance`, `park`, `battery`. Combat rules live in `game.js`. |
 | [reactions.js](src/reactions.js) | Blood, smoke, impacts, deaths, dropped equipment and horse falls. `hit`, `kill`, `wreck`, `update`, `drawStains`, `drawAirborne`. |
 | [maps.js](src/maps.js) | Terrain, sky, weather lighting and cached scenery. `paintSky` (~563), `scenery` (~618), `ambient` (~663), `hour`. |
@@ -55,9 +55,13 @@ All locations in this table refer to [game.js](src/game.js).
 - **Foch:** `scenarios.champion.special` -> `championSpecial` -> `state.counter` ->
   `updateCounter` -> `shellLands`; the existing red impact marks warn of incoming shells.
 - **Soldier equipment:** scenario `defender` / hero `army`, `guardArmy`, `sidearm`,
-  `guardSidearm` -> `staffWeapon` / `drawEnemy` -> `uniforms.drawSoldier`; deaths use
-  `uniforms.carried` and `drawDropped`. Sabres/C96 artwork: `frenchSabre` (~926),
-  `revolver` (~946), `c96` (~915) in `uniforms.js`.
+  `guardSidearm` -> `staffWeapon` / `drawEnemy` -> `uniforms.drawSoldier`; `bandArmy`
+  also gives Morhange's staff officers Pickelhauben. Deaths use
+  `uniforms.carried` and `drawDropped`. Sabres/C96 artwork: `frenchSabre` (~947),
+  `revolver` (~967), `c96` (~936) in `uniforms.js`.
+- **Morhange gun endurance / marksmen:** `updateGun` retains ammunition here, but
+  other scenarios' guns still exhaust supply and retire. `spawnEnemy` gives Morhange
+  snipers Chasseur light-infantry dress while retaining `updateSniper`.
 - **Pause:** manual `togglePause` and `menu.open/close` map pause combine in `syncPause`;
   `frame` freezes simulation/rendering, with `update` also guarding paused calls.
 - **Damage reports:** combat calls `stats.shot/dealt/taken/works/fort`; wave completion

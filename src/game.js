@@ -504,6 +504,7 @@
   const defendersOnField = () => [...state.soldiers, ...staff()];
   const staffWeapon = m => (m.kind==="hero"?scenario.hero.sidearm:m.kind==="guard"?scenario.hero.guardSidearm:null) || scenario.rifle.art;
   const guardArmy = () => scenario.hero.guardArmy || scenario.hero.army || scenario.defender;
+  const bandArmy = kind => scenario.camp&&kind==="officer"?guardArmy():scenario.defender;
   const colonel = e => e.type==="boss" && !!scenario.commanderSidearm;
   // The hero is not deliberately singled out while another defender is available.
   const screened = men => {
@@ -631,7 +632,7 @@
   }
   function updateGun(e,dt) {
     e.since+=dt; e.hit=Math.max(0,e.hit-dt); e.moving=false;
-    if (e.supply<=0&&e.since>2) { // out of ammunition: limber up and go
+    if (!scenario.camp&&e.supply<=0&&e.since>2) { // out of ammunition: limber up and go
       e.x+=e.speed*1.5*dt; e.moving=true;
       if (e.x>W+60) { e.gone=true; e.hp=0; }
       return;
@@ -641,13 +642,13 @@
     e.opened||=!state.enemies.some(o=>o.type==="gun"&&o.hp>0&&o.supply>0&&o.x>o.stop);
     if (!e.opened) return;
     e.reload-=dt;
-    if (e.reload>0 || e.supply<=0) return;
-    if (e.spec.counter) { lobCounter(e); e.supply-=e.spec.reload; e.reload=e.spec.reload+rand(-.6,.6); return; }
+    if (e.reload>0 || !scenario.camp&&e.supply<=0) return;
+    if (e.spec.counter) { lobCounter(e); if (!scenario.camp) e.supply-=e.spec.reload; e.reload=e.spec.reload+rand(-.6,.6); return; }
     // The layer shifts to another man every second or two.
     if (e.aimed<=0) { e.target=gunTarget(e.lane); e.aimed=1.5; }
     fireGun(e);
     const {reload}=e.spec;
-    e.aimed-=reload; e.supply-=reload; e.reload=Math.max(0,e.reload+reload);
+    e.aimed-=reload; if (!scenario.camp) e.supply-=reload; e.reload=Math.max(0,e.reload+reload);
   }
   const muzzleOf = e => {
     const offset=artillery.muzzle(e.spec.art,-.04), size=PIECES[e.kind].size*gunSize();
@@ -787,7 +788,7 @@
     addEnemy(state.spawned,type,lane,type==="champion"?scenario.champion.mounted:mounted,W+rand(20,light?480:state.plan.dense?150:260),y);
     if (marksman) state.enemies.at(-1).crew=marksman;
     if (scenario.ship) Object.assign(state.enemies.at(-1), {x:W+rand(10,120), z:ship.HEIGHT, boarding:true});
-    if (light) {
+    if (light || type==="sniper"&&scenario.camp) {
       const army=typeof scenario.light==="string" ? scenario.light : scenario.light[enemyArmy()];
       Object.assign(state.enemies.at(-1), {light:true, crew:army});
     }
@@ -1472,7 +1473,7 @@
     for (const s of dead) state.lost[s.lane]++;
     loseGuns();
     if (state.officer && state.officer.hp<=0) {
-      fallDead(state.officer,state.officer,"officer",scenario.defender); state.officer=null;
+      fallDead(state.officer,state.officer,"officer",bandArmy("officer")); state.officer=null;
       message("Your officer has fallen! Another comes up with the next wave.");
     }
     if (state.hero && state.hero.hp<=0) {
@@ -1489,7 +1490,7 @@
     }
     const fallen=state.band.men.filter(m=>m.hp<=0);
     if (fallen.length) {
-      for (const m of fallen) fallDead(m,m,m.kind,scenario.defender);
+      for (const m of fallen) fallDead(m,m,m.kind,bandArmy(m.kind));
       state.band.men=state.band.men.filter(m=>m.hp>0);
       message(`The band's ${fallen[0].kind==="flag"?"flag bearer":fallen[0].kind} has fallen! Open the band to replace him.`);
       updateMusic(); if (popup) renderPopup();
@@ -1986,12 +1987,12 @@
   function bandActors() {
     const sounding=state.band.tune!=="rest"&&state.phase!=="defeat";
     const officer=state.officer, actors=officer?[{y:officer.y,draw:()=>{
-      drawUnit(officer,officer.x,officer.y,{army:scenario.defender,kind:"officer",facing:1,moving:!!officer.post,stab:stabbing(officer)});
+      drawUnit(officer,officer.x,officer.y,{army:bandArmy("officer"),kind:"officer",facing:1,moving:!!officer.post,stab:stabbing(officer)});
       drawHealthBar(officer.x,officer.y-healthBarHeight("officer")-3,officer.hp,officer.maxHp,14);
     }}]:[];
     return actors.concat(state.band.men.map(m=>({y:m.y,draw:()=>{
       const {kind,x,y,seed}=m, playing=sounding&&!m.post&&(kind==="drummer"||kind==="bugler"||kind==="piper");
-      drawUnit(m,x,y,{army:scenario.defender,kind,facing:1,moving:!!m.post,playing});
+      drawUnit(m,x,y,{army:bandArmy(kind),kind,facing:1,moving:!!m.post,playing});
       drawHealthBar(x,y-healthBarHeight(kind)-3,m.hp,m.maxHp,14);
       if(!playing)return;
       const rise=(state.time*.5+seed*.37)%1;
@@ -2226,7 +2227,7 @@
     const guardOption=state.heroUsed&&!state.hero?"":option("data-guard", lacking&&lacking<GUARD_POSTS.length?`Replace the bodyguard (${lacking})`:"Hero's bodyguard",
       !state.hero?"Recruit the hero first":lacking?`✦ ${lacking*GUARD_COST} · picked men, twice the strength of a rifleman`:"AT HIS SIDE",
       !state.hero||!lacking||state.gold<lacking*GUARD_COST, image(soldierSource(guardArmy(),"friendly",{weapon:staffWeapon({kind:"guard"}),elite:true})));
-    const bandsman=kind=>image(soldierSource(scenario.defender,kind));
+    const bandsman=kind=>image(soldierSource(bandArmy(kind),kind));
     const hire=next?option("data-hire", level?`Enlarge: ${next.name}`:scenario.piper?"Muster a pipe band":"Muster a drum band", `✦ ${next.cost} · ${level?"two more men · stronger tunes":scenario.piper?"officer, flag and piper":"officer, flag and drummer"}`, false, bandsman(level?["officer","bugler","drummer"][level]:bandKind(2))):"";
     const fallen=fallenPlaces();
     const replace=fallen.length?option("data-replace", `Replace the fallen (${fallen.length})`, `✦ ${fallen.length*REPLACE_COST}`, false, bandsman(bandKind(fallen[0]))):"";

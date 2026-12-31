@@ -24,10 +24,10 @@ window.HometreeUniforms = (() => {
       pennon:["#f5f2e8","#2b4a9a"], coat:"#878048", trim:"#5f5a34", pants:"#6d683f", boots:"#1d1b18", strap:"#4a3829", pack:"#a39673", horse:"#5b4a3c", cavalry:"#878048"},
     german14:{name:"German", style:"plain", hat:"covered", capColor:"#8c8a68", flag:"German", highBoots:true,
       coat:"#77795f", trim:"#b23a32", pants:"#696b54", boots:"#2e261d", strap:"#4a3823", pack:"#7c6645"},
-    german14_officer:{name:"German", style:"germanOfficer", hat:"peaked", capColor:"#727c6b", band:"#b23a32", flag:"German", highBoots:true,
-      coat:"#727c6b", trim:"#b23a32", pants:"#656e60", stripe:"#b23a32", boots:"#211c17", strap:"#6b4930"},
-    german14_general:{name:"German", style:"germanOfficer", hat:"peaked", capColor:"#727c6b", band:"#b23a32", flag:"German", highBoots:true, general:true,
-      coat:"#727c6b", trim:"#b23a32", pants:"#656e60", stripe:"#b23a32", boots:"#211c17", strap:"#6b4930", beard:"#9b9486"},
+    german14_officer:{name:"German", style:"germanOfficer", hat:"pickelhaube", flag:"German", highBoots:true,
+      coat:"#697368", trim:"#a43832", pants:"#5b655a", stripe:"#a43832", boots:"#211c17", strap:"#29251e"},
+    german14_general:{name:"German", style:"germanOfficer", hat:"covered", capColor:"#757a70", flag:"German", highBoots:true, general:true,
+      coat:"#697368", trim:"#a43832", pants:"#5b655a", stripe:"#a43832", boots:"#211c17", strap:"#29251e", moustache:"#4e473e"},
     japan04:{name:"Japanese", style:"plain", hat:"cap", capColor:"#1f2740", band:"#d9a93a", flag:"Japanese", gaiters:"#ece9dc", officer:true,
       coat:"#242d49", trim:"#d9a93a", pants:"#222a42", boots:"#211d19", strap:"#8a6a48", pack:"#9b7b50", horse:"#4a372a", cavalry:"#242d49", sabre:true},
     // Boshin War: the Imperial forces in dark Western drill and lacquered war hats.
@@ -455,10 +455,13 @@ window.HometreeUniforms = (() => {
       oval(c, "#24201d", .5, -40, 7, 6); box(c, "#24201d", -6, -40, 13, 4); box(c, "#b8382c", -3, -46, 7, 2);
     } else if (hat === "pickelhaube" || hat === "covered") {
       const shell = hat === "covered" ? a.capColor : "#171716";
+      c.save(); if (a.style === "germanOfficer") c.translate(0, -3);
       oval(c, shell, .5, -37, 6.5, 6); box(c, shell, -7, -37, 14, 3); shape(c, shell, [4,-35, 10,-33, 4,-33]);
-      box(c, shell, -1, -45, 3, 3); shape(c, hat === "covered" ? shell : "#e2c064", [-.5,-44, .8,-51, 2,-44]);
-      if (hat === "covered") { if (a.number) { box(c, "#b23a32", 1, -40, 1, 3); box(c, "#b23a32", 3, -40, 1.5, 3); } else box(c, "#b23a32", 1, -40, 3, 2); }
+      const general = a.general && a.style === "germanOfficer";
+      box(c, shell, -1, -45, 3, 3); shape(c, general ? "#e5dfd1" : hat === "covered" ? shell : "#e2c064", [-.5,-44, .8,general ? -57 : -51, 2,-44]);
+      if (hat === "covered") { if (a.number) { box(c, "#b23a32", 1, -40, 1, 3); box(c, "#b23a32", 3, -40, 1.5, 3); } else if (!general) box(c, "#b23a32", 1, -40, 3, 2); }
       else box(c, "#d4ad51", 2, -40, 4, 4);
+      c.restore();
     } else if (hat === "fez") {
       shape(c, "#b42f27", [-5,-35, -3.5,-45, 4.5,-45, 6,-35]);
       stroke(c, "#171716", 1.3, .5, -45, -6, -42); stroke(c, "#171716", 2.2, -6, -42, -7, -36);
@@ -541,8 +544,8 @@ window.HometreeUniforms = (() => {
   }
 
   function torso(c, a, coat, kind) {
-    const style = a.style, greatcoat = (style === "french" || style === "greatcoat") && kind !== "cavalry";
-    shape(c, coat, [-6,-30, 6,-30, 6.5,-18, greatcoat ? 8 : 7, greatcoat ? -8 : -12, greatcoat ? -8 : -7, greatcoat ? -8 : -12, -5.5,-18]);
+    const style = a.style, greatcoat = (style === "french" || style === "greatcoat") && kind !== "cavalry", longCoat = greatcoat || style === "germanOfficer";
+    shape(c, coat, [-6,-30, 6,-30, 6.5,-18, longCoat ? 8 : 7, longCoat ? -8 : -12, longCoat ? -8 : -7, longCoat ? -8 : -12, -5.5,-18]);
     if (greatcoat) shape(c, a.pants, [2,-16, 7,-8, 1,-8]);
     if (a.stripes && kind !== "cavalry") for (let x = -3.5; x < 6; x += 2.8) stroke(c, a.stripes, .8, x, -29, x + .4, -13);
     box(c, a.trim, -3, -31, 7, 2.5);
@@ -559,10 +562,17 @@ window.HometreeUniforms = (() => {
       box(c, a.strap, -6, -19, 12.5, 4); stroke(c, a.strap, 2, -3, -16, -5, -10);
       for (const x of [-8, 3]) { box(c, a.trim, x, -31, 6, 3); for (let i = 0; i < 4; i++) stroke(c, a.trim, .7, x + .8 + i * 1.5, -28, x + .8 + i * 1.5, -26.4); }
     } else if (style === "germanOfficer") {
-      stroke(c, a.trim, 1, 2, -29, 2, -12);
+      stroke(c, a.trim, .8, 2, -29, 2, -8);
       box(c, a.strap, -6, -18, 12.5, 2.5); box(c, "#d4ad51", 0, -18, 3, 2.5);
-      for (const y of [-27, -23, -20]) oval(c, "#d4ad51", 2, y, .8);
-      for (const x of [-8, 3]) { box(c, "#d4c8a2", x, -31, 6, 2.5); oval(c, "#d4ad51", x + 2.5, -30, .8); }
+      for (const y of [-27, -23, -20, -13]) oval(c, "#d8dbd3", 2, y, .8);
+      for (const x of [-5, 3]) {
+        shape(c, a.trim, [x,-25, x+4,-25, x+3.5,-22.5, x+.5,-22.5]); box(c, coat, x+.5, -24.5, 3, 1.3);
+      }
+      for (const x of [-8, 3]) {
+        stroke(c, "#d8dbd3", 2, x, -30, x+5, -30.5);
+        for (let i=0;i<4;i++) stroke(c, "#969f97", .7, x+i*1.3, -31, x+1+i*1.3, -29.5);
+      }
+      for (const x of [-2, 1]) stroke(c, "#d8dbd3", .7, x, -30.5, x+1, -29);
     } else if (style === "prussian") {
       stroke(c, a.trim, 1, 2, -29, 2, -12);
       box(c, a.strap, -6, -18, 12.5, 2.5); box(c, "#d4ad51", 1, -18, 3, 2.5);
@@ -658,10 +668,19 @@ window.HometreeUniforms = (() => {
     box(c, a.skin || "#dcb592", -4, -36, 8.5, 6.5); box(c, a.skin || "#dcb592", 4, -34, 1.5, 2);
     oval(c, "#2a241e", 2.3, -34, .8, .8); box(c, "#5a3f2a", 1.5, -32.3, 4, 1.4);
     if (a.beard) shape(c, a.beard, [-1,-32.5, 6,-32.5, 5,-26, 1,-25]);
+    if (a.moustache) shape(c, a.moustache, [0,-33, 5,-33, 6,-31, 3,-31.7, -.5,-31]);
   }
 
   // Epaulettes, sash and medals mark out a general.
   function regalia(c, a) {
+    if (a.style === "germanOfficer") {
+      stroke(c, "#e1ded1", 1.3, -2, -29, -2, -26);
+      for (const [x,y] of [[-2,-26],[-1,-22],[4,-15]]) {
+        stroke(c, "#e1ded1", 2.2, x-1.5, y, x+1.5, y); stroke(c, "#e1ded1", 2.2, x, y-1.5, x, y+1.5);
+        stroke(c, "#252b29", 1.2, x-1.3, y, x+1.3, y); stroke(c, "#252b29", 1.2, x, y-1.3, x, y+1.3);
+      }
+      return;
+    }
     stroke(c, a.sash || "#c2382d", 2.6, -5, -28, 6, -17);
     box(c, "#e2c064", -8, -31, 6, 3); box(c, "#e2c064", 3, -31, 6, 3);
     for (const x of [-1, 2.5]) oval(c, "#f4d77a", x, -24, 1.3, 1.3);
@@ -768,9 +787,11 @@ window.HometreeUniforms = (() => {
 
   // An officer urging his men on: plume, epaulettes, sash and a sword swung overhead.
   function captain(c, a, coat, beat, swing = true) {
-    stroke(c, "#d5362b", 2.8, -5, -28, 6, -17);
-    box(c, "#f0cd5e", -8, -31, 6, 3); box(c, "#f0cd5e", 3, -31, 6, 3);
-    stroke(c, "#e0402e", 4.5, -1, -45, -8, -54 + beat); oval(c, "#f8f2e2", -8, -54 + beat, 2.6, 2.6);
+    if (a.style !== "germanOfficer") {
+      stroke(c, "#d5362b", 2.8, -5, -28, 6, -17);
+      box(c, "#f0cd5e", -8, -31, 6, 3); box(c, "#f0cd5e", 3, -31, 6, 3);
+      stroke(c, "#e0402e", 4.5, -1, -45, -8, -54 + beat); oval(c, "#f8f2e2", -8, -54 + beat, 2.6, 2.6);
+    }
     if (!swing) return;
     const x = 9 + beat * 2, y = -35 - beat * 3;
     stroke(c, coat, 3.6, 0, -27, x, y);
