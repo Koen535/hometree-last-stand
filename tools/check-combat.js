@@ -2,9 +2,10 @@
 // await eval(await (await fetch("tools/check-combat.js")).text())
 (async () => {
   "use strict";
+  const fresh = "?check=" + Date.now();
   const [html, source] = await Promise.all([
-    fetch("index.html").then(r => r.text()),
-    fetch("src/game.js").then(r => r.text())
+    fetch("index.html" + fresh).then(r => r.text()),
+    fetch("src/game.js" + fresh).then(r => r.text())
   ]);
   const end = "reset();requestAnimationFrame(frame);";
   if (!source.includes(end)) throw new Error("Combat test hook no longer matches game startup.");
