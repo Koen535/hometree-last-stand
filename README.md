@@ -46,7 +46,9 @@ Several scenarios use alternate-history framing for gameplay length and challeng
 
 ### Rorke's Drift: the burning hospital
 
-The mission station has a hospital, storehouse and improvised barricades. The garrison starts with the usual six riflemen and a first-level, 30%-protective breastwork in each lane. Six positions behind the line accept the scenario's support weapons.
+The mission station has a hospital, storehouse and one continuous raised mealie-bag barricade. Each company can recruit eight riflemen in two ranks on the wall and eight in one exposed rank in front. The usual six starting riflemen are split between the two layers. Use the **WALL** and **FRONT** markers (or keys 4–6 and 1–3) to recruit separately. The wall starts at level one and protects its occupants from 30% of ranged damage; upgrading its sections increases protection or adds continuous obstacle rows ahead of the front rank. The exposed front rank receives no breastwork protection.
+
+One forward emplacement accepts a Gatling gun; three positions in the rear courtyard accept artillery and rockets. All four guns are destructible. These weapons are optional, hypothetical additions rather than historical equipment at the battle.
 
 During a wave, **Evacuate** sends two available riflemen away from their posts to carry the six patients, one at a time, from hospital to storehouse. Each delivery earns 60 gold. They cannot fire or benefit from breastwork shelter while rescuing, and remain vulnerable to enemy attacks. Recall them at any time; they deliver a patient already being carried before returning. A patient carried by a party that takes a casualty is lost. Evacuation continues between waves, but a new party can only be sent during battle.
 

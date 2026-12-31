@@ -42,14 +42,14 @@
   const closePace = e => coreAssault() ? fortress.CORE_ADVANCE : pastFieldLine(e) ? 1 : (e.slowed ||= e.x <= slowFrom(e)) ? CLOSE_PACE : 1;
   // Obstacle rows bow out in an arc round the front of a machine-gun nest, so the wire never runs through it.
   const roundNests = (x,y) => {
-    const nests=scenario.camp||scenario.fort?camp.NESTS:scenario.ship?state.branches.filter(g=>g.x>walls.at(g.y)).map(g=>[g.x,g.y]):[];
+    const nests=scenario.camp||scenario.fort?camp.NESTS:scenario.mission?[mission.spots[0]]:scenario.ship?state.branches.filter(g=>g.x>walls.at(g.y)).map(g=>[g.x,g.y]):[];
     return nests.reduce((at,[nx,ny])=>{
       const radius=66*gunSize()+22*figureSize();
       return Math.max(at,nx+Math.sqrt(Math.max(0,radius**2-(y-ny)**2)));
     },x);
   };
   const beltX = (y,lane,row) => roundNests(BELT_FROM+SLOW_STEP-20
-    +(scenario.ship?shipLine(y)-640:lineLean(y,lane))+35,y)+(row-1)*SLOW_STEP;
+    +(scenario.ship?shipLine(y)-640:scenario.mission?mission.lineAt(y)-WORKS_AT+45*figureSize():lineLean(y,lane))+35,y)+(row-1)*SLOW_STEP;
   const RECRUIT_COST = 45, RECRUIT_CAP = 16, RECRUIT_SPEED = 90, REPLACE_COST = 40;
   // Attackers bring only light field guns and machine guns, and unlimber them as soon as they reach the field.
   // They fire as fast as the defenders' guns of the same pattern, for `supply` seconds, then run out of ammunition.
@@ -211,7 +211,7 @@
       countdown:0, clock:0, won:false, bugles:[], officer:newOfficer(), grenades:[], hero:null, heroUsed:false, guard:[], party:null, victory:null,
       counter:[], balloon:null, balloonWrecks:[], fires:{}
     };
-    for (let lane=0;lane<3;lane++) for (let i=0;i<STARTING_MEN;i++) enlist(lane);
+    for (let lane=0;lane<3;lane++) for (let i=0;i<STARTING_MEN;i++) enlist(lane,false,!!scenario.mission&&i===1);
     // The Jäger and the mission garrison have already prepared their first line.
     if (scenario.camp || scenario.mission) { state.works=[1,1,1]; state.cover=newCover(state.works); }
     for (const [spot,choice] of scenario.start||[]) mount(state.branches[spot],choice);
@@ -229,7 +229,7 @@
     for (const kind in setIn) setIn[kind]=air[kind]=0;
     craters.length=0;
     $("fallen-text").textContent = scenario.fallen;
-    canvas.setAttribute("aria-label",`${scenario.title} battlefield. Press 1, 2 or 3 to recruit to a lane${scenario.fort?", or 4, 5 or 6 to man its rampart":""}. Hover or tap a gun position to choose a weapon, and point at enemies to fire.`);
+    canvas.setAttribute("aria-label",`${scenario.title} battlefield. Press 1, 2 or 3 to recruit to a lane${scenario.fort||scenario.mission?", or 4, 5 or 6 to man its rampart":""}. Hover or tap a gun position to choose a weapon, and point at enemies to fire.`);
     message("");
     sync();
   }
@@ -239,6 +239,7 @@
     companyCap:scenario.companyCap||RECRUIT_CAP, commanderReload:scenario.commanderReload,
     commandersPerWave:scenario.commandersPerWave, finalAssault:scenario.finalAssault,
     hospital:scenario.mission?{patients:mission.PATIENTS,fireInterval:mission.FIRE_INTERVAL,extinguishCost:mission.EXTINGUISH_COST,rescueReward:mission.REWARD}:undefined,
+    missionDefense:scenario.mission?{frontCap:scenario.companyCap,wallCap:scenario.companyCap,wallRanks:2,frontRangedProtection:0,wallProtectionByLevel:works.levels.map(level=>1-level.shelter),frontGatlingPositions:1,rearArtilleryPositions:mission.spots.length-1}:undefined,
     foredeckSnipers:scenario.foredeckSnipers?{waves:scenario.foredeckSnipers,rounds:SNIPER.rounds,hitChance:SNIPER.odds,reload:SNIPER.wait}:undefined,
     special:{...scenario.special,cooldown:SPECIAL_COOLDOWN}, healing:{song:"anthem",hpPerSecondPerBandLevel:1.2,automaticRecovery:false},
     fort:scenario.fort?{cupola:{...fortress.CUPOLA},bertha:{hp:fortress.BERTHA.hp,hpPerWave:fortress.BERTHA.perWave,damage:fortress.BERTHA.damage,reload:fortress.BERTHA.spec.reload,escort:fortress.BERTHA.escort,stop:PIECES.bertha.stop},
@@ -423,8 +424,8 @@
     if (embedded()) { branch.hp=branch.maxHp=weapons[choice].splash ? DECK_GUN.great : DECK_GUN.hp; branch.seed=choice; }
   }
   // The firing line takes machine guns; the rear positions take artillery.
-  const frontGun = index => scenario.ship ? state.branches[index].x>walls.at(state.branches[index].y) : index<camp.NESTS.length;
-  const fits=(index,choice)=>!(scenario.ship||scenario.camp||scenario.fort) || (weapons[choice].mechanic==="bullets")===frontGun(index);
+  const frontGun = index => scenario.mission ? index===0 : scenario.ship ? state.branches[index].x>walls.at(state.branches[index].y) : index<camp.NESTS.length;
+  const fits=(index,choice)=>!(scenario.ship||scenario.camp||scenario.fort||scenario.mission) || (weapons[choice].mechanic==="bullets")===frontGun(index);
   function build(index, choice) {
     const w=weapons[choice], branch=state.branches[index];
     if (!fits(index,choice)) { message("That weapon does not fit this position."); return; }
@@ -436,7 +437,7 @@
     sound("build"); sync();
   }
   // Aboard ship, and on the Morhange heights, the guns are part of the field: they can be hit and lost.
-  const embedded = () => scenario.ship || scenario.camp || scenario.fort;
+  const embedded = () => scenario.ship || scenario.camp || scenario.fort || scenario.mission;
   const deckGuns = () => embedded() ? state.branches.filter(b=>b.weapon!==null&&b.hp>0) : [];
   // Guns up on the stern or back in the camp, behind the wall, can't be rushed with a blade.
   const fortressGun = gun => scenario.fort && state.branches.indexOf(gun)>=camp.NESTS.length;
@@ -489,8 +490,9 @@
   const companyCap = () => scenario.companyCap||RECRUIT_CAP;
   const company = (lane,rampart=false) => state.soldiers.filter(s=>s.lane===lane&&!!s.rampart===rampart);
   // Liège's field-company buttons sit in the ditch, clear of the rampart garrison.
-  const recruitSpots = () => scenario.fort ? RECRUIT_SPOTS.map(({y})=>({x:556,y})) : RECRUIT_SPOTS;
-  const rampartSpot = lane => ({x:322, y:LANES[lane]-8});
+  const recruitSpots = () => scenario.mission ? LANES.map(y=>({x:mission.lineAt(y)+120,y:y-8})) : scenario.fort ? RECRUIT_SPOTS.map(({y})=>({x:556,y})) : RECRUIT_SPOTS;
+  const worksSpots = () => scenario.mission ? LANES.map(y=>({x:mission.lineAt(y)+200,y:y-8})) : WORKS_SPOTS;
+  const rampartSpot = lane => ({x:scenario.mission?mission.lineAt(LANES[lane])-150:322, y:LANES[lane]-8});
   function recruit(lane,rampart=false) {
     if (state.phase==="defeat") return;
     const missing=companyCap()-company(lane,rampart).length, name=`${laneNames[lane]} ${rampart?"rampart garrison":"company"}`;
@@ -508,7 +510,10 @@
   function enlist(lane,walking=false,rampart=false) {
     const men=company(lane,rampart), cap=companyCap();
     let file, row=0;
-    if (rampart) file=fortress.ORDER.find(file=>!men.some(s=>s.file===file));
+    if (rampart) {
+      file=(scenario.mission?mission.ORDER:fortress.ORDER).find(file=>!men.some(s=>s.file===file));
+      if (scenario.mission) row=Math.floor(file/4);
+    } else if (scenario.mission) file=mission.ORDER.find(file=>!men.some(s=>s.file===file));
     else {
       // Liège has four files; Miyako spreads five across the ship's available frontage.
       const files=scenario.fort?[4,5,3,6]:scenario.ship?[0,3,5,8,11]:FILES.slice(0,cap/2);
@@ -766,6 +771,7 @@
   function shelter(d) {
     if (inFort(d)) return fortress.SHELTER;
     if (d.sortie||d.arrival||d.post||d.rescue) return 1;
+    if (scenario.mission && d.weapon===undefined && !d.kind && !d.rampart) return 1;
     // Guns in the camp stand beyond the shelter of the works.
     const lane=d.lane??(d.weapon===undefined?nearestLane(d.y):scenario.camp&&d.x<=walls.at(d.y)?-1:emplacementLane(d));
     return state.cover[lane]>0 ? works.levels[state.works[lane]].shelter : 1;
@@ -962,6 +968,7 @@
   }
   // Two ranks in each lane: the front one kneels, the second stands and fires over it.
   function soldierSlot(s) {
+    if (scenario.mission) return mission.slot(s);
     if (s.rampart) return fortress.slot(s);
     const across=s.file-(scenario.fort?4.5:5.5);
     if (scenario.ship) {
@@ -1741,7 +1748,7 @@
       updateMusic(); if (popup) renderPopup();
     }
     // When a front-rank man falls, the man behind steps up and kneels in his place.
-    for (const s of state.soldiers) if (s.row===1 && !state.soldiers.some(o=>o.lane===s.lane&&!o.rampart&&o.file===s.file&&o.row===0)) { s.row=0; s.advance=s.arrival?0:STEP_UP; }
+    for (const s of state.soldiers) if (!s.rampart && s.row===1 && !state.soldiers.some(o=>o.lane===s.lane&&!o.rampart&&o.file===s.file&&o.row===0)) { s.row=0; s.advance=s.arrival?0:STEP_UP; }
     state.enemies=state.enemies.filter(e=>e.hp>0);
     if(state.health<=0 || scenario.fort && state.cupolas.every(c=>c.hp<=0)) storming();
   }
@@ -2329,14 +2336,14 @@
       // A wider company needs more pieces in its line.
       const [pieces,stakes]=GROUND.handset?[17,11]:[11,7];
       const half=(LANES[1]-LANES[0])/2;
-      const frontage=scenario.ship ? {from:index?(LANES[index-1]+lane)/2:lane-half*.9,
+      const frontage=scenario.mission ? mission.frontage(index) : scenario.ship ? {from:index?(LANES[index-1]+lane)/2:lane-half*.9,
         to:index<2?(lane+LANES[index+1])/2:Math.min(660,lane+half*.7)} : null;
       let wall=[];
-      if (level && scenario.ship) {
+      if (level && (scenario.ship||scenario.mission)) {
         const {from,to}=frontage;
         const count=Math.ceil((to-from)/13);
         wall=Array.from({length:count},(_,i)=>({i,y:from+(i+.5)*(to-from)/count}))
-          .filter(({y})=>!posts.some(g=>Math.abs(g.y-y)<34)).map(({i,y})=>behind(piece(index,i,count,shipLine(y)+WORKS_AT-640,y)));
+          .filter(({y})=>!posts.some(g=>Math.abs(g.y-y)<34)).map(({i,y})=>behind(piece(index,i,count,scenario.mission?mission.lineAt(y):shipLine(y)+WORKS_AT-640,y)));
       } else if (level) wall=Array.from({length:pieces},(_,i)=>{
         const across=-6+i*12/(pieces-1), y=lane+across*GROUND.step;
         return !posts.some(g=>Math.abs(g.y-y)<34) && behind(piece(index,i,pieces,WORKS_AT+lineLean(y,index),y));
@@ -2392,7 +2399,7 @@
     const hover=state.hover, cap=companyCap();
     const recruiting=(spot,lane,rampart)=>{
       const count=company(lane,rampart).length, hot=hover?.kind===(rampart?"rampart":"lane")&&hover.index===lane;
-      drawPlus(spot.x,spot.y,`${rampart?"RAMPART ":""}${count}/${cap}`,{hot,off:count>=cap||state.gold<RECRUIT_COST});
+      drawPlus(spot.x,spot.y,`${rampart?(scenario.mission?"WALL ":"RAMPART "):scenario.mission?"FRONT ":""}${count}/${cap}`,{hot,off:count>=cap||state.gold<RECRUIT_COST});
       if(hot) {
         // A card showing who will be recruited.
         const x=spot.x+24, y=spot.y-70;
@@ -2403,8 +2410,8 @@
       }
     };
     recruitSpots().forEach((spot,lane)=>recruiting(spot,lane,false));
-    if (scenario.fort) LANES.forEach((y,lane)=>recruiting(rampartSpot(lane),lane,true));
-    WORKS_SPOTS.forEach((spot,lane)=>{
+    if (scenario.fort||scenario.mission) LANES.forEach((y,lane)=>recruiting(rampartSpot(lane),lane,true));
+    worksSpots().forEach((spot,lane)=>{
       const level=state.works[lane], next=works.upgrade(scenario.id,level), hot=hover?.kind==="works"&&hover.index===lane;
       if(next) drawPlus(spot.x,spot.y,level?`WORKS ${"★".repeat(level)}`:"WORKS",{hot,off:state.gold<next.cost});
     });
@@ -2550,16 +2557,16 @@
     return {x:(event.clientX-rect.left)*W/rect.width,y:(event.clientY-rect.top)*H/rect.height};
   }
   // One small menu on the battlefield serves the gun positions, the works and the band.
-  const bandMarker = () => scenario.fort?{x:322, y:(LANES[1]+LANES[2])/2+(state.band.level?spread(57):0)}
+  const bandMarker = () => scenario.mission?{x:270,y:LANES[1]+70}:scenario.fort?{x:322, y:(LANES[1]+LANES[2])/2+(state.band.level?spread(57):0)}
     : state.band.level?{x:545,y:LANES[1]+spread(57)}:{x:558,y:LANES[1]+1};
   // Between waves the bandsmen themselves open the menu too; in battle they must not get in the way of aiming.
   const onBand = (p,reach) => distance(p,bandMarker())<reach || state.phase==="prep"&&[...state.band.men,state.hero,...state.guard].filter(Boolean).some(m=>Math.hypot(p.x-m.x,p.y-(m.y-20))<18);
   function targetAt(p, reach) {
     const lane=recruitSpots().findIndex(spot=>distance(p,spot)<reach*.8);
     if (lane>=0) return {kind:"lane", index:lane};
-    const rampart=scenario.fort ? LANES.findIndex((y,lane)=>distance(p,rampartSpot(lane))<reach*.8) : -1;
+    const rampart=scenario.fort||scenario.mission ? LANES.findIndex((y,lane)=>distance(p,rampartSpot(lane))<reach*.8) : -1;
     if (rampart>=0) return {kind:"rampart", index:rampart};
-    const front=WORKS_SPOTS.findIndex((spot,i)=>state.works[i]<works.levels.length-1 && distance(p,spot)<reach*.8);
+    const front=worksSpots().findIndex((spot,i)=>state.works[i]<works.levels.length-1 && distance(p,spot)<reach*.8);
     if (front>=0) return {kind:"works", index:front};
     let index=-1, closest=reach;
     state.branches.forEach((b,i)=>{const d=Math.hypot(p.x-b.x,p.y-(b.y-10));if(d<closest){closest=d;index=i;}});
@@ -2584,7 +2591,7 @@
   function popupContent() {
     if (popup.kind==="branch") {
       const b=state.branches[popup.index];
-      const heading=!(scenario.ship||scenario.camp||scenario.fort)?"CHOOSE A WEAPON":frontGun(popup.index)?(scenario.ship?"GATLING POSITION":"MACHINE-GUN NEST"):scenario.ship?"STERN ARTILLERY":scenario.fort?"FORTRESS GUN · INDESTRUCTIBLE":"ARTILLERY PIT";
+      const heading=!(scenario.ship||scenario.camp||scenario.fort||scenario.mission)?"CHOOSE A WEAPON":frontGun(popup.index)?(scenario.ship||scenario.mission?"GATLING POSITION":"MACHINE-GUN NEST"):scenario.ship?"STERN ARTILLERY":scenario.mission?"REAR ARTILLERY":scenario.fort?"FORTRESS GUN · INDESTRUCTIBLE":"ARTILLERY PIT";
       return [`${scenario.spot} ${String(popup.index+1).padStart(2,"0")}`, heading, weapons.map((w,i)=>{
         if (!fits(popup.index,i)) return "";
         const unlocked=state.wave>=w.wave, equipped=b.weapon===i, repair=equipped&&damaged(b);
@@ -2622,7 +2629,7 @@
     const [title,subtitle,buttons]=popupContent();
     branchMenu.innerHTML=`<div class="branch-menu-title"><span>${title}</span><span>${subtitle}</span></div><div class="branch-menu-grid">${buttons}</div>`;
     branchMenu.classList.remove("hidden");
-    const anchor=popup.kind==="branch"?state.branches[popup.index]:popup.kind==="band"?bandMarker():WORKS_SPOTS[popup.index];
+    const anchor=popup.kind==="branch"?state.branches[popup.index]:popup.kind==="band"?bandMarker():worksSpots()[popup.index];
     const field=canvas.getBoundingClientRect(), frame=canvas.parentElement.getBoundingClientRect();
     const scale=field.width/W, left=field.left-frame.left+anchor.x*scale, top=field.top-frame.top+anchor.y*scale;
     const width=branchMenu.offsetWidth, height=branchMenu.offsetHeight;
@@ -2701,7 +2708,7 @@
     if(paused)return;
     if(e.key===" "&&state.phase==="battle"){e.preventDefault();if(!e.repeat)useSpecial();}
     if("123".includes(e.key)&&e.key&&!e.repeat) recruit(Number(e.key)-1);
-    if(scenario.fort&&"456".includes(e.key)&&e.key&&!e.repeat) recruit(Number(e.key)-4,true);
+    if((scenario.fort||scenario.mission)&&"456".includes(e.key)&&e.key&&!e.repeat) recruit(Number(e.key)-4,true);
     if(e.key==="Escape")closePopup();
   });
   window.HometreeGame={

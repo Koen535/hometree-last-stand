@@ -213,9 +213,9 @@ window.HometreeScenarios = (() => {
     },
     {
       id:"rorke", title:"Rorke's Drift", place:"Natal, South Africa", year:"January 1879", at:[48,-27],
-      blurb:"Hold the mission station behind mealie bags and biscuit boxes. Send two riflemen to carry patients from the hospital to the storehouse, while Zulu veterans and torchbearers press the barricades. This extended defense includes hypothetical support weapons.",
+      blurb:"Hold the mission station with an exposed forward rank and two ranks on a continuous mealie-bag barricade. Send two riflemen to carry patients from the hospital to the storehouse as Zulu veterans and torchbearers attack. The support weapons are hypothetical.",
       hold:"The mission station", fallen:"The barricades are overrun and the storehouse burns.", spot:"BASTION", troops:"Redcoats",
-      theme:"natal", mission:true, defender:"colonial", enemy:"zulu", cavalry:false, gold:300, rifle:rifles.martini, tunes:tunes.britain, flagAt:[298,window.HometreeGround.lanes[1]-75],
+      theme:"natal", mission:true, companyCap:8, defender:"colonial", enemy:"zulu", cavalry:false, gold:300, rifle:rifles.martini, tunes:tunes.britain, flagAt:[298,window.HometreeGround.lanes[1]-75],
       deck:["line", "impi", "horns", "great", "grenadier", "banzai"],
       names:{impi:"Impi rush", horns:"Horns of the buffalo", line:"Chest of the buffalo", great:"Great war charge", grenadier:"Veteran regiments", banzai:"Young regiments' dash"},
       modifiers:["night", "marksmen", "veterans", "march"],
@@ -228,7 +228,7 @@ window.HometreeScenarios = (() => {
       spots:window.HometreeRorke.spots,
       special:{name:"Volley fire", kind:"rapid"},
       commander:"induna",
-      finalAssault:{strength:.9, extraSurgeDelay:3},
+      finalAssault:{strength:.8, extraSurgeDelay:3},
       champion:{name:"Prince Dabulamanzi", title:"Commander of the impi", army:"zulu", hp:8000, mounted:false,
         look:{sash:"#d59b35"}}
     },
@@ -628,7 +628,7 @@ window.HometreeScenarios = (() => {
   // Strong arsenals face more men with weaker guns; weak or early ones get some help.
   const difficulty = {
     hometree:[.9, 1.05], alamo:[1.1, .8], sevastopol:[1.2, .75], gettysburg:[1.1, .8], bighorn:[.9, 1.05],
-    gravelotte:[1.4, .6], pleven:[1.2, .78], rorke:[.95, .95], khartoum:[.88, 1.18], saragarhi:[.84, 1.12],
+    gravelotte:[1.4, .6], pleven:[1.2, .78], rorke:[1.1, .8], khartoum:[.88, 1.18], saragarhi:[.84, 1.12],
     baler:[1, .95], paardenberg:[.95, .97], peking:[.76, 1.32], portarthur:[1.16, .8], mons:[.72, 1.4],
     liege:[.9, .9], tsingtao:[.96, 1.02], elherri:[.76, 1.32], tannenberg:[.9, 1.05], morhange:[.86, 1.04], miyako:[1, 1]
   };

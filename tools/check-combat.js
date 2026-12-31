@@ -20,7 +20,7 @@
     bossSpecial, damageEnemy, updateProjectiles, update, togglePause, scenarios,
     rescuePatients, extinguishHospital, firebrandAttack, updateHospital, attackingClass, muster,
     throwBombs, flyGrenade, rowsIn, slowFrom, beltX, coverActors, soft, harm, shelter,
-    recruit, lobBertha, fireCupolas,
+    recruit, recruitSpots, rampartSpot, worksSpots, targetAt, lobBertha, fireCupolas,
     win, holdOn, hireBand, updateMusic, setIn, summon, startWave,
     enemyShot, fireGun, shoot, shellLands, hurt, batter, damageFort, useSpecial, updateSupport, phone,
     get state(){return state;}
@@ -47,6 +47,78 @@
     const test = (name, run) => { api.load("morhange"); win.HometreeGame.pause(false); api.state.sound=false; run(); passed.push(name); };
     const lanes = win.HometreeGround.lanes;
     const line = () => api.state.soldiers.map(d => ({d, pos:api.positionOf(d)}));
+    test("Rorke mans an exposed front rank and two separate wall ranks", () => {
+      api.load("rorke"); const s=api.state, mission=win.HometreeRorke;
+      check(s.soldiers.length===6&&lanes.every((_,lane)=>s.soldiers.filter(d=>d.lane===lane&&!d.rampart).length===1&&s.soldiers.filter(d=>d.lane===lane&&d.rampart).length===1),"The six starting men do not hold both layers.");
+      s.gold=10000;
+      for(let lane=0;lane<3;lane++){api.recruit(lane);api.recruit(lane,true);}
+      for(let lane=0;lane<3;lane++) {
+        const front=s.soldiers.filter(d=>d.lane===lane&&!d.rampart), wall=s.soldiers.filter(d=>d.lane===lane&&d.rampart);
+        check(front.length===8&&wall.length===8&&wall.filter(d=>d.row===0).length===4&&wall.filter(d=>d.row===1).length===4,"A layer did not fill its intended ranks.");
+        for(const d of [...front,...wall]) {
+          d.arrival=null; const pos=api.positionOf(d), offset=pos.x-mission.lineAt(pos.y);
+          check(d.rampart?offset<=-28&&offset>=-88:offset===65,"A rifleman is on the wrong side of the barricade.");
+          check(api.shelter(d)===(d.rampart ? .7 : 1),"The exposed front or the sheltered wall has incorrect protection.");
+        }
+      }
+      const rear=s.soldiers.find(d=>d.rampart&&d.row===1); s.enemies=[]; api.updateEnemies(.01);
+      check(rear.row===1,"The second wall rank was incorrectly promoted to the first.");
+      const all=[...s.soldiers];
+      for(const soldier of [all.find(d=>!d.rampart),all.find(d=>d.rampart&&d.row===0),rear]) {
+        const pos=api.positionOf(soldier); s.soldiers=[soldier]; s.officer=null; s.enemies=[]; s.projectiles=[]; soldier.reload=0;
+        api.addEnemy(1,"infantry",soldier.lane,false,pos.x+250,pos.y); api.updateSoldiers(.01);
+        check(s.projectiles.some(p=>p.source==="Riflemen"),"A firing rank cannot target an attacker.");
+      }
+      s.soldiers=all;
+      const victims=[s.soldiers.find(d=>!d.rampart),s.soldiers.find(d=>d.rampart)];
+      for(const victim of victims) {
+        const pos=api.positionOf(victim);
+        s.soldiers=[victim]; s.officer=null; s.enemies=[];
+        api.addEnemy(1,"infantry",victim.lane,false,pos.x+52*win.HometreeGround.figure-4,pos.y);
+        s.enemies[0].attack=0; const hp=victim.hp; api.updateEnemies(.01);
+        check(victim.hp<hp,`${victim.rampart?"Wall":"Front"} riflemen could not be attacked.`);
+      }
+    });
+    test("Rorke's joined barricade and obstacle rows have no lane seams", () => {
+      api.load("rorke"); const s=api.state, mission=win.HometreeRorke, recorded=[], works=win.HometreeWorks, paint=works.drawParapet;
+      s.works=[2,2,2]; s.cover=[1500,1500,1500];
+      works.drawParapet=(c,id,level,x,y)=>recorded.push({x,y});
+      try { for(const actor of api.coverActors()) actor.draw(); } finally { works.drawParapet=paint; }
+      const nest=mission.spots[0], edge=y=>recorded.filter(p=>Math.abs(p.y-y)<9&&Math.abs(p.x-mission.lineAt(p.y))<12).length;
+      for(let y=mission.frontage(0).from+5;y<mission.frontage(2).to-5;y+=4)
+        if(Math.abs(y-nest[1])>55) check(edge(y)>0,`Barricade has a gap at y=${y}.`);
+      for(const boundary of [mission.frontage(0).to,mission.frontage(1).to]) {
+        if(Math.abs(boundary-nest[1])>55) check(edge(boundary-3)>0&&edge(boundary+3)>0,"Barricade breaks at a company boundary.");
+        check(Math.abs(mission.frontage(boundary===mission.frontage(0).to?1:2).from-boundary)<.001,"Company frontages do not meet.");
+      }
+      const [x,y]=nest;
+      check(recorded.some(p=>p.x>x+25&&Math.abs(p.y-y)<40),"The Gatling nest does not join the barricade around its front.");
+      s.works=[5,5,5];
+      for(let lane=0;lane<3;lane++)for(const y of [mission.frontage(lane).from+8,mission.frontage(lane).to-8]) {
+        const a=api.beltX(y,lane,1),b=api.beltX(y,lane,2),c=api.beltX(y,lane,3);
+        check(a-mission.lineAt(y)-65>=20*win.HometreeGround.figure&&Math.abs(b-a-90)<.001&&Math.abs(c-b-90)<.001,"An obstacle row crosses a forward rank or diverges from the continuous line.");
+      }
+    });
+    test("Rorke has one forward Gatling position and rear artillery positions", () => {
+      api.load("rorke"); const s=api.state, scenario=api.scenarios.find(c=>c.id==="rorke"), mission=win.HometreeRorke;
+      check(s.branches.length===4&&s.branches[0].x>mission.lineAt(s.branches[0].y),"The single Gatling position is not at the front.");
+      for(let index=0;index<s.branches.length;index++)for(let choice=0;choice<scenario.arms.length;choice++)
+        check(api.fits(index,choice)===(index===0?scenario.arms[choice].mechanic==="bullets":scenario.arms[choice].mechanic!=="bullets"),"A weapon is allowed in the wrong position.");
+      check(s.branches.slice(1).every(g=>g.x<mission.lineAt(g.y)-150),"Artillery is not behind the barricade.");
+      for(const [index,b] of s.branches.entries()) {
+        const hit=api.targetAt({x:b.x,y:b.y-10},45);
+        check(hit?.kind==="branch"&&hit.index===index,`Gun position ${index} cannot be selected by touch.`);
+      }
+      for(let lane=0;lane<3;lane++)for(const [kind,pos] of [["lane",api.recruitSpots()[lane]],["rampart",api.rampartSpot(lane)],["works",api.worksSpots()[lane]]]) {
+        const hit=api.targetAt(pos,45);
+        check(hit?.kind===kind&&hit.index===lane,`${kind} control ${lane} is obstructed.`);
+      }
+      s.wave=6; s.gold=5000; api.build(0,2); api.build(1,0);
+      check(s.branches[0].weapon===2&&s.branches[1].weapon===0&&s.branches.every(g=>g.weapon===null||g.hp>0),"The Gatling or artillery could not be built as a destructible gun.");
+      api.openPopup({kind:"branch",index:0}); check(api.popupContent()[1]==="GATLING POSITION","The front gun menu is mislabeled.");
+      api.openPopup({kind:"branch",index:1}); check(api.popupContent()[1]==="REAR ARTILLERY","The rear gun menu is mislabeled.");
+      api.load("morhange"); check(api.state.branches.length!==4||!api.scenarios.find(c=>c.id==="morhange").mission,"Rorke gun restrictions leaked into another scenario.");
+    });
     test("Rorke evacuates patients only during battle and recalls a carrying party safely", () => {
       api.load("rorke"); const s=api.state, h=s.hospital, mission=win.HometreeRorke, gold=s.gold;
       const count=()=>h.patients+h.saved+h.lost+(h.party?.carrying?1:0);
@@ -121,7 +193,7 @@
       api.startWave(); s.enemies=[]; api.addEnemy(1,"infantry",0,false,1000,lanes[0]);
       const e=s.enemies[0]; e.firebrand=true; api.damageEnemy(e,10,"bullet",1,"Riflemen"); api.clearWave();
       const saved=JSON.parse(win.localStorage.getItem("last-stand-reports")).at(-1);
-      check(saved.balance.hospital.patients===6&&saved.detail[0].hospital.patients===6&&saved.summary.enemyClasses.firebrand.damageTaken>0,"Hospital settings or torchbearer damage were missing from the report.");
+      check(saved.balance.hospital.patients===6&&saved.balance.missionDefense.wallRanks===2&&saved.balance.missionDefense.frontGatlingPositions===1&&saved.detail[0].hospital.patients===6&&saved.summary.enemyClasses.firebrand.damageTaken>0,"Hospital, defensive layout or torchbearer damage were missing from the report.");
       api.load("morhange");
       check(!api.state.hospital&&win.document.getElementById("hospital-panel").classList.contains("hidden"),"Hospital controls leaked into another scenario.");
       check(!win.HometreeAttacks.plan(5,null,api.scenarios.find(c=>c.id==="morhange")).roster.some(e=>e.firebrand),"Torchbearers leaked into another battle.");
@@ -971,7 +1043,7 @@
       for(const scenario of api.scenarios) {
         api.load(scenario.id); api.state.works=[5,5,5];
         for(let lane=0;lane<3;lane++)for(const offset of [-24,0,24]) {
-          const y=lanes[lane]+offset, wall=712+(scenario.ship?(y-lanes[1])*.15:offset*3.4/win.HometreeGround.step);
+          const y=lanes[lane]+offset, wall=scenario.mission?win.HometreeRorke.lineAt(y):712+(scenario.ship?(y-lanes[1])*.15:offset*3.4/win.HometreeGround.step);
           const first=api.beltX(y,lane,1), second=api.beltX(y,lane,2), third=api.beltX(y,lane,3);
           check(first-wall>=60&&Math.abs(second-first-90)<.001&&Math.abs(third-second-90)<.001,`${scenario.id} obstacle rows do not follow their defensive line.`);
           check(Math.abs(api.slowFrom({y,type:"infantry"})-third-20)<.001,`${scenario.id} obstacle slowing differs from its contour.`);

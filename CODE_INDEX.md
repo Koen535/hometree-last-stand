@@ -22,7 +22,7 @@ there is no package manifest or bundled build.
 | [maps.js](src/maps.js) | Terrain, sky, weather lighting and cached scenery. `liegeField` adds small decorative vegetation; `paintSky`, `scenery`, `ambient`, `hour`. |
 | [walls.js](src/walls.js) | Fort wall shape, collision boundary and ruin slices. `at`, `slices`. |
 | [liege.js](src/liege.js) | Liège layered fort: cupola/Bertha tuning (`CUPOLA`, `BERTHA`), concrete resistance and empty-fort advance (`SHELTER`, `CORE_FIRE`, `CORE_ADVANCE`), positions (`CUPOLAS`, `CORE_EDGE`, `FIELD_LINE`, `spots`, rampart `slot`), fort artwork (`paint`, `core`, `parapet`, `cupola`). |
-| [rorke.js](src/rorke.js) | Rorke's Drift mission-station geometry, gun `spots`, hospital constants, building artwork, `flames` and `torch`. Evacuation and combat live in `game.js`. |
+| [rorke.js](src/rorke.js) | Rorke's Drift station, continuous `lineAt` / `frontage`, layered rifle `slot` / `ORDER`, four gun `spots`, hospital constants, raised wall and building artwork, `flames` and `torch`. Combat lives in `game.js`. |
 | [works.js](src/works.js) | Upgrade prices, breastwork health/shelter and obstacle artwork. `levels` (~9), `upgrade`, `drawParapet`, `drawBelt`. |
 | [camp.js](src/camp.js) | Morhange hill/camp geometry, gun pits, nests, animated horses and balloon artwork. `NESTS` (~13), `PITS` (~14), `HORSES` (~17), `balloon`, `mark`, `STATION` (~226). |
 | [ship.js](src/ship.js) | Miyako Bay deck, raised foredeck/stern, water and ship scenery. `scenery` (~169), `HEIGHT`, `RAIL`. Boarding rules live in `game.js`. |
@@ -56,8 +56,15 @@ All locations in this table refer to [game.js](src/game.js).
 
 ## Cross-module traces
 
-- **Rorke's Drift:** `scenario.mission` selects the station artwork and six gun spots in
-  `rorke.js`, first-level starting breastworks, and the hospital panel. `attacks.plan`
+- **Rorke's Drift:** `scenario.mission` selects the raised station barricade, continuous
+  `lineAt` / `frontage` and layered `slot` geometry in `rorke.js`. Each company has an
+  exposed eight-man front rank and two sheltered wall ranks of four; the opening six
+  riflemen are split between layers. `recruit` / `rampartSpot` and keys 1–6 choose the
+  layer; `shelter` gives wall occupants the purchased protection but not the front rank.
+  `coverActors` joins the breastworks across company boundaries and around the single
+  forward Gatling nest; `beltX` follows the same contour ahead of the exposed soldiers.
+  `frontGun` / `fits` reserve that destructible nest for Gatling fire and the three rear
+  destructible positions for artillery. The initial wall is level one. `attacks.plan`
   adds a torchbearer to each surge and converts some warriors to armored veterans.
   `firebrandAttack` telegraphs a thrown torch; `updateHospital` advances its flight,
   persistent fire, patient losses and the two-soldier evacuation party. A last airborne
