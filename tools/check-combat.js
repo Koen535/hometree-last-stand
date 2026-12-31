@@ -747,6 +747,51 @@
       }
       check(s.branches.length===5&&s.cupolas.length===3,"Liège lacks its two Maxim nests, three fortress guns or cupolas.");
     });
+    test("Liège's mid-game assaults are smaller than in the reported battle", () => {
+      const scenario=api.scenarios.find(s=>s.id==="liege"), plan=win.HometreeAttacks.plan;
+      for (const [wave,ratio] of [[6,.85],[8,.8]]) {
+        const now=plan(wave,null,scenario).roster.length, before=plan(wave,null,{...scenario,strength:1.2}).roster.length;
+        check(now<before*ratio&&now>before*.65,`Wave ${wave} was not meaningfully rebalanced: ${now} vs ${before}.`);
+      }
+    });
+    test("Liège's concrete protects everyone inside, including moving garrison and fortress guns", () => {
+      api.load("liege"); const s=api.state;
+      api.enlist(0,true,true); const rampart=s.soldiers.at(-1), field=s.soldiers[0];
+      s.gold=5000; api.deployHero(); api.callGuard(); api.hireBand(); api.mount(s.branches[2],0);
+      for (const d of [rampart,s.hero,...s.guard,...s.band.men,s.branches[2]]) {
+        check(Math.abs(api.shelter(d)-.2)<1e-9,"A defender inside the fort did not receive 80% protection.");
+      }
+      check(api.shelter(field)===1&&api.shelter(s.branches[0])===1,"The open field line inherited the fort's protection.");
+      rampart.sortie=1; check(api.shelter(rampart)===1,"A soldier charging out kept concrete cover.");
+      rampart.sortie=0; rampart.arrival={x:800,y:lanes[0]};
+      check(api.shelter(rampart)===1,"An exposed recruit kept concrete cover.");
+    });
+    test("Liège's rampart takes 20% of rifle, artillery and sniper hits without protecting exposed soldiers", () => {
+      api.load("liege"); const s=api.state; api.enlist(1,false,true);
+      const rampart=s.soldiers.at(-1), field=s.soldiers.find(d=>d.lane===1&&!d.rampart);
+      s.soldiers=[rampart,field]; s.officer=null;
+      const shoot=(d,kill=false)=>{
+        const p=api.positionOf(d), size=win.HometreeGround.figure;
+        s.projectiles=[{x:p.x+25,y:p.y-22*size,px:p.x+25,py:p.y-22*size,vx:-1000,vy:0,kind:"rifle",hostile:true,mark:d,damage:100,kill,ground:p.y,life:1,travel:0,source:"test",enemyClass:"infantry",volley:Math.random(),floor:p.y+50}];
+        api.updateProjectiles(.05);
+      };
+      shoot(rampart); check(Math.abs(rampart.hp-74)<1e-6,"A rifle hit did not apply 80% concrete protection.");
+      rampart.hp=90; const at=api.positionOf(rampart);
+      api.shellLands({damage:100,splash:20,works:false,source:"test",enemyClass:"fieldArtillery"},at);
+      check(Math.abs(rampart.hp-74)<1e-6,"An artillery hit did not apply 80% concrete protection.");
+      rampart.hp=90; shoot(rampart,true); check(Math.abs(rampart.hp-72)<1e-6,"A sniper bypassed the fort's protection.");
+      shoot(field,true); check(field.hp===0,"An exposed soldier was protected from a sniper.");
+    });
+    test("Liège's concrete core resists enemy fire but remains vulnerable to melee", () => {
+      api.load("liege"); const s=api.state; s.soldiers=[]; s.officer=null;
+      api.shellLands({damage:100,splash:20,works:true,lane:1,siege:1,source:"test",enemyClass:"fieldArtillery"},{x:125,y:lanes[1]});
+      check(Math.abs(s.health-84)<1e-6,"Ranged fire did not meet 80% concrete resistance.");
+      api.damageFort(10,"test","infantry");
+      check(Math.abs(s.health-74)<1e-6,"Concrete resistance incorrectly reduced melee damage.");
+      api.load("hometree"); const other=api.state; other.soldiers=[]; other.officer=null;
+      api.shellLands({damage:100,splash:20,works:true,lane:1,siege:1,source:"test",enemyClass:"fieldArtillery"},{x:125,y:lanes[1]});
+      check(Math.abs(other.health-20)<1e-6,"Liège's core resistance affected another scenario.");
+    });
     test("Liège cupolas fire at the aim and cannot be repaired", () => {
       api.load("liege"); const s=api.state;
       s.cupolas[1].hp=700;

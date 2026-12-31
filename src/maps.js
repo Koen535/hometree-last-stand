@@ -91,6 +91,21 @@ window.HometreeMaps = (() => {
     }
   };
 
+  function liegeField(c, theme) {
+    const bushes=[[844,311],[1012,346],[1250,313],[1515,333],[1730,303],
+      [914,405],[1135,393],[1392,429],[1648,410],[1020,493],[1285,512],
+      [1518,478],[1752,530],[858,592],[1120,626],[1402,607],[1655,634]];
+    for (let i=0;i<bushes.length;i++) {
+      const [x,y]=bushes[i], s=i%3===0?1.15:.85;
+      oval(c,"#465b3944",x+3,y+3,18*s,5*s);
+      oval(c,theme.trees[0],x-8*s,y-3*s,9*s,7*s);
+      oval(c,theme.trees[0],x+6*s,y-4*s,10*s,8*s);
+      oval(c,theme.trees[1],x,y-8*s,10*s,8*s);
+    }
+    for (const [x,y,h] of [[1090,325,27],[1460,369,32],[1720,465,25],[1210,577,29],[1560,571,26]])
+      trees.poplar(c,theme.trees[0],x,y,h);
+  }
+
   function warship(c, x, y, s) {
     shape(c, "#56626a", [x - 70*s, y - 9*s, x + 62*s, y - 9*s, x + 78*s, y - 14*s, x + 62*s, y, x - 66*s, y]);
     box(c, "#69767e", x - 34*s, y - 20*s, 62*s, 11*s);
@@ -644,6 +659,7 @@ window.HometreeMaps = (() => {
     }
     c.fillStyle = "#f7f3e0"; c.font = "italic 15px Georgia"; c.fillText(theme.note, 1500, 423);
     c.restore();
+    if (scenario.fort) liegeField(c, theme);
     if (scenario.camp) { window.HometreeCamp.hill(c, theme); window.HometreeCamp.camp(front.getContext("2d")); }
     else if (scenario.fort) window.HometreeLiege.paint(front.getContext("2d"), materials[scenario.theme]);
     else works(front.getContext("2d"), scenario);

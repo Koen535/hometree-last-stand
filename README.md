@@ -48,11 +48,11 @@ Several scenarios use alternate-history framing for gameplay length and challeng
 
 Liège is modelled on Fort de Loncin, one of the Brialmont forts ringing the city, which German 42 cm howitzers shattered in August 1914. The defense is built in layers:
 
-1. **Fort core:** three armored cupola howitzers lob slow 21 cm shells wherever you aim. Their individual health bars are separate from the main fortress's HUD health. The cupolas and fortress cannot be repaired or healed. Lose all three cupolas or the main fortress and the battle is lost. Infantry can attack the rear fortress after all defending personnel have fallen.
-2. **Rampart:** up to 10 riflemen per lane (firing with extra range from the height) and three 5.7 cm high-explosive fortress guns set into the parapet. The hero, bodyguard and band stand on the concrete apron between the cupolas and the rampart.
+1. **Fort core:** three armored cupola howitzers lob slow 21 cm shells wherever you aim. Their individual health bars are separate from the main fortress's HUD health. The cupolas and fortress cannot be repaired or healed. Lose all three cupolas or the main fortress and the battle is lost. Once all defending personnel have fallen, the enemy can attack the rear fortress; its concrete reduces ordinary ranged damage by 80%, but not melee damage.
+2. **Rampart:** up to 10 riflemen per lane (firing with extra range from the height) and three 5.7 cm high-explosive fortress guns set into the parapet. Defenders and guns within the fort receive 80% protection from rifle and artillery fire, including snipers. The hero, bodyguard and band stand on the concrete apron between the cupolas and the rampart; exposed troops and melee are not protected by the fort.
 3. **Field line:** up to 10 riflemen per lane, the usual buyable breastworks and obstacles, and two Maxim nests between the companies.
 
-Instead of German commanders, **Big Bertha** rolls into the field on waves 5, 10 and 15, brings infantry escorts every nine seconds, and shells one cupola at a time over both lines until destroyed. General Ludendorff still leads the final wave.
+Instead of German commanders, **Big Bertha** rolls into the field on waves 5, 10 and 15, brings infantry escorts every nine seconds, and shells one cupola at a time over both lines until destroyed. Her shells bypass the main building and damage the targeted cupola directly. General Ludendorff still leads the final wave.
 
 Historical references for context:
 - [Battle of Miyako Bay](https://en.wikipedia.org/wiki/Battle_of_Miyako_Bay)

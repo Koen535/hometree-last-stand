@@ -232,7 +232,7 @@
   const balanceSheet = () => ({hpGrowth:HP_GROWTH, hpPlateau:HP_PLATEAU, weary:WEARY, bountyFade:BOUNTY_FADE, crowd:CROWD, strength:scenario.strength, rifleDamage:RIFLE_DAMAGE, rifle:scenario.rifle.name,
     enemies:stats, grenades:{...GRENADE}, assaultArmor:{...ASSAULT_ARMOR}, protection:works.levels.map(level=>1-level.shelter),
     special:{...scenario.special,cooldown:SPECIAL_COOLDOWN}, healing:{song:"anthem",hpPerSecondPerBandLevel:1.2,automaticRecovery:false},
-    fort:scenario.fort?{cupola:{...fortress.CUPOLA},bertha:{hp:fortress.BERTHA.hp,hpPerWave:fortress.BERTHA.perWave,damage:fortress.BERTHA.damage,reload:fortress.BERTHA.spec.reload,escort:fortress.BERTHA.escort},companyCap:scenario.companyCap}:undefined,
+    fort:scenario.fort?{cupola:{...fortress.CUPOLA},bertha:{hp:fortress.BERTHA.hp,hpPerWave:fortress.BERTHA.perWave,damage:fortress.BERTHA.damage,reload:fortress.BERTHA.spec.reload,escort:fortress.BERTHA.escort},rangedProtection:1-fortress.SHELTER,coreFireProtection:1-fortress.CORE_FIRE,companyCap:scenario.companyCap}:undefined,
     finalBoss:{hp:scenario.champion.hp, armor:scenario.champion.armor??.9, commandPost:scenario.champion.commandPost,
       brigadeInterval:scenario.champion.reinforcements?.interval, brigadeSize:scenario.champion.reinforcements?.men,
       armoredBrigades:!!scenario.champion.reinforcements?.armored, brigadeArmor:scenario.champion.reinforcements?.armor},
@@ -735,10 +735,14 @@
     sound(name,{x:e.x, rate, gain:.7});
   }
   // An intact breastwork covers everyone behind it, the band and officers included, but not men out in front.
+  const inFort = d => {
+    if (!scenario.fort || d.sortie) return false;
+    const at=positionOf(d);
+    return at.x<=walls.at(at.y)+20;
+  };
   function shelter(d) {
+    if (inFort(d)) return fortress.SHELTER;
     if (d.sortie||d.arrival||d.post) return 1;
-    // The garrison is behind the fort's concrete.
-    if (d.rampart||scenario.fort&&d.weapon!==undefined&&d.x<walls.at(d.y)+20) return .55;
     // Guns in the camp stand beyond the shelter of the works.
     const lane=d.lane??(d.weapon===undefined?nearestLane(d.y):scenario.camp&&d.x<=walls.at(d.y)?-1:emplacementLane(d));
     return state.cover[lane]>0 ? works.levels[state.works[lane]].shelter : 1;
@@ -778,7 +782,7 @@
       wound(d,p.damage*blastForce(off),"blast",p.source,p.enemyClass); d.blastX=at.x; d.lean=positionOf(d).x<at.x?-.6:.6;
     }
     if (at.x>570&&at.x<725) LANES.forEach((y,lane)=>{ if (Math.abs(at.y-y)<spread(55)) batter(lane,p.damage*SIEGE.works,p.source,p.enemyClass); });
-    if (p.works && undefended(p.lane)) damageFort(p.damage*p.siege*soft(),p.source,p.enemyClass);
+    if (p.works && undefended(p.lane)) damageFort(p.damage*p.siege*soft()*(scenario.fort?fortress.CORE_FIRE:1),p.source,p.enemyClass);
     reactions.blast(state.fx,at.x,at.y,p.splash*.7,true); state.shake=Math.max(state.shake,4); sound("explosion",{x:at.x, rate:1.25, gain:.7});
     crater(at.x,at.y,p.splash);
     p.life=0;
@@ -796,14 +800,17 @@
       if (Math.abs(pos.y-22*size-(p.py+(p.y-p.py)*t))>18*size) continue;
       (d.volleyHits??=new Set()).add(p.volley);
       // The hero survives one sniper's bullet, but not a second.
-      if (p.kill) { hurt(d,d.kind==="hero"?d.maxHp/2:d.hp,p.source,p.enemyClass); d.cause="bullet"; }
+      if (p.kill) {
+        const protectedFort=inFort(d), damage=d.kind==="hero"?d.maxHp/2:protectedFort?d.maxHp:d.hp;
+        hurt(d,damage*(protectedFort?fortress.SHELTER:1),p.source,p.enemyClass); d.cause="bullet";
+      }
       else wound(d,p.damage*(p.kind==="pellet"?pelletForce(p):1),"bullet",p.source,p.enemyClass);
       if (d.weapon!==undefined) { reactions.impact(state.fx,pos.x,pos.y-22*size,1,-1); if (Math.random()<.4) sound("ricochet",{x:pos.x}); }
       else { reactions.spray(state.fx,pos.x,pos.y,27,-1,4); if (Math.random()<.2) sound("pain",{x:pos.x}); }
       if (p.kind!=="round" || (p.pierced=(p.pierced||0)+1)>=6) { p.life=0; return; }
     }
     // With no infantry left in the lane the fire is turned on the fort itself.
-    if (p.works && p.x<=(scenario.fort?fortress.CORE_EDGE:walls.at(p.ground)+10)) { if (undefended(p.lane)) damageFort(p.damage*p.siege*soft(),p.source,p.enemyClass); reactions.impact(state.fx,p.x,p.y,1,-1); p.life=0; }
+    if (p.works && p.x<=(scenario.fort?fortress.CORE_EDGE:walls.at(p.ground)+10)) { if (undefended(p.lane)) damageFort(p.damage*p.siege*soft()*(scenario.fort?fortress.CORE_FIRE:1),p.source,p.enemyClass); reactions.impact(state.fx,p.x,p.y,1,-1); p.life=0; }
     else if (p.vy>0 && p.y>=p.floor) { hitGround(p); p.life=0; }
   }
   const soft = () => greenness(state.wave)*weariness(state.wave);

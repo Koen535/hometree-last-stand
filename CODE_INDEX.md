@@ -19,9 +19,9 @@ there is no package manifest or bundled build.
 | [uniforms.js](src/uniforms.js) | Army palettes, hats, flags, weapons and soldier poses. `armies` (~7), `figure`, `drawSoldier`, `carried`, `drawDropped`; `regularSword` (~947) shares the normal blade across officers, cavalry and fallen equipment. |
 | [artillery.js](src/artillery.js) | Gun artwork, muzzle positions, wrecks and historical enemy batteries. `draw` (~686), `muzzle`, `balance`, `park`, `battery`. Combat rules live in `game.js`. |
 | [reactions.js](src/reactions.js) | Blood, smoke, impacts, deaths, dropped equipment and horse falls. `hit`, `kill`, `wreck`, `update`, `drawStains`, `drawAirborne`. |
-| [maps.js](src/maps.js) | Terrain, sky, weather lighting and cached scenery. `paintSky` (~563), `scenery` (~618), `ambient` (~663), `hour`. |
+| [maps.js](src/maps.js) | Terrain, sky, weather lighting and cached scenery. `liegeField` adds small decorative vegetation; `paintSky`, `scenery`, `ambient`, `hour`. |
 | [walls.js](src/walls.js) | Fort wall shape, collision boundary and ruin slices. `at`, `slices`. |
-| [liege.js](src/liege.js) | Liège layered fort: cupola/Bertha tuning (`CUPOLA`, `BERTHA`), positions (`CUPOLAS`, `CORE_EDGE`, `spots`, rampart `slot`), fort artwork (`paint`, `core`, `parapet`, `cupola`). |
+| [liege.js](src/liege.js) | Liège layered fort: cupola/Bertha tuning (`CUPOLA`, `BERTHA`), concrete ranged-damage multipliers (`SHELTER`, `CORE_FIRE`), positions (`CUPOLAS`, `CORE_EDGE`, `spots`, rampart `slot`), fort artwork (`paint`, `core`, `parapet`, `cupola`). |
 | [works.js](src/works.js) | Upgrade prices, breastwork health/shelter and obstacle artwork. `levels` (~9), `upgrade`, `drawParapet`, `drawBelt`. |
 | [camp.js](src/camp.js) | Morhange hill/camp geometry, gun pits, nests, animated horses and balloon artwork. `NESTS` (~13), `PITS` (~14), `HORSES` (~17), `balloon`, `mark`, `STATION` (~226). |
 | [ship.js](src/ship.js) | Miyako Bay deck, raised foredeck/stern, water and ship scenery. `scenery` (~169), `HEIGHT`, `RAIL`. Boarding rules live in `game.js`. |
@@ -59,7 +59,9 @@ All locations in this table refer to [game.js](src/game.js).
   ten-man `companyCap`, keys 4-6 and `rampartSpot`. `fireCupolas` fires at the aim;
   destroying all three cupolas or the separate main fortress causes defeat. `damageFort`
   protects the main building until all defending personnel fall; `wallGoal` sends attackers
-  to its rear position. Neither objective heals. Boss waves call `rollInBertha` ->
+  to its rear position. `inFort` / `shelter` reduce ranged damage to occupants by 80%,
+  including sniper hits; `CORE_FIRE` reduces ordinary ranged damage to the core by 80%,
+  without affecting melee or Bertha's cupola shells. Neither objective heals. Boss waves call `rollInBertha` ->
   `updateGun` / `gather` for escorts and `lobBertha` -> `updateCounter` -> `berthaLands`
   for successive shots at the same cupola until it is destroyed.
 - **Morhange:** find `id:"morhange"` in `scenarios.js`; configuration selects `camp.js`
