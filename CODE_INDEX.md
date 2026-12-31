@@ -61,7 +61,10 @@ All locations in this table refer to [game.js](src/game.js).
   `specialLands`. Barrages use `shellLands`; volleys use `enemyShot`; sweeps hit
   nearby defenders; rallies grant temporary `fury` movement/melee bonuses, never HP.
   Non-artillery windups cancel if the caster dies. Foch enters at `champion.commandPost`
-  inside rifle range and uses rapid recurring `reinforcements` through `summon` / `gather`. Miyako's two leaders
+  at x=880 inside both middle-company ranks' rifle range and uses three-second armored
+  `reinforcements` through `summon` / `gather`. Fixed calls include their windup, continue
+  through crowded assaults and keep their cadence when wounded. `balanceSheet.finalBoss`
+  records the post and brigade tuning. Miyako's two leaders
   use lethal two-target melee and normal summons, not signature specials.
 - **Soldier equipment:** scenario `defender` / hero `army`, `guardArmy`, `sidearm`,
   `guardSidearm` -> `staffWeapon` / `drawEnemy` -> `uniforms.drawSoldier`; `bandArmy`

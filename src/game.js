@@ -232,6 +232,9 @@
     enemies:stats, grenades:{...GRENADE}, assaultArmor:{...ASSAULT_ARMOR}, protection:works.levels.map(level=>1-level.shelter),
     special:{...scenario.special,cooldown:SPECIAL_COOLDOWN}, healing:{song:"anthem",hpPerSecondPerBandLevel:1.2,automaticRecovery:false},
     reservesPerLane:RESERVES,
+    finalBoss:{hp:scenario.champion.hp, armor:scenario.champion.armor??.9, commandPost:scenario.champion.commandPost,
+      brigadeInterval:scenario.champion.reinforcements?.interval, brigadeSize:scenario.champion.reinforcements?.men,
+      armoredBrigades:!!scenario.champion.reinforcements?.armored},
     arms:weapons.map(({name,price,reload,damage,mechanic,splash,pellets,wave})=>({name,price,reload,damage,mechanic,splash,pellets,unlocks:wave}))});
   // How the field stands, for the report at the start and end of a wave.
   function muster() {
@@ -1168,15 +1171,19 @@
   function summon(e,dt) {
     const call=e.type==="champion"&&scenario.champion.reinforcements||SUMMONS[e.type];
     if (!call || e.x>W-60 || e.x<BELT_FROM) { e.summon=0; return false; }
+    const fixed=call.interval!==undefined;
+    if (fixed) e.muster-=dt;
     if (!e.summon) {
-      e.muster-=dt;
-      if (e.muster>0 || e.calls>=call.times || state.enemies.length>220) return false;
+      if (!fixed) e.muster-=dt;
+      if (e.muster>0 || e.calls>=call.times || !fixed&&state.enemies.length>220) return false;
+      // Keep fixed calls on their clock, including the windup and any frame overshoot.
+      if (fixed) e.muster+=call.interval;
       e.summon=SUMMON_TIME; sound("charge",{x:e.x});
     }
     const before=e.summon;
     e.summon-=dt; e.stance="summon";
     if (before>SUMMON_TIME/2 && e.summon<=SUMMON_TIME/2) gather(e,call);
-    if (e.summon<=0) { e.summon=0; e.muster=rand(...call.wait)*(e.enraged?.7:1); }
+    if (e.summon<=0) { e.summon=0; if (!fixed) e.muster=rand(...call.wait)*(e.enraged?.7:1); }
     return true;
   }
   function gather(e,call) {
@@ -1187,7 +1194,7 @@
       const angle=turn+i/count*Math.PI*2, id=10000+state.summoned++;
       const x=clamp(e.x+(brigade?rand(35,90):Math.cos(angle)*rand(38,75)), BELT_FROM, W+80);
       const y=brigade?LANES[i%LANES.length]+rand(-20,20)+(scenario.camp?camp.drop(x):0):clamp(e.y+Math.sin(angle)*rand(22,48), ...FIELD);
-      let type=champion?i===0?"flag":i===1?"bugler":brigade&&i===2?"officer":"infantry":"infantry";
+      let type=champion?i===0?"flag":i===1?"bugler":brigade&&i===2?"officer":call.armored?"armored":"infantry":"infantry";
       if (type==="flag" && armies[armyOf({id,type})].noStandards) type="infantry";
       addEnemy(id,type,nearestLane(y),false,x,y);
       state.enemies[state.enemies.length-1].appear=APPEAR;
