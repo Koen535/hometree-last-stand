@@ -44,6 +44,8 @@ Each scenario features a unique defending force, opposing army, available equipm
 
 Several scenarios use alternate-history framing for gameplay length and challenge (for example Miyako Bay, El Herri, Paardeberg, and Morhange). These are presented as extended “what-if” last stands rather than strict historical recreations.
 
+Peking's scenery evokes the international legations and the damaged Tartar City Wall. The wall's breach and the battlefield arrangement are artistic interpretations rather than a precise map. The [U.S. Navy's contemporary reports](https://www.history.navy.mil/research/library/online-reading-room/title-list-alphabetically/b/boxer-rebellion-usnavy-1900-1901/selected-documents-boxer-rebellion/siege-peking-may-august-1900/peking-reports-from-the-u-s-consulate.html) describe the legation defenses and fighting along the wall.
+
 ### Rorke's Drift: the burning hospital
 
 The mission station has a hospital, storehouse and one continuous raised mealie-bag barricade. Each company can recruit eight riflemen in two ranks on the wall and eight in one exposed rank in front. The usual six starting riflemen are split between the two layers. Use the **WALL** and **FRONT** markers (or keys 4–6 and 1–3) to recruit separately. The wall starts at level one and protects its occupants from 30% of ranged damage; upgrading its sections increases protection or adds continuous obstacle rows ahead of the front rank. The exposed front rank receives no breastwork protection.

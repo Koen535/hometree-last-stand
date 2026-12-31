@@ -842,6 +842,7 @@ window.HometreeArtillery = (() => {
       for (const [x, y] of [[-30, 5], [36, 7], [44, 5]]) box(c, "#2a2e30", x, y, 8, 3.5);
     },
     krupp(c, paint) {
+      const wood = paint?.carriage || "#3f5470", rim = paint?.wheel || "#4b6182";
       brokenWheel(c, 14, -9, 11.5, rim, "#20272f", .85, .4);
       shape(c, wood, [-38, 0, -34, -5, -8, -10, -4, -4]); shape(c, wood, [-2, -6, 10, -13, 16, -8, 4, -1]);
       splinters(c, "#c9a877", [[-6, -8, 6, -5], [-4, -4, 7, 2]]);

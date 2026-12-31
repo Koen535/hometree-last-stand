@@ -47,6 +47,23 @@
     const test = (name, run) => { api.load("morhange"); win.HometreeGame.pause(false); api.state.sound=false; run(); passed.push(name); };
     const lanes = win.HometreeGround.lanes;
     const line = () => api.state.soldiers.map(d => ({d, pos:api.positionOf(d)}));
+    test("Destroyed enemy guns render their wrecks without stopping the battle", () => {
+      const art=win.HometreeArtillery, ctx=win.document.createElement("canvas").getContext("2d");
+      for (const spec of Object.values(art.enemyGuns)) art.wreck(ctx,spec.art,spec.paint);
+      for (const scenario of api.scenarios) {
+        const park=art.park(scenario.enemy,scenario.id);
+        for (const spec of [park.field,park.mg]) if (spec) art.wreck(ctx,spec.art,spec.paint);
+      }
+      api.load("gravelotte");
+      const s=api.state; s.sound=false; s.wave=4;
+      s.plan=win.HometreeAttacks.plan(s.wave,null,api.scenarios.find(c=>c.id==="gravelotte"));
+      s.plan.battery=["field"]; api.startWave();
+      const gun=s.enemies.find(e=>e.type==="gun");
+      check(gun?.spec.art==="krupp","The regression did not spawn a Krupp field gun.");
+      api.damageEnemy(gun,gun.hp+1,"blast",1,"Test");
+      api.draw();
+      check(s.fx.bodies.some(b=>b.part==="wreck"),"The destroyed gun did not leave a wreck.");
+    });
     test("Rorke mans an exposed front rank and two separate wall ranks", () => {
       api.load("rorke"); const s=api.state, mission=win.HometreeRorke;
       check(s.soldiers.length===6&&lanes.every((_,lane)=>s.soldiers.filter(d=>d.lane===lane&&!d.rampart).length===1&&s.soldiers.filter(d=>d.lane===lane&&d.rampart).length===1),"The six starting men do not hold both layers.");

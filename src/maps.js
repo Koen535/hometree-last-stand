@@ -106,6 +106,26 @@ window.HometreeMaps = (() => {
       trees.poplar(c,theme.trees[0],x,y,h);
   }
 
+  function pekingDistrict(c) {
+    const top=handset?130:185, base=top+105;
+    for (const [left,right] of [[830,1210],[1320,1800]]) {
+      box(c,"#77756f",left,top,right-left,base-top);
+      for(let y=top+12;y<base;y+=15) {
+        line(c,left,y,right,y,"#a19d90",1);
+        for(let x=left+(Math.floor((y-top)/15)%2)*16;x<right;x+=32) line(c,x,y,x,y+14,"#64625d",1);
+      }
+      for(let x=left;x<right;x+=27) box(c,"#77756f",x,top-12,16,13);
+    }
+    shape(c,"#77756f",[1190,top,1210,top,1220,top+30,1238,top+48,1250,base,1190,base]);
+    shape(c,"#77756f",[1320,top,1340,top,1340,base,1280,base,1300,top+48,1310,top+28]);
+    for(let i=0;i<18;i++) oval(c,i%2?"#868279":"#aaa59a",1220+i*5,base-(i%3)*3,8+i%4,5);
+    pagoda(c,1050,top-12,.75); pagoda(c,1620,top-12,.85);
+    for(const [x,w,h] of [[850,104,48],[970,86,56],[1390,100,48],[1505,100,55]]) {
+      house(c,x,base,w,h,"#d1c2a8","#75564d");
+      for(let wx=x+12;wx<x+w-10;wx+=24) box(c,"#bea981",wx-2,base-h+21,13,4);
+    }
+  }
+
   function warship(c, x, y, s) {
     shape(c, "#56626a", [x - 70*s, y - 9*s, x + 62*s, y - 9*s, x + 78*s, y - 14*s, x + 62*s, y, x - 66*s, y]);
     box(c, "#69767e", x - 34*s, y - 20*s, 62*s, 11*s);
@@ -659,6 +679,7 @@ window.HometreeMaps = (() => {
     }
     c.fillStyle = "#f7f3e0"; c.font = "italic 15px Georgia"; c.fillText(theme.note, 1500, 423);
     c.restore();
+    if (scenario.theme==="peking") pekingDistrict(c);
     if (scenario.fort) liegeField(c, theme);
     if (scenario.mission) window.HometreeRorke.paint(front.getContext("2d"));
     else if (scenario.camp) { window.HometreeCamp.hill(c, theme); window.HometreeCamp.camp(front.getContext("2d")); }
