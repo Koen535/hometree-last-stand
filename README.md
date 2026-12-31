@@ -62,6 +62,53 @@ Historical references for context:
 
 Unique defending heroes (game characters with scenario-specific bonuses) include figures such as Joshua Chamberlain, John Chard, Ishar Singh, and others. Bonuses are pure game mechanics.
 
+## Scenario creation blueprint
+
+Use this blueprint whenever a new scenario is requested. The goal is an exciting, fair battle with its own identity, not the same waves with different colors. Research the event first, make deliberate gameplay choices, and validate them against actual play and battle reports. Historical inspiration matters, but fun and readable game mechanics take priority over strict simulation. Clearly label invented or alternate-history elements; do not present them as historical fact.
+
+### 1. Start with a scenario brief
+
+Before implementing, fill in these decisions:
+
+| Decision | Define for this scenario |
+| --- | --- |
+| Historical inspiration | Event, place, date, participants and outcome; reliable sources for the setting, uniforms, weapons and notable figures. Note uncertainties and deliberate fictional changes. |
+| Player fantasy | What is being defended, why it matters, and the one-sentence hook that makes this battle different from existing scenarios. |
+| Battlefield | Landmarks, terrain, defensive lines, three-lane layout, obstacles, gun positions, scenery, and any distinctive objective or lose condition. |
+| Defenders | Starting forces, recruit limits, historically inspired soldiers and equipment, hero and bodyguard, support band, guns, unlocks and special order. |
+| Attackers | Period-appropriate armies and a varied wave deck; infantry roles, cavalry or other special units, support weapons, commanders and their counterplay. |
+| Key encounters | Commander waves and final boss: arrival timing and position, attacks or reinforcements, targets, damage, cadence, range, vulnerability, and death behavior. |
+| Progression and economy | Early, middle and final-wave pressures; starting funds, prices, rewards and useful late-game choices. List any intentional exceptions to shared rules. |
+| Balance plan | Expected threats and player responses at milestone waves; how long major threats can act, how they can be stopped, and which report measurements will be reviewed. |
+
+Use the brief to pick a coherent combination of distinctive mechanics. For example, Morhange's heights and commanding general, Miyako's ship and boarders, and Liège's layered fortress and vulnerable cupolas play differently. A new scenario does not need all of these features or an invented gimmick for every wave.
+
+### 2. Make the battle distinctive and readable
+
+- **Place and atmosphere:** Give the battlefield recognizable period-specific terrain, landmarks, defenses and background details. Keep important combatants, projectiles and targets legible; vegetation and decoration must not obscure play. Animate suitable details such as crews, grazing horses, rotating artillery wheels or battlefield wrecks. Keep actors grounded and depth-sorted correctly, including on phones and stretched screens; extended sky must match the battlefield lighting.
+- **Historical character:** Choose people who fit the event or explain an alternate-history choice. Distinguish armies, ranks and unit classes through appropriate uniforms, headgear, colors, weapons and music. Use visual references where available. Held, attacking, dropped and death-animation equipment must all depict the correct weapon; check silhouettes and proportions rather than relying on labels.
+- **Defense as a whole:** Make matching defenses flow seamlessly across all three lanes. Place the first obstacle in front of, and following, the first defense's shape; place later rows farther forward along the same contour, bending around emplacements rather than through them. If a scenario has multiple lines, show where each stands, what protects it, and how attackers move between them.
+- **Meaningful variety:** Mix appropriate attack formations and enemy roles, not just larger numbers. Give infantry, skirmishers, cavalry, sappers, officers, marksmen and support weapons distinct behavior where appropriate. Skirmishers fire only at infantry in their own lane until that lane is cleared; they should have a realistic opportunity to approach or fire. Sappers join the attack and throw grenades rather than remove obstacles. Avoid giving leaders armor or equipment accidentally inherited from their surrounding formation.
+- **Memorable threats:** Make heroes and enemy leaders feel powerful through distinctive actions, damage, timing, movement and presentation rather than simply inflating HP. A leader may fight, command reinforcements or use a fitting special attack; choose what suits the event instead of adding the same artillery barrage everywhere. Telegraph dangerous attacks and give the player a meaningful response. Spawn supporting troops where they can participate, not where they are immediately erased. Command-post leaders and siege weapons must be reachable by the intended defenders, and their attack cadence and target selection must actually work in a live battle. Give leaders dramatic, equipment-correct deaths.
+- **Consequential support weapons:** Make artillery and other special enemies visibly threatening without being unavoidable. Specify their arrival, movement, range, target, damage, reload, duration and counterplay. Persistent batteries, concentrated fire or destructible objectives can create interesting scenario-specific rules, but do not silently impose one scenario's rules on every other battle.
+
+### 3. Preserve shared rules unless an exception is requested
+
+- Start with two riflemen in each of the three companies; subsequent soldiers and gun crews must be recruited, not granted free between waves. Set sensible scenario-specific company limits and gun positions.
+- Surviving defenders, guns and the fort retain damage between waves. Only a living, deployed band playing the anthem heals eligible living units and the fort; it does not revive destroyed units. Purchased breastworks are rebuilt between waves. Explicitly document any separate objective that cannot be repaired, as at Liège.
+- Keep the existing defense protections and obstacle behavior described below, unless a clearly communicated scenario mechanic changes them. Sapper grenades use the shared triple-base damage; do not accidentally weaken or multiply them again.
+- The defender's special order normally has a 20-second combat cooldown. Make it useful within the wave pacing, visually understandable and measurable in reports, but not a substitute for the rest of the defense.
+- Preserve the unobtrusive pause/play control on desktop and phone. On victory, surviving defenders cheer and the anthem plays for five seconds before the results fade in; defeat also fades in. Keep these shared behaviors working for new objectives and scenarios.
+
+### 4. Build and balance with evidence
+
+1. Add the scenario definition, hero, commander/final-boss settings, attack deck, equipment, unlocks, enemy battery and difficulty entries as applicable in [scenarios.js](src/scenarios.js). Reuse existing mechanics and artwork where they fit; extend [attacks.js](src/attacks.js), [game.js](src/game.js), or scenario-specific modules only when the design requires it.
+2. Connect the map and terrain in [maps.js](src/maps.js) and related layout modules; adapt [uniforms.js](src/uniforms.js), [artillery.js](src/artillery.js), [reactions.js](src/reactions.js), audio and the war-map presentation as needed. Ensure the scenario can be selected, started, played, won and lost; document its historical sources and deliberate deviations. Update [CODE_INDEX.md](CODE_INDEX.md) for new ownership or flows.
+3. Before tuning, write down the intended budgets and interactions: recruitment and upgrade costs versus rewards; defender and attacker HP, armor and damage; weapon ranges, reloads and targeting; wave sizes and timing; boss spawn and reinforcement cadence; objective health and time under fire. Check effective damage after protection and actual travel time, not just nominal numbers. Keep late-game money useful through meaningful choices without forcing the player to buy everything.
+4. Play through or simulate representative early, middle, commander and final waves, including waves 5, 10, 15 and 20 when applicable. Check that a competent player can win without free reinforcements, that early waves are not a brick wall, that later waves are not effortless, and that enemies and objectives have time to influence the fight. Try more than one loadout and repeat runs: randomness and player skill affect the result. An automated victory alone does not prove a scenario is balanced.
+5. Export a battle report and compare wave duration, losses, remaining objective health, recruitment, spending and surplus with the intended plan. Review damage dealt **and received** by enemy class; damage dealt by the hero, bodyguard and riflemen; and commander, boss and special-order damage. Keep raw source/target data as well as proportional shares; interpret shares alongside unit counts, armor and opportunities to attack. Use the evidence to adjust specific causes, then retest rather than blanket-buffing HP or damage.
+6. Add focused regression checks for new rules and edge cases, run the combat checks described below, and inspect the scene and key animations on desktop and phone. Verify actual targeting, damage, movement, spawn timing, pause, win/loss and reports—not merely configuration values. Update the scenario table and player-facing rules when behavior changes.
+
 ## Game systems
 
 - **Fortifications**: Each company can upgrade works in five stages: two breastworks, then three obstacle rows. Purchased defenses must flow seamlessly into one another across all three lanes, so matching upgrades form one attractive, unified defensive system rather than disconnected company sections. In every scenario, the first obstacle row stands several paces in front of the first-level defense and follows its shape, including curves around gun emplacements. The second and third rows stand progressively farther forward and follow the same contour. Level one blocks 30% of incoming fire damage and level two blocks 50%; neither protects against blades. Obstacles slow attackers but cannot be removed by sappers. Breastworks are rebuilt between waves.
