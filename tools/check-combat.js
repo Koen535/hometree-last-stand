@@ -18,6 +18,7 @@
     updateSoldiers, rollInHowitzers, spawnEnemy, updateGun, gunTarget, enemyPark, armyOf, PIECES, COUNTER, lobCounter, counterLands, updateCounter,
     damageBalloon, updateBalloon, clearWave, deployHero, callGuard, draw, drawChampionBar, paintBody,
     bossSpecial, damageEnemy, updateProjectiles, update, togglePause, scenarios,
+    rescuePatients, extinguishHospital, firebrandAttack, updateHospital, attackingClass, muster,
     throwBombs, flyGrenade, rowsIn, slowFrom, beltX, coverActors, soft, harm, shelter,
     recruit, lobBertha, fireCupolas,
     win, holdOn, hireBand, updateMusic, setIn, summon, startWave,
@@ -46,6 +47,85 @@
     const test = (name, run) => { api.load("morhange"); win.HometreeGame.pause(false); api.state.sound=false; run(); passed.push(name); };
     const lanes = win.HometreeGround.lanes;
     const line = () => api.state.soldiers.map(d => ({d, pos:api.positionOf(d)}));
+    test("Rorke evacuates patients only during battle and recalls a carrying party safely", () => {
+      api.load("rorke"); const s=api.state, h=s.hospital, mission=win.HometreeRorke, gold=s.gold;
+      const count=()=>h.patients+h.saved+h.lost+(h.party?.carrying?1:0);
+      api.rescuePatients(); check(!h.party,"A party left before the wave began.");
+      api.startWave(); api.rescuePatients();
+      const p=h.party;
+      check(p?.men.length===2&&p.men.every(d=>d.rescue&&api.shelter(d)===1),"Rescuers did not leave the sheltered line.");
+      s.enemies=[]; api.addEnemy(1,"infantry",1,false,850,lanes[1]); s.projectiles=[];
+      const reloads=p.men.map(d=>d.reload);
+      api.updateSoldiers(2);
+      check(s.projectiles.length>0&&p.men.every((d,i)=>d.reload===reloads[i]),"Rescuers fired or the remaining line stopped fighting.");
+      for(let i=0;i<200&&!p.carrying;i++) api.updateHospital(.1);
+      check(p.carrying&&count()===mission.PATIENTS,"The patient was not picked up or was counted twice.");
+      api.rescuePatients();
+      for(let i=0;i<200&&h.party;i++) api.updateHospital(.1);
+      check(!h.party&&h.saved===1&&h.patients===5&&s.gold===gold+mission.REWARD&&count()===mission.PATIENTS,"Recall failed to deliver the patient and return the soldiers.");
+      check(p.men.every(d=>!d.rescue),"Returning rescuers did not rejoin the line.");
+    });
+    test("A fallen carrier loses the patient once and sends the survivor home", () => {
+      api.load("rorke"); const s=api.state, h=s.hospital;
+      api.startWave(); api.rescuePatients(); const p=h.party;
+      for(let i=0;i<200&&!p.carrying;i++) api.updateHospital(.1);
+      const survivor=p.men[1]; p.men[0].hp=0; api.updateHospital(.1);
+      check(h.lost===1&&!p.carrying&&p.stage==="return","A casualty did not abandon the rescue.");
+      for(let i=0;i<200&&h.party;i++) api.updateHospital(.1);
+      check(!h.party&&!survivor.rescue&&h.patients+h.saved+h.lost===6,"The survivor or patient accounting was lost.");
+    });
+    test("A carrier lost at the end of the final wave is included in the report", () => {
+      api.load("rorke"); const s=api.state, h=s.hospital;
+      s.wave=20; api.startWave(); api.rescuePatients(); const p=h.party;
+      for(let i=0;i<200&&!p.carrying;i++) api.updateHospital(.1);
+      p.men[0].hp=0; api.clearWave();
+      const saved=JSON.parse(win.localStorage.getItem("last-stand-reports")).at(-1);
+      check(s.phase==="victory"&&h.lost===1&&!p.carrying&&saved.detail[0].end.hospital.lost===1,"Final results missed the casualty or carried patient.");
+    });
+    test("Torchbearers can be stopped; landed fire costs patients and can be extinguished", () => {
+      api.load("rorke"); const s=api.state, h=s.hospital, mission=win.HometreeRorke;
+      api.startWave(); s.enemies=[]; api.addEnemy(1,"infantry",0,false,840,lanes[0]);
+      const e=s.enemies[0]; e.firebrand=true;
+      api.updateEnemies(.5); check(e.brandWindup>0&&!h.embers.length,"The torch was not telegraphed.");
+      e.hp=0; api.updateEnemies(2);
+      check(!h.embers.length&&!h.burning,"A dead torchbearer still threw a torch.");
+      api.addEnemy(2,"infantry",0,false,840,lanes[0]); const live=s.enemies[0]; live.firebrand=true;
+      api.updateEnemies(1.6); check(live.brandThrown&&h.embers.length===1,"A living torchbearer did not throw.");
+      api.togglePause(); const remaining=h.embers[0].time; api.update(2); api.extinguishHospital();
+      check(h.embers[0].time===remaining&&!h.burning,"Pause did not freeze the hospital.");
+      api.togglePause(); api.updateHospital(2);
+      check(h.burning&&h.patients===6,"The landed torch did not ignite the hospital.");
+      api.updateHospital(mission.FIRE_INTERVAL);
+      check(h.patients===5&&h.lost===1,"The burning hospital did not lose one patient.");
+      s.gold=mission.EXTINGUISH_COST-1; api.extinguishHospital();
+      check(h.burning&&s.gold===mission.EXTINGUISH_COST-1,"The fire was extinguished without funds.");
+      s.gold=mission.EXTINGUISH_COST; api.extinguishHospital();
+      check(!h.burning&&s.gold===0&&h.fireClock===mission.FIRE_INTERVAL,"Extinguishing did not charge and reset the fire.");
+    });
+    test("The last airborne torch lands before the wave can clear", () => {
+      api.load("rorke"); const s=api.state;
+      api.startWave(); s.spawned=s.quota; s.enemies=[]; s.counter=[];
+      s.hospital.embers.push({from:{x:800,y:300},time:.2,flight:2});
+      api.update(.1); check(s.phase==="battle"&&!s.hospital.burning,"The wave cleared before the torch landed.");
+      api.update(.1); check(s.hospital.burning,"The last torch disappeared without igniting.");
+      api.update(.1); check(s.phase==="prep","A resolved torch prevented the wave from clearing.");
+    });
+    test("Rorke roster, report and hospital are isolated from other scenarios", () => {
+      api.load("rorke"); const s=api.state, scenario=api.scenarios.find(c=>c.id==="rorke");
+      check(s.works.every(level=>level===1)&&s.cover.every(hp=>hp>0),"The mission did not start behind its prepared mealie-bag barricades.");
+      for(const wave of [1,5,10,15,20]) {
+        const plan=win.HometreeAttacks.plan(wave,null,scenario);
+        check(plan.roster.some(e=>e.firebrand&&e.type==="infantry"),`Wave ${wave} has no torchbearer.`);
+        check(plan.roster.some(e=>e.type==="armored"),`Wave ${wave} has no veteran warriors.`);
+      }
+      api.startWave(); s.enemies=[]; api.addEnemy(1,"infantry",0,false,1000,lanes[0]);
+      const e=s.enemies[0]; e.firebrand=true; api.damageEnemy(e,10,"bullet",1,"Riflemen"); api.clearWave();
+      const saved=JSON.parse(win.localStorage.getItem("last-stand-reports")).at(-1);
+      check(saved.balance.hospital.patients===6&&saved.detail[0].hospital.patients===6&&saved.summary.enemyClasses.firebrand.damageTaken>0,"Hospital settings or torchbearer damage were missing from the report.");
+      api.load("morhange");
+      check(!api.state.hospital&&win.document.getElementById("hospital-panel").classList.contains("hidden"),"Hospital controls leaked into another scenario.");
+      check(!win.HometreeAttacks.plan(5,null,api.scenarios.find(c=>c.id==="morhange")).roster.some(e=>e.firebrand),"Torchbearers leaked into another battle.");
+    });
     test("Colonel fires once, then kills a rifleman with one sabre swing", () => {
       const s=api.state, victim=s.soldiers[0], pos=api.positionOf(victim);
       api.addEnemy(1,"boss",0,false,pos.x+60*win.HometreeGround.figure-4,pos.y);

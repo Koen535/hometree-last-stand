@@ -105,6 +105,13 @@ window.HometreeAttacks = (() => {
       if (!snipers) break;
       if (man.type === "infantry" || man.type === "cavalry") Object.assign(man, {type:"sniper", mounted:false, light:false, swords:false, lane:(first + snipers--) % 3});
     }
+    if (scenario.mission) {
+      for (let surge=0;surge<style.surges;surge++) {
+        const warriors=roster.filter(man=>man.surge===surge&&man.type==="infantry");
+        if (warriors.length) Object.assign(warriors[0],{firebrand:true,lane:0});
+        for (let i=8;i<warriors.length;i+=9) warriors[i].type="armored";
+      }
+    }
     const share = [0, 1, 2].map(l => roster.filter(e => e.lane === l).length / roster.length);
     return {key, ...style, gap:style.gap+(finalAssault?.extraSurgeDelay ?? 0), name:scenario.names?.[key] || style.name, front, frontName:fronts[front].name, roster, share, boss, champion, modifier};
   }

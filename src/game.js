@@ -7,6 +7,7 @@
   const artillery = window.HometreeArtillery;
   const maps = window.HometreeMaps;
   const ship = window.HometreeShip, camp = window.HometreeCamp;
+  const mission = window.HometreeRorke;
   const walls = window.HometreeWalls;
   const fortress = window.HometreeLiege;
   const works = window.HometreeWorks;
@@ -205,13 +206,14 @@
       soldiers:[], enemies:[], projectiles:[], effects:[], fx:reactions.create(),
       tracers:[], barrage:[], special:0, rapid:0, works:[0,0,0], cover:newCover([0,0,0]),
       band:{level:0, tune:"march", men:[]}, hover:null,
+      hospital:scenario.mission?{patients:mission.PATIENTS,saved:0,lost:0,burning:false,fireClock:mission.FIRE_INTERVAL,party:null,embers:[]}:null,
       aim:{x:1200,y:500,active:false}, shake:0, sound:state?state.sound:true, volley:0, cryClock:0,       callClock:5, wildClock:2,
       countdown:0, clock:0, won:false, bugles:[], officer:newOfficer(), grenades:[], hero:null, heroUsed:false, guard:[], party:null, victory:null,
       counter:[], balloon:null, balloonWrecks:[], fires:{}
     };
     for (let lane=0;lane<3;lane++) for (let i=0;i<STARTING_MEN;i++) enlist(lane);
-    // The Jäger have had time to scrape cover before the French come.
-    if (scenario.camp) { state.works=[1,1,1]; state.cover=newCover(state.works); }
+    // The Jäger and the mission garrison have already prepared their first line.
+    if (scenario.camp || scenario.mission) { state.works=[1,1,1]; state.cover=newCover(state.works); }
     for (const [spot,choice] of scenario.start||[]) mount(state.branches[spot],choice);
     report.begin({scenario:scenario.id, title:scenario.title, mode:"campaign", balance:balanceSheet()});
     $("defeat-overlay").classList.add("hidden");
@@ -236,6 +238,7 @@
     enemies:stats, grenades:{...GRENADE}, assaultArmor:{...ASSAULT_ARMOR}, protection:works.levels.map(level=>1-level.shelter),
     companyCap:scenario.companyCap||RECRUIT_CAP, commanderReload:scenario.commanderReload,
     commandersPerWave:scenario.commandersPerWave, finalAssault:scenario.finalAssault,
+    hospital:scenario.mission?{patients:mission.PATIENTS,fireInterval:mission.FIRE_INTERVAL,extinguishCost:mission.EXTINGUISH_COST,rescueReward:mission.REWARD}:undefined,
     foredeckSnipers:scenario.foredeckSnipers?{waves:scenario.foredeckSnipers,rounds:SNIPER.rounds,hitChance:SNIPER.odds,reload:SNIPER.wait}:undefined,
     special:{...scenario.special,cooldown:SPECIAL_COOLDOWN}, healing:{song:"anthem",hpPerSecondPerBandLevel:1.2,automaticRecovery:false},
     fort:scenario.fort?{cupola:{...fortress.CUPOLA},bertha:{hp:fortress.BERTHA.hp,hpPerWave:fortress.BERTHA.perWave,damage:fortress.BERTHA.damage,reload:fortress.BERTHA.spec.reload,escort:fortress.BERTHA.escort,stop:PIECES.bertha.stop},
@@ -252,7 +255,9 @@
     for (const b of state.branches) if (b.weapon!==null) guns[weapons[b.weapon].name]=(guns[weapons[b.weapon].name]||0)+1;
     return {men:state.soldiers.length, fort:Math.round(state.health), gold:Math.floor(state.gold), guns, works:[...state.works],
       band:state.band.men.length, hero:!!state.hero, guard:state.guard.length,
-      cupolas:scenario.fort?state.cupolas.map(c=>Math.round(c.hp)):undefined};
+      cupolas:scenario.fort?state.cupolas.map(c=>Math.round(c.hp)):undefined,
+      hospital:state.hospital?{patients:state.hospital.patients,saved:state.hospital.saved,lost:state.hospital.lost,
+        carrying:!!state.hospital.party?.carrying,burning:state.hospital.burning}:undefined};
   }
   function load(id) {
     scenario=getScenario(id); weapons=scenario.arms; landscape=maps.scenery(scenario);
@@ -286,6 +291,7 @@
     ui.count.classList.toggle("hidden",state.phase!=="battle");
     syncCount();
     updateSpecial();
+    syncHospital();
     syncStart();
     $("pause").disabled=mapPaused||!["prep","battle","victory"].includes(state.phase);
     document.querySelector(".battle-frame").classList.toggle("party", !!state.party);
@@ -320,6 +326,7 @@
       audio.ambience({march:0,gallop:0,crowd:0});
     }
     updateMusic(); updateSpecial(); syncStart();
+    syncHospital();
   }
   function togglePause() {
     if (mapPaused || !["prep","battle","victory"].includes(state.phase)) return;
@@ -758,7 +765,7 @@
   };
   function shelter(d) {
     if (inFort(d)) return fortress.SHELTER;
-    if (d.sortie||d.arrival||d.post) return 1;
+    if (d.sortie||d.arrival||d.post||d.rescue) return 1;
     // Guns in the camp stand beyond the shelter of the works.
     const lane=d.lane??(d.weapon===undefined?nearestLane(d.y):scenario.camp&&d.x<=walls.at(d.y)?-1:emplacementLane(d));
     return state.cover[lane]>0 ? works.levels[state.works[lane]].shelter : 1;
@@ -852,7 +859,7 @@
       attack:rand(.2,1.5),heal:rand(0,1), muster:rand(2,7), hit:0, seed:rand(0,10), armor:type==="champion"?(scenario.champion.armor??.9):type==="armored"?.75:type==="sniper"?.7:1, volleyHits:new Set()});
   }
   function spawnEnemy() {
-    let {type,lane,mounted,light,swords,commanderName}=state.plan.roster[state.spawned];
+    let {type,lane,mounted,light,swords,commanderName,firebrand}=state.plan.roster[state.spawned];
     if (type==="boss"&&scenario.fort) { rollInBertha(lane); return; }
     // Leaders keep their own armor and equipment, not the surrounding assault's.
     if (type==="boss"||type==="champion") { light=false; swords=false; }
@@ -885,6 +892,7 @@
       if (light&&type!=="sniper") state.enemies.at(-1).armor=Math.min(state.enemies.at(-1).armor,ASSAULT_ARMOR.light);
     }
     if (swords) Object.assign(state.enemies.at(-1),{crew:"shogitai",armor:Math.min(state.enemies.at(-1).armor,ASSAULT_ARMOR.shogitai)});
+    if (firebrand) state.enemies.at(-1).firebrand=true;
     if (type==="boss" && scenario.commanderArmy) state.enemies.at(-1).crew=scenario.commanderArmy;
     if (type==="boss" && commanderName) state.enemies.at(-1).commanderName=commanderName;
     if (type==="champion" && scenario.champion.commandPost!==undefined) {
@@ -967,7 +975,7 @@
   }
   // How far the line in front of a company has swung back or forward at this height.
   const lineLean = (y,lane) => (y-LANES[lane])*3.4/GROUND.step;
-  const soldierPosition = s => s.arrival || soldierSlot(s);
+  const soldierPosition = s => s.rescue || s.arrival || soldierSlot(s);
   function addEffect(x,y,kind,amount=1) {
     if (state.effects.length>300) return;
     for (let i=0;i<amount;i++) state.effects.push({x,y,kind,life:rand(.25,.55),max:.55,vx:rand(-45,45),vy:rand(-70,-5),size:rand(2,5)});
@@ -1202,7 +1210,7 @@
     if (state.hero?.hp>0) marksman(state.hero,36*power,dt,scenario.hero.name);
     for (const g of state.guard) if (g.hp>0) marksman(g,2*RIFLE_DAMAGE*weight*power,dt*drill,"Bodyguard");
     for (const s of state.soldiers) {
-      if (s.arrival) continue;
+      if (s.arrival || s.rescue) continue;
       const pos=soldierPosition(s); s.reload-=dt*drill; s.melee-=dt; s.strike=Math.max(0,(s.strike||0)-dt);
       // Men turn about to fire on attackers who have got past them to the wall.
       // The rampart fires from a height and reaches farther.
@@ -1384,7 +1392,7 @@
   const isZuluGunner = e => (e.type==="sniper" || e.type==="infantry" && e.seed<ZULU_GUNS) && !!armies[armyOf(e)].zulu;
   const bladesOnly = key => !!armies[key].blade && !armies[key].firearms;
   const attackingClass = e => e.type==="gun" ? e.kind==="mg"?"machineGun":e.kind==="howitzer"?"howitzer":e.kind==="bertha"?"bigBertha":"fieldArtillery"
-    : e.type==="champion"?"finalBoss":e.type==="boss"?"commander":e.type==="sniper"?"sniper":e.crew==="shogitai"?"shogitai":e.mounted&&e.type==="infantry"?"cavalry":e.light?"lightInfantry":e.type;
+    : e.type==="champion"?"finalBoss":e.type==="boss"?"commander":e.type==="sniper"?"sniper":e.firebrand?"firebrand":e.crew==="shogitai"?"shogitai":e.mounted&&e.type==="infantry"?"cavalry":e.light?"lightInfantry":e.type;
   const isSwordsman = e => { const a=armies[armyOf(e)]; return !!a.master || (e.type==="infantry"||e.type==="armored") && !e.mounted && !!a.swordsmen && (!!a.allSwords||e.seed>=5); };
   const hidden = e => e.type==="sniper" && !e.moving && e.x<W;
   function updateSniper(e,dt,line) {
@@ -1598,6 +1606,7 @@
         while (e.muster<=0) { e.muster+=reinforcements.interval; gather(e,reinforcements); }
       }
       e.appear=Math.max(0,(e.appear||0)-dt);
+      if (e.firebrand && firebrandAttack(e,dt)) continue;
       if (e.boarding) { board(e,dt); continue; }
       if (e.type==="sniper") { if (!(e.z>0)) updateSniper(e,dt,line); continue; }
       if (e.type==="flag") {
@@ -1738,8 +1747,10 @@
   }
   // The fort has fallen: the victors crowd in, cheer and raise their colours before the results show.
   function storming() {
+    if (state.hospital) updateHospital(0);
     report.waveEnd("lost",muster()); report.finish(state.won?"victory, then fell":"defeat");
     state.phase="defeat"; state.aim.active=false; state.hover=null;
+    if (state.hospital) $("fallen-text").textContent=`${scenario.fallen} Hospital patients saved: ${state.hospital.saved}; lost to fire or during rescue: ${state.hospital.lost}.`;
     state.projectiles=[]; state.grenades=[]; state.barrage=[]; state.tracers=[];
     $("final-wave").textContent=state.wave; $("final-defeats").textContent=state.defeated.toLocaleString();
     const y=LANES[1]+10, pole={x:walls.at(y)+110, y};
@@ -1822,6 +1833,102 @@
     report.specialUsed(scenario.special.name,scenario.special.kind);
     state.special=SPECIAL_COOLDOWN; message(`${scenario.special.name}!`); updateSpecial();
   }
+  function syncHospital() {
+    const h=state.hospital, panel=$("hospital-panel");
+    panel.classList.toggle("hidden",!h||!["prep","battle"].includes(state.phase));
+    if (!h) return;
+    $("hospital-status").textContent=`${h.burning?"FIRE · ":""}HOSPITAL ${h.patients} · SAVED ${h.saved} · LOST ${h.lost}`;
+    const rescue=$("hospital-rescue"), fire=$("hospital-fire");
+    rescue.textContent=h.party?(h.party.repeat?"RECALL RESCUERS":"RETURNING"):"EVACUATE · 2 RIFLEMEN";
+    rescue.disabled=paused||(!h.party&&(state.phase!=="battle"||!h.patients))||!!h.party&&!h.party.repeat;
+    rescue.title=h.party?"Recall the rescue party":"During a wave, send two riflemen to carry patients for 60 gold each";
+    fire.textContent=`EXTINGUISH · ✦ ${mission.EXTINGUISH_COST}`;
+    fire.disabled=paused||!h.burning||state.gold<mission.EXTINGUISH_COST;
+  }
+  function rescuePatients() {
+    const h=state.hospital;
+    if (!h || paused || !["prep","battle"].includes(state.phase)) return;
+    if (h.party) {
+      h.party.repeat=false;
+      if (!h.party.carrying) h.party.stage="return";
+      message("The rescue party will return to the firing line."); syncHospital(); return;
+    }
+    if (state.phase!=="battle" || !h.patients) return;
+    const men=state.soldiers.filter(s=>s.hp>0&&!s.arrival&&!s.rescue).sort((a,b)=>a.lane-b.lane).slice(0,2);
+    if (men.length<2) { message("Two riflemen in position are needed to evacuate the hospital."); return; }
+    for (const s of men) s.rescue={...soldierSlot(s)};
+    h.party={men,stage:"hospital",repeat:true,carrying:false,wait:0};
+    message("Two riflemen leave the firing line to carry patients to the storehouse."); syncHospital();
+  }
+  function extinguishHospital() {
+    const h=state.hospital;
+    if (!h || paused || !["prep","battle"].includes(state.phase) || !h.burning) return;
+    if (!spend(mission.EXTINGUISH_COST,"Hospital fire")) return;
+    h.burning=false; h.fireClock=mission.FIRE_INTERVAL;
+    message("The hospital fire is out. Watch for more torchbearers."); sync();
+  }
+  function firebrandAttack(e,dt) {
+    const h=state.hospital;
+    if (!h || e.brandThrown || h.burning || !h.patients || e.x>850) return false;
+    if (e.brandWindup===undefined) { e.brandWindup=1.5; message("A torchbearer is preparing to set the hospital alight!"); }
+    e.moving=false; e.stance="summon"; e.brandWindup-=dt;
+    if (e.brandWindup<=0) {
+      e.brandThrown=true; h.embers.push({from:{x:e.x,y:e.y-45*figureSize()},time:2,flight:2});
+    }
+    return true;
+  }
+  function updateHospital(dt) {
+    const h=state.hospital;
+    for (const ember of h.embers) {
+      ember.time-=dt;
+      if (ember.time<=0 && !h.burning) {
+        h.burning=true; h.fireClock=mission.FIRE_INTERVAL;
+        message("The hospital is burning! Evacuate patients or extinguish the fire.");
+      }
+    }
+    h.embers=h.embers.filter(ember=>ember.time>0);
+    if (h.burning && h.patients) {
+      h.fireClock-=dt;
+      while (h.fireClock<=0 && h.patients) {
+        h.fireClock+=mission.FIRE_INTERVAL; h.patients--; h.lost++;
+        message("A patient was lost in the hospital fire!");
+      }
+    }
+    const p=h.party;
+    if (p) {
+      if (p.stage!=="return" && p.men.some(s=>s.hp<=0||!state.soldiers.includes(s))) {
+        if (p.carrying) { p.carrying=false; h.lost++; }
+        p.repeat=false; p.stage="return"; message("The rescue party has been hit!");
+      }
+      const alive=p.men.filter(s=>s.hp>0&&state.soldiers.includes(s));
+      let arrived=true;
+      for (const [i,s] of alive.entries()) {
+        const base=p.stage==="hospital"?mission.HOSPITAL:p.stage==="store"?mission.STORE:soldierSlot(s);
+        const target=p.stage==="return"?base:{x:base.x+(i?10:-10),y:base.y}, pos=s.rescue;
+        const dx=target.x-pos.x, dy=target.y-pos.y, gap=Math.hypot(dx,dy), step=Math.min(gap,RECRUIT_SPEED*dt);
+        if (gap>1) { pos.x+=dx/gap*step; pos.y+=dy/gap*step; s.facing=dx<0?-1:1; }
+        if (gap>step+1) arrived=false;
+      }
+      if (arrived) {
+        if (p.stage==="hospital") {
+          p.wait+=dt;
+          if (p.wait>=1.5) {
+            if (h.patients) { h.patients--; p.carrying=true; p.stage="store"; }
+            else p.stage="return";
+            p.wait=0;
+          }
+        } else if (p.stage==="store") {
+          h.saved++; p.carrying=false; state.gold+=mission.REWARD;
+          message(`A patient reached the storehouse! +${mission.REWARD} gold.`);
+          p.stage=p.repeat&&h.patients?"hospital":"return";
+        } else {
+          for (const s of alive) delete s.rescue;
+          h.party=null; message("The rescue party has returned to the firing line.");
+        }
+      }
+    }
+    syncHospital();
+  }
   // Off-map fire: the player's barrage and grenades in flight.
   function updateSupport(dt) {
     state.special=Math.max(0,state.special-dt); state.rapid=Math.max(0,state.rapid-dt);
@@ -1838,6 +1945,7 @@
     try { localStorage.setItem(key,value); return true; } catch (_) { return false; }
   }
   function clearWave() {
+    if (state.hospital) updateHospital(0);
     const saved=record("hometree-last-battle",JSON.stringify({scenario:scenario.id,wave:state.wave,army:armies[enemyArmy()].name,defeated:state.waveDefeated}));
     try {
       const key=`hometree-best-${scenario.id}`;
@@ -1856,6 +1964,7 @@
     state.victory={t:0,tune:state.band.tune,shown:false}; state.band.tune="anthem";
     record(`hometree-won-${scenario.id}`,1); report.finish("victory");
     $("victory-text").textContent=`${scenario.champion.name} is beaten and ${scenario.hold} still stands.`;
+    if (state.hospital) $("victory-text").textContent+=` Hospital patients saved: ${state.hospital.saved}; lost: ${state.hospital.lost}.`;
     $("won-health").textContent=Math.ceil(state.health); $("won-defeats").textContent=state.defeated.toLocaleString();
     closePopup(); message(`Victory! ${scenario.title} is held.`); updateMusic(); sync();
   }
@@ -1904,8 +2013,9 @@
       updateSupport(dt); updateSoldiers(dt); updateProjectiles(dt); updateEnemies(dt);
       if (state.phase==="battle") updateCounter(dt);
       if (state.phase==="battle" && (state.health<=0 || scenario.fort && state.cupolas.every(c=>c.hp<=0))) storming();
-      if(state.phase==="battle"&&state.spawned===state.quota&&state.enemies.length===0&&!state.counter.length) clearWave();
+      if(state.phase==="battle"&&state.spawned===state.quota&&state.enemies.length===0&&!state.counter.length&&!state.hospital?.embers.length) clearWave();
     }
+    if (state.hospital && (state.phase==="prep"||state.phase==="battle")) updateHospital(dt);
     updateBalloon(dt);
     fireCupolas(dt);
     for(const e of state.effects) { e.life-=dt; e.x+=e.vx*dt; e.y+=e.vy*dt; e.vy+=80*dt; }
@@ -2092,6 +2202,7 @@
     maps.haze(ctx,air);
     ctx.drawImage(landscape.front,0,0);
     if (scenario.fort) fortress.core(ctx,maps.material(scenario.theme),state.health);
+    if (state.hospital?.burning) mission.flames(ctx,mission.HOSPITAL.x-125,mission.HOSPITAL.y-95,state.time,1.3);
     drawCraters();
     maps.ambient(ctx,scenario,state.time,1-Math.max(...Object.values(air)));
     if (state.balloon) {
@@ -2111,6 +2222,13 @@
     for (const b of state.balloonWrecks) actors.push({y:b.y,draw:()=>camp.balloon(ctx,b,state.time)});
     if (scenario.camp) camp.HORSES.forEach(([,y],index)=>actors.push({y,draw:()=>camp.horses(ctx,state.time,index)}));
     actors.push(...bandActors(), ...coverActors());
+    if (state.hospital?.party?.carrying) {
+      const men=state.hospital.party.men.filter(s=>s.hp>0&&s.rescue);
+      if (men.length===2) {
+        const x=(men[0].rescue.x+men[1].rescue.x)/2, y=(men[0].rescue.y+men[1].rescue.y)/2;
+        actors.push({y:y+1,draw:()=>{line(ctx,x-14,y-14,x+14,y-14,"#6b4a2d",4);ellipse(ctx,x,y-18,12,5,"#e8dfc7");ellipse(ctx,x+9,y-20,4,4,"#caa784");}});
+      }
+    }
     // Guns on the open deck stand among the men, so they are sorted with them.
     for(const b of deckGuns()) actors.push({y:b.y+(scenario.fort&&b.x<walls.at(b.y)+20?20:0),draw:()=>{ drawWeapon(b); if(damaged(b)) drawHealthBar(b.x,b.y-48*gunSize(),b.hp,b.maxHp,44); }});
     if(state.hero) {
@@ -2131,14 +2249,19 @@
     for(const s of state.soldiers) {
       // A bayonet sortie runs the men out in front of the line and back again.
       const p=soldierPosition(s), stepping=s.advance/STEP_UP, sortie=s.sortie?Math.sin(s.sortie/1.4*Math.PI):0;
-      const x=p.x-22*stepping+sortie*200, kneel=!s.rampart&&!s.arrival&&s.row===0&&stepping<.5&&!sortie;
+      const x=p.x-22*stepping+sortie*200, kneel=!s.rampart&&!s.arrival&&!s.rescue&&s.row===0&&stepping<.5&&!sortie;
       // Rear-rank bars sit higher so the two ranks stay readable.
-      actors.push({y:p.y,draw:()=>{drawUnit(s,x,p.y,{army:defenderOf(s),kind:sortie?"infantry":"friendly",pose:s.arrival?"march":undefined,weapon:scenario.rifle.art,facing:sortie?1:s.facing||1,moving:!!s.arrival||stepping>0||sortie>0,charging:sortie>0,kneel,since:s.since,stab:stabbing(s)});drawHealthBar(x,p.y-(healthBarHeight("friendly")-(kneel?10:-3))*figureSize(),s.hp,s.maxHp,10);}});
+      actors.push({y:p.y,draw:()=>{drawUnit(s,x,p.y,{army:defenderOf(s),kind:sortie?"infantry":"friendly",pose:s.arrival||s.rescue?"march":undefined,weapon:scenario.rifle.art,facing:sortie?1:s.facing||1,moving:!!s.arrival||!!s.rescue||stepping>0||sortie>0,charging:sortie>0,kneel,since:s.since,stab:stabbing(s)});drawHealthBar(x,p.y-(healthBarHeight("friendly")-(kneel?10:-3))*figureSize(),s.hp,s.maxHp,10);}});
     }
     for(const e of state.enemies)actors.push({y:e.y,draw:()=>drawEnemy(e)});
     if(state.party)actors.push({y:state.party.pole.y,draw:drawFlagpole});
     actors.sort((a,b)=>a.y-b.y);for(const actor of actors)actor.draw();
     reactions.drawAirborne(ctx,state.fx);
+    if (state.hospital) for (const ember of state.hospital.embers) {
+      const t=1-ember.time/ember.flight, x=ember.from.x+(mission.HOSPITAL.x-ember.from.x)*t;
+      const y=ember.from.y+(mission.HOSPITAL.y-110-ember.from.y)*t-Math.sin(Math.PI*t)*100;
+      mission.torch(ctx,x,y,state.time,.8);
+    }
     for(const p of state.projectiles) {
       if(p.kind==="lob"||p.kind==="shell"||p.kind==="field") { drawShell(ctx,p); continue; }
       if(p.kind==="rocket") { line(ctx,p.x-p.vx*.04,p.y-p.vy*.04,p.x,p.y,"#4b4f55",5); ellipse(ctx,p.x-p.vx*.045,p.y-p.vy*.045,5,4,"#ffb23e"); continue; }
@@ -2320,6 +2443,7 @@
     if((e.type==="officer"||e.fury>0)&&!state.party) drawRally(e);
     if(e.appear) ctx.globalAlpha=1-e.appear/APPEAR;
     drawUnit(e,e.x,e.y,{army:armyOf(e),kind,weapon:colonel(e)?scenario.commanderSidearm:isSwordsman(e)?"katana":undefined,pose,since:(colonel(e)||pose==="aim")&&e.shotAt!==undefined?state.time-e.shotAt:undefined,mounted:e.mounted,kneel:pose==="aim"&&(sniping||kneels(e)),rifle:!state.party&&!e.storm&&!e.atWall&&(e.type==="sniper"||isZuluGunner(e)),charging:pose===undefined&&((e.charging&&moving)||(e.atWall&&!e.mounted)),moving,running:e.running&&moving,facing,hit:e.hit,flash:e.flash>0?1:0,scale,stab:stabbing(e)});
+    if(e.firebrand&&!e.brandThrown&&!state.party) mission.torch(ctx,e.x+8*figureSize(),e.y-12*figureSize(),state.time,figureSize());
     ctx.globalAlpha=1;
     if(state.party) return;
     if(sniping&&!e.foredeck) drawHide(e);
@@ -2560,6 +2684,8 @@
     else if("works" in button.dataset) { const {index}=popup; closePopup(); buildWorks(index); }
   });
   $("start-wave").addEventListener("click",startWave);
+  $("hospital-rescue").addEventListener("click",rescuePatients);
+  $("hospital-fire").addEventListener("click",extinguishHospital);
   $("sound").addEventListener("click",()=>{state.sound=!state.sound;audio.setEnabled(state.sound);updateSound();updateMusic();if(state.sound)sound("build");});
   $("pause").addEventListener("click",togglePause);
   audio.onFail(()=>{state.sound=false;updateSound();updateMusic();});

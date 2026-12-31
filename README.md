@@ -44,6 +44,16 @@ Each scenario features a unique defending force, opposing army, available equipm
 
 Several scenarios use alternate-history framing for gameplay length and challenge (for example Miyako Bay, El Herri, Paardeberg, and Morhange). These are presented as extended “what-if” last stands rather than strict historical recreations.
 
+### Rorke's Drift: the burning hospital
+
+The mission station has a hospital, storehouse and improvised barricades. The garrison starts with the usual six riflemen and a first-level, 30%-protective breastwork in each lane. Six positions behind the line accept the scenario's support weapons.
+
+During a wave, **Evacuate** sends two available riflemen away from their posts to carry the six patients, one at a time, from hospital to storehouse. Each delivery earns 60 gold. They cannot fire or benefit from breastwork shelter while rescuing, and remain vulnerable to enemy attacks. Recall them at any time; they deliver a patient already being carried before returning. A patient carried by a party that takes a casualty is lost. Evacuation continues between waves, but a new party can only be sent during battle.
+
+Zulu torchbearers warn before throwing a torch at the hospital; stop them before the throw, or spend 120 gold to extinguish a fire after it lands. While it burns, one patient still inside is lost every 18 seconds. Later torches can restart the fire. White-shield veterans are tougher than ordinary warriors. Saving patients is a bonus objective: losing them does not itself end the battle, and the final results and battle report record the outcome.
+
+The mission station, barricades and hospital fire draw on the [National Army Museum's account](https://www.nam.ac.uk/explore/defence-rorkes-drift?page=1). The repeated waves, evacuation rewards, torchbearer mechanics and available artillery are fictional gameplay choices, not a reconstruction of the battle.
+
 ### Liège: a layered fortress defense
 
 Liège is modelled on Fort de Loncin, one of the Brialmont forts ringing the city, which German 42 cm howitzers shattered in August 1914. The defense is built in layers:

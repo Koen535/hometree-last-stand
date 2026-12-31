@@ -660,7 +660,8 @@ window.HometreeMaps = (() => {
     c.fillStyle = "#f7f3e0"; c.font = "italic 15px Georgia"; c.fillText(theme.note, 1500, 423);
     c.restore();
     if (scenario.fort) liegeField(c, theme);
-    if (scenario.camp) { window.HometreeCamp.hill(c, theme); window.HometreeCamp.camp(front.getContext("2d")); }
+    if (scenario.mission) window.HometreeRorke.paint(front.getContext("2d"));
+    else if (scenario.camp) { window.HometreeCamp.hill(c, theme); window.HometreeCamp.camp(front.getContext("2d")); }
     else if (scenario.fort) window.HometreeLiege.paint(front.getContext("2d"), materials[scenario.theme]);
     else works(front.getContext("2d"), scenario);
     return {land, front};
@@ -675,7 +676,7 @@ window.HometreeMaps = (() => {
   }
 
   // Where smoke rises in the distance, per theatre.
-  const smoke = {crimea:[1500,370], pennsylvania:[960,370], lorraine:[1530,372], balkan:[1410,370], natal:[196,350], sudan:[1400,360], peking:[900,380], liaodong:[895,270], mons:[1226,252], liege:[960,374], shandong:[842,372], bighorn:[1290,352], tannenberg:[1100,366], alamo:[1080,378], samana:[1150,370], baler:[1470,375], morhange:[1240,372]};
+  const smoke = {crimea:[1500,370], pennsylvania:[960,370], lorraine:[1530,372], balkan:[1410,370], sudan:[1400,360], peking:[900,380], liaodong:[895,270], mons:[1226,252], liege:[960,374], shandong:[842,372], bighorn:[1290,352], tannenberg:[1100,366], alamo:[1080,378], samana:[1150,370], baler:[1470,375], morhange:[1240,372]};
 
   // Small signs of life drawn over the still landscape every frame.
   // `clear` fades the birds away as the weather closes in.

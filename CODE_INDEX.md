@@ -22,6 +22,7 @@ there is no package manifest or bundled build.
 | [maps.js](src/maps.js) | Terrain, sky, weather lighting and cached scenery. `liegeField` adds small decorative vegetation; `paintSky`, `scenery`, `ambient`, `hour`. |
 | [walls.js](src/walls.js) | Fort wall shape, collision boundary and ruin slices. `at`, `slices`. |
 | [liege.js](src/liege.js) | Liège layered fort: cupola/Bertha tuning (`CUPOLA`, `BERTHA`), concrete resistance and empty-fort advance (`SHELTER`, `CORE_FIRE`, `CORE_ADVANCE`), positions (`CUPOLAS`, `CORE_EDGE`, `FIELD_LINE`, `spots`, rampart `slot`), fort artwork (`paint`, `core`, `parapet`, `cupola`). |
+| [rorke.js](src/rorke.js) | Rorke's Drift mission-station geometry, gun `spots`, hospital constants, building artwork, `flames` and `torch`. Evacuation and combat live in `game.js`. |
 | [works.js](src/works.js) | Upgrade prices, breastwork health/shelter and obstacle artwork. `levels` (~9), `upgrade`, `drawParapet`, `drawBelt`. |
 | [camp.js](src/camp.js) | Morhange hill/camp geometry, gun pits, nests, animated horses and balloon artwork. `NESTS` (~13), `PITS` (~14), `HORSES` (~17), `balloon`, `mark`, `STATION` (~226). |
 | [ship.js](src/ship.js) | Miyako Bay deck, raised foredeck/stern, water and ship scenery. `scenery` (~169), `HEIGHT`, `RAIL`. Boarding rules live in `game.js`. |
@@ -38,6 +39,7 @@ All locations in this table refer to [game.js](src/game.js).
 | --- | --- |
 | Reset, scenario switching, initial units | `reset`, `load`, `stats`. |
 | Pause, resume, wave countdown, weather freeze | `syncPause`, `togglePause`, `update`, `frame`; button/keyboard listeners near the end. The HUD pause button stays usable; no pause overlay. |
+| Rorke hospital, rescue and fire | `syncHospital`, `rescuePatients`, `extinguishHospital`, `firebrandAttack`, `updateHospital`; `soldierPosition` and `shelter` handle exposed rescuers. |
 | Recruiting, hero, bodyguard, band, gun purchases | `companyCap`, `enlist`, `deployHero`, `callGuard`, `recruit`, `frontGun`, `fits`, `mount`, `build`, `hireBand`, `staffWeapon`, `popupContent`. |
 | Wave start, spawning, victory, rewards | `startWave`, `addEnemy`, `spawnEnemy`, `clearWave`, `win`, `holdOn`. No free soldiers or gun crews arrive between waves. `state.victory` delays results five seconds while defenders cheer and the band plays the anthem. |
 | Obstacle contours and slowdown | `rowsIn`, `slowFrom`, `pastFieldLine`, `coreAssault`, `closePace`, `roundNests`, `beltX`, `coverActors`. First row follows breastworks/gun works; second copies its contour farther forward. Miyako rows share the full continuous deck frontage; Liège attackers regain speed after the field line while defenders remain, but slow when attacking the empty fort. |
@@ -54,6 +56,15 @@ All locations in this table refer to [game.js](src/game.js).
 
 ## Cross-module traces
 
+- **Rorke's Drift:** `scenario.mission` selects the station artwork and six gun spots in
+  `rorke.js`, first-level starting breastworks, and the hospital panel. `attacks.plan`
+  adds a torchbearer to each surge and converts some warriors to armored veterans.
+  `firebrandAttack` telegraphs a thrown torch; `updateHospital` advances its flight,
+  persistent fire, patient losses and the two-soldier evacuation party. A last airborne
+  torch must land before the wave clears. Rescuers cannot fire or use breastwork shelter,
+  but remain targetable; a carrier casualty loses the patient. `muster` and `balanceSheet`
+  capture hospital outcomes/tuning, and `attackingClass` attributes firebrand damage.
+  Other scenarios have no hospital state or torchbearers.
 - **Liège:** `scenario.fort` in `scenarios.js` switches `game.js` to the layered fort from
   `liege.js`: two destructible free starting Maxims and three buyable indestructible rampart gun spots, `company(lane,rampart)` with an
   eight-man `companyCap`, keys 4-6 and `rampartSpot`. `fireCupolas` fires at the aim;
