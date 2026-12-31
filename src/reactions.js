@@ -201,7 +201,10 @@ window.HometreeReactions = (() => {
       ...base, vx:direction * rand(...t.vx) * weight, vz:rand(...t.vz) * weight,
       spin:direction * t.spin * rand(.7, 1.2) * weight
     };
-    if (look.kind === "cavalry") {
+    if (look.dramatic) {
+      addBody(fx, {...body, act:"chest", age:0, airborne:body.z>1&&!body.mounted,
+        fell:body.z>1&&!body.mounted, dismount:!!body.mounted, vx:0, vz:0, spin:0});
+    } else if (look.kind === "cavalry") {
       unhorse(fx, body, type);
     } else if ((look.scale || 1) === 1 && Math.random() < (gore[type] || 0)) {
       dismember(fx, body);
@@ -265,7 +268,16 @@ window.HometreeReactions = (() => {
         b.kneeling = p > act.kneel;
         b.trail -= dt;
         if (b.trail <= 0) { spray(fx, b.x + (b.facing || 1) * 3, b.y, act.spurt - (b.kneeling ? 11 : 0), b.facing || 1, 2, .45); b.trail = .16; }
-        if (p >= 1) Object.assign(b, {fell:true, kneeling:false, airborne:true, z:1, vz:60, vx:b.direction * 45, trail:1});
+        if (p >= 1) {
+          const mounted=b.dismount;
+          if (mounted) {
+            addBody(fx,{...b,part:"horse",act:null,dismount:false,age:0,fall:"rear",
+              z:0,rot:0,vx:0,vz:0,spin:0,airborne:false});
+            b.part="rider"; b.dismount=false;
+          }
+          Object.assign(b, {fell:true, kneeling:false, airborne:true,z:mounted?24:1,
+            vz:mounted?120:60,vx:b.direction*(mounted?70:45),spin:mounted?b.direction*2:0,trail:1});
+        }
         continue;
       }
       if (b.part === "bolt") {

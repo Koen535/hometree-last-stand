@@ -811,7 +811,10 @@ window.HometreeUniforms = (() => {
     if (a.beard) shape(c, a.beard, [-1,-32.5, 6,-32.5, 5,-25, 1,-24]);
     headgear(c, a, false);
     if (a.general) regalia(c, a);
-    if (unarmed && kind !== "cavalry") return looseArms(c, a, coat);
+    if (unarmed) {
+      if (kind !== "cavalry") looseArms(c,a,coat);
+      return;
+    }
     if (cheer !== undefined && kind !== "cavalry" && (kind !== "flag" || summoning)) return raise(c, a, coat, cheer, a.blade || a.firearms || kind === "captain" ? "sword" : "spear");
     const level = charging || stab !== undefined, reach = (level ? 8 : 0) + thrust(stab);
     if (kind === "sapper") return sapper(c, a, coat, pose, beat, thrust(stab));
@@ -1254,15 +1257,16 @@ window.HometreeUniforms = (() => {
     stroke(c, "#3a2b1e", 1.2, 32, -31, 11, -28);
   }
 
-  function rider(c, a, seated, hit, cheer) {
+  function rider(c, a, seated, hit, cheer, unarmed) {
     c.save(); c.translate(-2, seated ? -14 : 0);
-    figure(c, a, "cavalry", 0, false, hit, 0, Infinity, false);
+    figure(c, a, "cavalry", 0, false, hit, 0, Infinity, false, 0, undefined, undefined, undefined, undefined, undefined, unarmed);
     if (seated) {
       stroke(c, a.pants, 4.6, 0, -15, 8, -11); stroke(c, a.boots, 4, 8, -11, 7, -1);
     } else {
       legs(c, a, 3, false);
     }
-    if (cheer !== undefined) raise(c, a, a.cavalry || a.coat, cheer, a.plains ? "rifle" : "sword");
+    if (unarmed) looseArms(c,a,a.cavalry||a.coat);
+    else if (cheer !== undefined) raise(c, a, a.cavalry || a.coat, cheer, a.plains ? "rifle" : "sword");
     else { stroke(c, a.cavalry, 3.4, -1, -27, 8, -20); oval(c, "#dcb592", 8, -20, 2, 2); }
     c.restore();
   }
@@ -1395,7 +1399,7 @@ window.HometreeUniforms = (() => {
         if (a.pinto && !a.general && Math.floor(seed) % 3) for (const [px, py, rx] of [[-9, -22, 7], [7, -18, 5], [22, -37, 3]]) oval(c, "#efe8d8", px, py, rx, rx * .75);
       }
       if (part !== "horse") {
-        rider(c, a, part !== "rider", hit, cheer);
+        rider(c, a, part !== "rider", hit, cheer, unarmed);
         if (kind === "captain") { // the officer's plume
           const top = part === "rider" ? -45 : -59;
           stroke(c, "#e0402e", 4.5, -3, top, -11, top - 9); oval(c, "#f8f2e2", -11, top - 9, 2.6, 2.6);

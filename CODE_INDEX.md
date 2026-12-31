@@ -38,7 +38,7 @@ All locations in this table refer to [game.js](src/game.js).
 | Reset, scenario switching, initial units | `reset`, `load`, `stats`. |
 | Pause, resume, wave countdown, weather freeze | `syncPause`, `togglePause`, `update`, `frame`; button/keyboard listeners near the end. The HUD pause button stays usable; no pause overlay. |
 | Recruiting, hero, bodyguard, band, gun purchases | `enlist`, `deployHero`, `callGuard`, `recruit`, `mount`, `build`, `hireBand`, `staffWeapon` (505), `renderPopup` (2289). |
-| Wave start, spawning, victory, reserves, rewards | `startWave`, `addEnemy`, `spawnEnemy`, `clearWave`, `relieve`, `win`, `holdOn`. `state.victory` delays results five seconds while defenders cheer and the band plays the anthem. |
+| Wave start, spawning, victory, reserves, rewards | `startWave`, `addEnemy`, `spawnEnemy`, `clearWave`, `reinforce`, `relieve`, `win`, `holdOn`. Two free reserves per lane march out between waves, capped at company strength. `state.victory` delays results five seconds while defenders cheer and the band plays the anthem. |
 | Obstacle contours and slowdown | `rowsIn`, `slowFrom`, `roundNests`, `beltX` (~31-48), `coverActors`. First row follows breastworks/gun works; second copies its contour farther forward. Miyako rows share the full continuous deck frontage. |
 | Assault toughness and lethal sword knockback | `ASSAULT_ARMOR`, `spawnEnemy`, `updateEnemies`; `commanderCleave` / `champion.cleave` configure Miyako's two-target melee. Death cause `cleave` uses airborne throws in `reactions.js`. |
 | Damage attribution and balance snapshots | `attackingClass`, projectile/grenade `enemyClass`, `hurt`, `wound`, `batter`, `damageFort`, `damageEnemy`, `balanceSheet`. Preserve class metadata through shrapnel and impact handlers. |
@@ -49,7 +49,7 @@ All locations in this table refer to [game.js](src/game.js).
 | Colonel vs final boss, summons, special attacks | `enemyKind`, `colonel`, `lead`, `bossSpecial` (1080), `specialLands` (1109), `SUMMONS`, `summon`, `gather`. Type `boss` is a wave-5/10/15 commander; `champion` is the wave-20 general. |
 | Player special order, bombardment, grenades | `useSpecial`, `SPECIAL_COOLDOWN` (20 seconds), `updateSupport`, projectile `specialAttack`, `directSpecial`, `throwBombs`, `flyGrenade`. Direct and rapid-fire-assisted damage are tracked without increasing total damage twice. |
 | Band-only recovery and persistent wounds | `healDefenders`, `hasMusicians`, `chooseTune`, `clearWave`. Only the anthem heals living personnel, guns and fort in prep/battle; waves and charges do not restore HP. Reserves replace losses rather than heal survivors. |
-| Scene composition, depth sorting, health bars | `draw` (1894), `drawUnit` (1835), `coverActors`, `drawEnemy` (2104), `drawChampionBar` (2141). Static scenery is cached; moving actors are sorted by ground Y. |
+| Scene composition, depth sorting, health bars | `draw`, `drawUnit`, `coverActors`, `drawEnemy`, `drawChampionBar`, `paintBody`. Leaders pass `dramatic` into `reactions.kill`; `chest` holds then `dismount` separates a mounted rider/horse. `uniforms.rider` uses the same chest grip as foot figures. |
 
 ## Cross-module traces
 
@@ -60,8 +60,8 @@ All locations in this table refer to [game.js](src/game.js).
   `champion.special` -> `bossSpecial` -> `state.counter` -> `updateCounter` ->
   `specialLands`. Barrages use `shellLands`; volleys use `enemyShot`; sweeps hit
   nearby defenders; rallies grant temporary `fury` movement/melee bonuses, never HP.
-  Non-artillery windups cancel if the caster dies. Foch instead holds `champion.commandPost`
-  and uses recurring `reinforcements` through `summon` / `gather`. Miyako's two leaders
+  Non-artillery windups cancel if the caster dies. Foch enters at `champion.commandPost`
+  inside rifle range and uses rapid recurring `reinforcements` through `summon` / `gather`. Miyako's two leaders
   use lethal two-target melee and normal summons, not signature specials.
 - **Soldier equipment:** scenario `defender` / hero `army`, `guardArmy`, `sidearm`,
   `guardSidearm` -> `staffWeapon` / `drawEnemy` -> `uniforms.drawSoldier`; `bandArmy`

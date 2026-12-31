@@ -171,15 +171,15 @@
     });
     test("Foch holds the rear command post and sends brigades down all three lanes", () => {
       const s=api.state; s.wave=20;
-      api.addEnemy(1,"champion",1,true,1600,lanes[1]);
+      api.addEnemy(1,"champion",1,true,1060,lanes[1]);
       const e=s.enemies[0];
       check(e.hp===24000,"Foch's HP changed.");
       api.damageEnemy(e,100);
       check(e.hp===23935,"Foch's existing protection changed.");
-      api.updateEnemies(4); e.muster=0;
+      e.muster=0;
       for(let i=0;i<14;i++)api.updateEnemies(.1);
       const brigade=s.enemies.filter(o=>o!==e);
-      check(e.x===1480&&brigade.length>=12&&brigade.length<=18,"Foch did not hold his post and call a full brigade.");
+      check(e.x===1060&&brigade.length>=12&&brigade.length<=18,"Foch did not hold his post and call a full brigade.");
       check(new Set(brigade.map(o=>o.lane)).size===3&&brigade.some(o=>o.type==="officer"),"Brigade omitted lanes or its officer.");
       api.bossSpecial(e,100); api.draw();
       check(!s.counter.length,"Foch still launched an artillery special.");
@@ -191,7 +191,7 @@
       api.addEnemy(1,"champion",0,true,pos.x+64*win.HometreeGround.figure-4,pos.y);
       const e=s.enemies[0]; e.attack=0; e.muster=100;
       api.updateEnemies(.01);
-      check(victim.hp===1000&&e.x===1480,"Foch attacked a defender instead of returning to his command post.");
+      check(victim.hp===1000&&e.x===1060,"Foch attacked a defender instead of returning to his command post.");
       for(let brigade=0;brigade<6;brigade++) {
         s.enemies=[e]; e.muster=0; e.summon=0;
         for(let i=0;i<14;i++)api.updateEnemies(.1);
@@ -199,10 +199,59 @@
       }
       s.enemies=[e]; e.hp=e.maxHp/2-1; e.muster=0; e.summon=0;
       for(let i=0;i<14;i++)api.updateEnemies(.1);
-      check(e.enraged&&s.enemies.length>=15&&e.muster<=9.8,"Wounded Foch did not increase the reinforcement pressure.");
+      check(e.enraged&&s.enemies.length>=15&&e.muster<=1.4,"Wounded Foch did not increase the reinforcement pressure.");
       api.damageEnemy(e,100000); s.enemies=[e]; const summoned=s.summoned;
       for(let i=0;i<50;i++)api.updateEnemies(.1);
       check(s.summoned===summoned,"Foch kept summoning after he died.");
+    });
+    test("Foch enters within rifle range and actual infantry bullets damage him", () => {
+      const s=api.state; s.wave=20; s.plan.modifier=null; api.startWave(); s.enemies=[];
+      s.spawned=0; s.plan.roster=[{type:"champion",lane:1,mounted:true}]; s.quota=1;
+      api.spawnEnemy(); const e=s.enemies[0];
+      check(e.x===1060&&e.muster===0&&e.appear>0,"Foch entered out of range or delayed his first brigade.");
+      e.muster=100; api.updateEnemies(.01); api.updateSoldiers(4);
+      check(s.projectiles.some(p=>p.source==="Riflemen"),"Infantry cannot target Foch at his command post.");
+      for(let i=0;i<25;i++)api.updateProjectiles(.05);
+      check(e.hp<e.maxHp,"Actual infantry bullets never hit Foch.");
+    });
+    test("Foch sends continuous fast brigades on real cooldowns, with bounded crowding", () => {
+      const s=api.state; s.wave=20;
+      api.addEnemy(1,"champion",1,true,1060,lanes[1]); const e=s.enemies[0]; e.muster=0;
+      for(let i=0;i<100;i++) { s.enemies=[e]; api.updateEnemies(.1); }
+      check(e.calls>=3,"Foch produced fewer than three brigades in ten seconds.");
+      const before=e.calls; e.hp=e.maxHp/2-1;
+      for(let i=0;i<100;i++) { s.enemies=[e]; api.updateEnemies(.1); }
+      check(e.calls-before>=4,"Wounded Foch's brigades are not fast enough.");
+      s.enemies=Array.from({length:221},()=>({hp:100})); e.muster=0; e.summon=0;
+      const blocked=e.calls; api.summon(e,1);
+      check(e.calls===blocked&&e.summon===0,"Crowd safeguard did not defer a brigade.");
+      s.enemies=[e]; for(let i=0;i<14;i++)api.summon(e,.1);
+      check(e.calls>blocked,"Foch did not resume after the crowd cleared.");
+    });
+    test("Bosses and commanders clutch their chest, with mounted leaders falling separately from their horses", () => {
+      const canvas=win.document.createElement("canvas"); canvas.width=400; canvas.height=500;
+      const ctx=canvas.getContext("2d");
+      for(const scenario of api.scenarios)for(const type of ["boss","champion"]) {
+        api.load(scenario.id); const s=api.state, mounted=type==="champion"&&scenario.champion.mounted;
+        api.addEnemy(1,type,1,mounted,1000,lanes[1]); const e=s.enemies[0];
+        api.damageEnemy(e,1000000,"blast");
+        const body=s.fx.bodies.find(b=>b.act==="chest");
+        check(body&&body.unarmed&&!body.fell&&s.defeated===1,`${scenario.id} ${type} lacks its dramatic chest-clutch death.`);
+        check(!s.fx.bodies.some(b=>b.piece||b.sever||b.part==="horsepiece"),"Dramatic death unexpectedly dismembered the leader or horse.");
+        const count=s.fx.bodies.length; api.damageEnemy(e,1000000);
+        check(s.fx.bodies.length===count&&s.defeated===1,"Dramatic death duplicated the kill or dropped equipment.");
+        win.soldierDraws.length=0; api.paintBody(ctx,body,200,450);
+        check(win.soldierDraws.some(d=>d.grasp==="chest"&&d.unarmed),"The chest-clutch pose did not reach the renderer.");
+        const age=body.age; api.togglePause(); api.update(.5);
+        check(body.age===age,"Dramatic death advanced while paused."); api.togglePause();
+        for(let i=0;i<13;i++)win.HometreeReactions.update(s.fx,.1);
+        check(body.fell&&body.airborne,"Leader never collapsed after clutching his chest.");
+        if(mounted) {
+          check(body.part==="rider"&&s.fx.bodies.some(b=>b.part==="horse"&&b.fall==="rear"),"Mounted leader fell with the entire horse instead of out of the saddle.");
+          win.soldierDraws.length=0; api.paintBody(ctx,body,200,450);
+          check(win.soldierDraws.some(d=>d.part==="rider"&&d.grasp==="chest"),"Falling rider lost his chest-clutch pose.");
+        }
+      }
     });
     test("Every scenario's commanders and final bosses retain HP and resolve signature attacks", () => {
       const hp={gettysburg:8500,bighorn:8500,rorke:8000,pleven:9500,khartoum:9500,
@@ -572,6 +621,23 @@
         check(wounded.every(d=>d.hp===23)&&s.health===37,`${id} healed units or repaired the fort between waves.`);
         s.band.tune="anthem"; api.update(.1);
         check(wounded.every(d=>d.hp===23)&&s.health===37,`${id} healed without musicians.`);
+      }
+    });
+    test("Every scenario receives free marching reserves between waves without healing or exceeding company strength", () => {
+      for(const scenario of api.scenarios) {
+        api.load(scenario.id); const s=api.state; s.countdown=0;
+        const survivor=s.soldiers[0]; survivor.hp=23;
+        api.startWave(); const gold=s.gold; api.clearWave();
+        const fresh=s.soldiers.filter(d=>d!==survivor&&d.arrival);
+        check(fresh.length===6&&[0,1,2].every(lane=>fresh.filter(d=>d.lane===lane).length===2),`${scenario.id} did not receive two free reserves per lane.`);
+        check(s.gold===gold+100&&survivor.hp===23,"Free reserves cost gold or healed an existing defender.");
+        check(fresh.every(d=>d.arrival.x<api.positionOf({...d,arrival:null}).x),"Reserves did not start behind their defensive positions.");
+        const origins=fresh.map(d=>d.arrival.x); api.update(.1);
+        check(fresh.every((d,i)=>!d.arrival||d.arrival.x>origins[i]),"Free reserves did not march forward.");
+        for(let wave=0;wave<8;wave++){api.startWave();api.clearWave();}
+        check([0,1,2].every(lane=>s.soldiers.filter(d=>d.lane===lane).length===16),"Reserves exceeded company strength or failed to fill it.");
+        const saved=JSON.parse(win.localStorage.getItem("last-stand-reports")).at(-1);
+        check(saved.detail[1].recruitedBefore===6&&saved.balance.reservesPerLane===2,"Free reserves are missing from preparation or balance stats.");
       }
     });
     test("Only a live deployed healing band restores living personnel, guns and fort, including preparation", () => {

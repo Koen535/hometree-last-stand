@@ -72,7 +72,7 @@
   const GUARD_POSTS = [[22,-24],[22,24],[-20,-44],[-20,44]], GUARD_COST = 90, GUARD_HP = 180;
   // On top of each scenario's own gold, so the first wave meets a gun and a firm line.
   const WAR_CHEST = 250, STARTING_MEN = 2;
-  // Free riflemen per company when the Morhange reserves come up.
+  // Free riflemen per company between waves.
   const RESERVES = 2;
   // Attackers grow a little tougher each wave until wave eleven; after that only their numbers grow.
   const HP_GROWTH = .03, HP_PLATEAU = 10;
@@ -231,6 +231,7 @@
   const balanceSheet = () => ({hpGrowth:HP_GROWTH, hpPlateau:HP_PLATEAU, weary:WEARY, bountyFade:BOUNTY_FADE, crowd:CROWD, strength:scenario.strength, rifleDamage:RIFLE_DAMAGE, rifle:scenario.rifle.name,
     enemies:stats, grenades:{...GRENADE}, assaultArmor:{...ASSAULT_ARMOR}, protection:works.levels.map(level=>1-level.shelter),
     special:{...scenario.special,cooldown:SPECIAL_COOLDOWN}, healing:{song:"anthem",hpPerSecondPerBandLevel:1.2,automaticRecovery:false},
+    reservesPerLane:RESERVES,
     arms:weapons.map(({name,price,reload,damage,mechanic,splash,pellets,wave})=>({name,price,reload,damage,mechanic,splash,pellets,unlocks:wave}))});
   // How the field stands, for the report at the start and end of a wave.
   function muster() {
@@ -814,6 +815,9 @@
     }
     if (swords) Object.assign(state.enemies.at(-1),{crew:"shogitai",armor:Math.min(state.enemies.at(-1).armor,ASSAULT_ARMOR.shogitai)});
     if (type==="boss" && scenario.commanderArmy) state.enemies.at(-1).crew=scenario.commanderArmy;
+    if (type==="champion" && scenario.champion.commandPost!==undefined) {
+      Object.assign(state.enemies.at(-1),{x:scenario.champion.commandPost,y:LANES[lane],muster:0,appear:APPEAR});
+    }
     state.spawned++;
     if (type==="champion") { message(`${scenario.champion.name}, ${scenario.champion.title.toLowerCase()}, takes the field!`); enemyCall(); }
   }  // Releases up to 20 attackers at a time, pausing between surges.
@@ -908,7 +912,7 @@
       if (type==="gun") {
         message(`Enemy ${enemy.spec.name} knocked out! +${gold} gold.`);
         reactions.wreck(state.fx,enemy,armyOf(enemy),direction); state.shake=Math.max(state.shake,6); sound("explosion",{x:enemy.x});
-      } else reactions.kill(state.fx,enemy,cause,direction,{kind:enemy.mounted?"cavalry":enemyKind(enemy),army:armyOf(enemy),seed:enemy.seed,facing:-1,scale:champion?1.6:boss?1.45:1,rifle:isZuluGunner(enemy),weapon:colonel(enemy)?scenario.commanderSidearm:isSwordsman(enemy)?"katana":undefined,mounted:enemy.mounted});
+      } else reactions.kill(state.fx,enemy,cause,direction,{kind:enemy.mounted?"cavalry":enemyKind(enemy),army:armyOf(enemy),seed:enemy.seed,facing:-1,scale:champion?1.6:boss?1.45:1,rifle:isZuluGunner(enemy),weapon:colonel(enemy)?scenario.commanderSidearm:isSwordsman(enemy)?"katana":undefined,mounted:enemy.mounted,dramatic:boss||champion});
       sound("death",{x:enemy.x});
     } else if (enemy.type==="gun") {
       addEffect(enemy.x+rand(-20,20),enemy.y-rand(8,30),"hit",2);
@@ -1687,7 +1691,7 @@
     } catch (_) {}
     const bonus=90+10*Math.min(state.wave,FINAL_WAVE), final=state.wave===FINAL_WAVE;
     state.gold+=bonus; report.bonus(bonus); report.waveEnd("cleared",muster());
-    const relief=scenario.camp ? relieve() : "";
+    const relief=final?"":(scenario.camp?relieve():"")+reinforce();
     state.lost=[0,0,0];
     state.wave++; state.phase="prep"; state.projectiles=[]; state.grenades=[]; state.barrage=[]; state.counter=[]; state.rapid=0; state.cover=newCover(state.works); sound("clear");
     state.plan=planAttack(state.wave,state.plan,scenario);
@@ -1695,20 +1699,28 @@
     state.countdown=COUNTDOWN;
     message(`${saved?"Wave cleared!":"Wave cleared, but the battle record could not be saved."} +${bonus} gold.${relief}`); sync();
   }
-  // Between waves on the heights: stretcher-bearers bring half the fallen back from the dressing tent,
-  // and every fourth wave a reserve section comes up through the camp and re-mans any lost nest.
+  function reinforce() {
+    let fresh=0;
+    for (let lane=0;lane<LANES.length;lane++) {
+      const count=Math.min(RESERVES,RECRUIT_CAP-state.soldiers.filter(s=>s.lane===lane).length);
+      for (let i=0;i<count;i++) { enlist(lane,true); fresh++; }
+    }
+    report.recruited(fresh);
+    return fresh?` ${fresh} free reserves march up to the defenses.`:"";
+  }
+  // Stretcher-bearers bring half the fallen back; every fourth wave crews re-man empty nests.
   function relieve() {
     const tent=camp.TENTS.find(t=>t.kind==="medical"), reserves=state.wave%4===0 ? RESERVES : 0;
-    let returned=0, fresh=0;
+    let returned=0;
     for (let lane=0;lane<3;lane++) {
       const room=()=>RECRUIT_CAP-state.soldiers.filter(s=>s.lane===lane).length;
       const march=()=>{ enlist(lane); state.soldiers.at(-1).arrival={x:tent.x+rand(10,50), y:tent.y+rand(-10,20)}; };
       for (let i=Math.ceil(state.lost[lane]/2);i>0&&room()>0;i--) { march(); returned++; }
-      for (let i=reserves;i>0&&room()>0;i--) { march(); fresh++; }
     }
     let nests=0;
     if (reserves) for (const b of state.branches.slice(0,camp.NESTS.length)) if (b.weapon===null) { mount(b,weapons.findIndex(w=>w.mechanic==="bullets")); nests++; }
-    return `${returned?` Stretcher-bearers bring back ${returned}.`:""}${fresh?` ${fresh} reserves march up.`:""}${nests?" Fresh MG 08 crews take the empty nests.":""}`;
+    report.recruited(returned);
+    return `${returned?` Stretcher-bearers bring back ${returned}.`:""}${nests?" Fresh MG 08 crews take the empty nests.":""}`;
   }
   function win() {
     state.won=true; state.phase="victory"; state.aim.active=false;
